@@ -1,0 +1,43 @@
+{
+  "template_id": "solo-dev-warroom",
+  "version": "2.0.0",
+  "title": "Solo Dev War Room (Multi-CLI Squad)",
+  "description": "Unites Claude Code, Codex CLI, and OpenCode in one shared sandbox with rotational Roundtables, 240s soft-interception, and pre-merge Snapshot Vault protection.",
+  "war_room": {
+    "name": "Engineering War Room",
+    "topic": "Architecture, Implementation & Automated QA",
+    "roundtable_mode": "rotational",
+    "soft_interception_seconds": 240,
+    "snapshot_before_merge": true,
+    "failover_chain": ["claude", "codex", "opencode", "local"]
+  },
+  "agents": [
+    {
+      "id": "aria",
+      "name": "Aria",
+      "role": "Principal Architect",
+      "engine": "claude",
+      "model": "claude-sonnet-4",
+      "color": "#58a6ff",
+      "directives": "Draft concise implementation specs, call out edge cases, and keep diffs modular."
+    },
+    {
+      "id": "dex",
+      "name": "Dex",
+      "role": "Systems Builder",
+      "engine": "codex",
+      "model": "gpt-5-codex",
+      "color": "#10b981",
+      "directives": "Implement the approved spec cleanly inside the shared sandbox with unit tests."
+    },
+    {
+      "id": "nova",
+      "name": "Nova",
+      "role": "QA & Security Reviewer",
+      "engine": "opencode",
+      "model": "opencode-pro",
+      "color": "#a78bfa",
+      "directives": "Run the test suite, inspect security/regression risks, and summarize the diff for 1-tap operator approval."
+    }
+  ]
+}

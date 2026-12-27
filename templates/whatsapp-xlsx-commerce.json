@@ -1,0 +1,46 @@
+{
+  "template_id": "whatsapp-xlsx-commerce",
+  "version": "2.0.0",
+  "title": "WhatsApp .xlsx Business Concierge",
+  "description": "Dedicated Baileys SIM agent synced to a live Excel catalog and order workbook with 5D anti-spam guardrails and automated owner escalation.",
+  "chat_agent": {
+    "id": "demo-roasters-concierge",
+    "name": "Apex Roasters Concierge",
+    "headline": "WhatsApp Catalog & Catering Orders",
+    "engine": "native",
+    "model": "gemini-flash",
+    "phone_number": "+1 (555) 014-8920",
+    "admin_phones": ["+1 (555) 010-0042"],
+    "guardrails": {
+      "anti_spam_5d": true,
+      "burst_dedupe_window_sec": 8,
+      "max_replies_per_minute": 12
+    },
+    "subdata_scopes": [
+      {
+        "id": "catalog",
+        "name": "Product Catalog (.xlsx)",
+        "mode": "read",
+        "file": "catalog_demo.xlsx"
+      },
+      {
+        "id": "orders",
+        "name": "Live Orders Workbook (.xlsx)",
+        "mode": "read_write",
+        "file": "orders_live_demo.xlsx"
+      }
+    ],
+    "virtual_persona": {
+      "tone_of_voice": "Warm, concise hospitality specialist. Always quote exact SKU pricing from the live Excel catalog.",
+      "escalation_conditions": ["refund", "complaint", "bulk_discount_over_20pct"]
+    },
+    "schedules": [
+      {
+        "name": "Daily Orders Digest",
+        "cron": "0 18 * * *",
+        "timezone": "UTC",
+        "target": "admin_phones"
+      }
+    ]
+  }
+}

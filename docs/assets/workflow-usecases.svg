@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 580" width="1200" height="580" role="img" aria-labelledby="wf-title wf-desc">
+  <title id="wf-title">Sanitized Production Workflows — Engineering War Room &amp; Business Automation</title>
+  <desc id="wf-desc">Dual workflow diagram showing an autonomous Engineering War Room pipeline alongside a live WhatsApp and Excel Chat Agents Studio workflow.</desc>
+  <defs>
+    <linearGradient id="bgW" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090b0f"/>
+      <stop offset="100%" stop-color="#0e121b"/>
+    </linearGradient>
+    <marker id="arrW" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#58a6ff"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+    <style>
+      .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; fill: #10b981; }
+      .title { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 21px; font-weight: 700; fill: #f1f5f9; }
+      .sub { font-family: 'Inter', sans-serif; font-size: 13px; fill: #8a94a6; }
+      .sec-title { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 15px; font-weight: 700; fill: #f1f5f9; }
+      .step-num { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; }
+      .step-title { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 13px; font-weight: 600; fill: #f1f5f9; }
+      .step-desc { font-family: 'Inter', sans-serif; font-size: 11.5px; fill: #8a94a6; }
+      .pill { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="580" rx="18" fill="url(#bgW)"/>
+  <rect x="0.5" y="0.5" width="1199" height="579" rx="18" fill="none" stroke="rgba(255,255,255,0.08)"/>
+
+  <!-- Action Header -->
+  <text x="48" y="48" class="eyebrow">REAL-WORLD BLUEPRINTS  ·  SANITIZED PRODUCTION PATTERNS</text>
+  <text x="48" y="78" class="title">From multi-agent code shipping to WhatsApp commerce on one platform</text>
+  <text x="48" y="100" class="sub">Two verified end-to-end workflows running natively inside Nexus Desk OS v2.0.0 without external glue code</text>
+
+  <!-- ================= TRACK A: ENGINEERING WAR ROOM DAG ================= -->
+  <rect x="48" y="128" width="1104" height="196" rx="14" fill="#11141b" stroke="rgba(88,166,255,0.28)"/>
+  <circle cx="74" cy="158" r="5" fill="#58a6ff"/>
+  <text x="88" y="163" class="sec-title">Workflow A · Autonomous Feature War Room (Solo Founders &amp; Dev Teams)</text>
+  <rect x="938" y="144" width="194" height="24" rx="12" fill="#171b24" stroke="rgba(88,166,255,0.3)"/>
+  <text x="1035" y="160" text-anchor="middle" class="pill" fill="#58a6ff">CLAUDE + CODEX + OPENCODE</text>
+
+  <g transform="translate(72, 186)">
+    <!-- Step 1 -->
+    <rect x="0" y="0" width="234" height="112" rx="10" fill="#171b24" stroke="rgba(255,255,255,0.07)"/>
+    <text x="16" y="24" class="step-num" fill="#58a6ff">01 · TRIGGER</text>
+    <text x="16" y="46" class="step-title">Telegram /room Brief</text>
+    <text x="16" y="68" class="step-desc">Send feature goal from</text>
+    <text x="16" y="84" class="step-desc">phone or Web War Room</text>
+    <text x="16" y="100" class="pill" fill="#64748b">Origin-isolated session</text>
+
+    <path d="M 234 56 L 266 56" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#arrW)"/>
+
+    <!-- Step 2 -->
+    <rect x="272" y="0" width="234" height="112" rx="10" fill="#171b24" stroke="rgba(255,255,255,0.07)"/>
+    <text x="288" y="24" class="step-num" fill="#a78bfa">02 · ROUNDTABLE</text>
+    <text x="288" y="46" class="step-title">Architect &amp; Builder Plan</text>
+    <text x="288" y="68" class="step-desc">Claude drafts spec; Codex</text>
+    <text x="288" y="84" class="step-desc">implements in sandbox</text>
+    <text x="288" y="100" class="pill" fill="#a78bfa">Auto quota failover</text>
+
+    <path d="M 506 56 L 538 56" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#arrW)"/>
+
+    <!-- Step 3 -->
+    <rect x="544" y="0" width="234" height="112" rx="10" fill="#171b24" stroke="rgba(255,255,255,0.07)"/>
+    <text x="560" y="24" class="step-num" fill="#10b981">03 · VERIFY</text>
+    <text x="560" y="46" class="step-title">QA Audit &amp; Split Diff</text>
+    <text x="560" y="68" class="step-desc">OpenCode runs test suite &amp;</text>
+    <text x="560" y="84" class="step-desc">opens Split-Canvas Drawer</text>
+    <text x="560" y="100" class="pill" fill="#10b981">Snapshot saved pre-merge</text>
+
+    <path d="M 778 56 L 810 56" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#arrW)"/>
+
+    <!-- Step 4 -->
+    <rect x="816" y="0" width="240" height="112" rx="10" fill="#171b24" stroke="rgba(245,158,11,0.38)"/>
+    <text x="832" y="24" class="step-num" fill="#f59e0b">04 · HUMAN GATE</text>
+    <text x="832" y="46" class="step-title">1-Tap Decision Chip</text>
+    <text x="832" y="68" class="step-desc">Operator approves diff on</text>
+    <text x="832" y="84" class="step-desc">desktop or Mobile PWA</text>
+    <text x="832" y="100" class="pill" fill="#f59e0b">Verified commit shipped</text>
+  </g>
+
+  <!-- ================= TRACK B: WHATSAPP BUSINESS STUDIO ================= -->
+  <rect x="48" y="348" width="1104" height="196" rx="14" fill="#11141b" stroke="rgba(16,185,129,0.28)"/>
+  <circle cx="74" cy="378" r="5" fill="#10b981"/>
+  <text x="88" y="383" class="sec-title">Workflow B · AI Teammates Hub &amp; Multi-SIM Business Ops (SME Operations)</text>
+  <rect x="920" y="364" width="212" height="24" rx="12" fill="#171b24" stroke="rgba(16,185,129,0.3)"/>
+  <text x="1026" y="380" text-anchor="middle" class="pill" fill="#10b981">MULTI-SIM + LIVE SUB-DATA</text>
+
+  <g transform="translate(72, 406)">
+    <!-- Step 1 -->
+    <rect x="0" y="0" width="234" height="112" rx="10" fill="#171b24" stroke="rgba(255,255,255,0.07)"/>
+    <text x="16" y="24" class="step-num" fill="#10b981">01 · INBOUND</text>
+    <text x="16" y="46" class="step-title">Customer WhatsApp</text>
+    <text x="16" y="68" class="step-desc">Dedicated SIM paired via</text>
+    <text x="16" y="84" class="step-desc">built-in Baileys QR flow</text>
+    <text x="16" y="100" class="pill" fill="#64748b">Zero 3rd-party SaaS fee</text>
+
+    <path d="M 234 56 L 266 56" stroke="#10b981" stroke-width="1.6" marker-end="url(#arrG)"/>
+
+    <!-- Step 2 -->
+    <rect x="272" y="0" width="234" height="112" rx="10" fill="#171b24" stroke="rgba(255,255,255,0.07)"/>
+    <text x="288" y="24" class="step-num" fill="#38bdf8">02 · GUARDRAIL</text>
+    <text x="288" y="46" class="step-title">5D Anti-Spam Filter</text>
+    <text x="288" y="68" class="step-desc">Rate-limits, dedupes bursts</text>
+    <text x="288" y="84" class="step-desc">&amp; protects SIM reputation</text>
+    <text x="288" y="100" class="pill" fill="#38bdf8">Session-isolated state</text>
+
+    <path d="M 506 56 L 538 56" stroke="#10b981" stroke-width="1.6" marker-end="url(#arrG)"/>
+
+    <!-- Step 3 -->
+    <rect x="544" y="0" width="234" height="112" rx="10" fill="#171b24" stroke="rgba(255,255,255,0.07)"/>
+    <text x="560" y="24" class="step-num" fill="#a78bfa">03 · SUB-DATA SYNC</text>
+    <text x="560" y="46" class="step-title">Live .xlsx Catalog Read</text>
+    <text x="560" y="68" class="step-desc">Reads real SKUs, stock &amp;</text>
+    <text x="560" y="84" class="step-desc">pricing; logs order rows</text>
+    <text x="560" y="100" class="pill" fill="#a78bfa">Native Excel round-trip</text>
+
+    <path d="M 778 56 L 810 56" stroke="#10b981" stroke-width="1.6" marker-end="url(#arrG)"/>
+
+    <!-- Step 4 -->
+    <rect x="816" y="0" width="240" height="112" rx="10" fill="#171b24" stroke="rgba(16,185,129,0.4)"/>
+    <text x="832" y="24" class="step-num" fill="#10b981">04 · DAILY BRIEFING</text>
+    <text x="832" y="46" class="step-title">Automated Owner Digest</text>
+    <text x="832" y="68" class="step-desc">Isolated agent cron sends</text>
+    <text x="832" y="84" class="step-desc">daily orders &amp; escalations</text>
+    <text x="832" y="100" class="pill" fill="#10b981">Human-in-the-loop ready</text>
+  </g>
+</svg>

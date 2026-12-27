@@ -1,0 +1,37 @@
+{
+  "template_id": "morning-ops-briefing",
+  "version": "2.0.0",
+  "title": "Morning Ops & Repo Health Briefing",
+  "description": "Scheduled autonomous DAG that inspects git activity, open issues, and VPS health each morning and posts a concise executive summary to Telegram /room.",
+  "schedule": {
+    "name": "Weekday Morning Digest",
+    "cron": "0 8 * * 1-5",
+    "timezone": "UTC"
+  },
+  "gateway": {
+    "channel": "telegram",
+    "route": "/room",
+    "origin_isolation": true
+  },
+  "dag_steps": [
+    {
+      "id": "collect_repo_health",
+      "agent": "Atlas",
+      "engine": "hermes",
+      "prompt": "Summarize commits from the last 24 hours, check CI status, and verify disk/memory headroom."
+    },
+    {
+      "id": "executive_synthesis",
+      "depends_on": ["collect_repo_health"],
+      "agent": "Aria",
+      "engine": "claude",
+      "prompt": "Distill the ops telemetry into a 5-bullet morning briefing highlighting blockers and top 3 priorities."
+    },
+    {
+      "id": "deliver_digest",
+      "depends_on": ["executive_synthesis"],
+      "action": "gateway_notify",
+      "channel": "telegram"
+    }
+  ]
+}

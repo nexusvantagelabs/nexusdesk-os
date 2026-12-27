@@ -1,120 +1,220 @@
-# NexusDesk OS
+<div align="center">
 
-> **Autonomous Multi-Instance AI Mission Control & Virtual Office Floor (`v2.0.0`)**  
-> *Open-Source Edition — Developed & maintained by **Nexus Vantage Labs**.*
+<a href="https://nexusdeskos.dev">
+  <img src="docs/assets/banner-hero.png" alt="Nexus Desk OS v2.0 — Keep the AI agents you love. Give them a Mission Control." width="100%">
+</a>
+
+<br />
+
+# Nexus Desk OS
+
+**Keep the AI agents you love. Give them an office, a War Room, and a Mission Control.**  
+*Open-source, self-hosted visual operating system for multi-agent AI fleets (`v2.0.0`).*  
+*Engineered & maintained by **[Nexus Vantage Labs](https://nexusvantagelabs.com)**.*
+
+[![Website](https://img.shields.io/badge/Website-nexusdeskos.dev-58a6ff?style=flat-square)](https://nexusdeskos.dev)
+[![Version](https://img.shields.io/badge/Release-v2.0.0-10b981?style=flat-square)](https://github.com/nexusvantagelabs/nexusdesk-os/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-a78bfa?style=flat-square)](./LICENSE)
+[![OS Support](https://img.shields.io/badge/OS-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20PWA-f59e0b?style=flat-square)](#quickstart--operations)
+[![Discussions](https://img.shields.io/badge/Community-GitHub%20Discussions-38bdf8?style=flat-square)](https://github.com/nexusvantagelabs/nexusdesk-os/discussions)
+
+[Website](https://nexusdeskos.dev) · [Quick Install](#30-second-quickstart) · [Architecture](#architecture--continuity) · [Starter Templates](./templates/README.md) · [Changelog](./CHANGELOG.md)
+
+</div>
 
 ---
 
-## Overview
-
-**NexusDesk OS** is a self-hosted control plane and visual operations center for multi-agent autonomous AI fleets across **5 CLI engines**: `hermes`, `claude`, `opencode`, `codex`, and `agy`.
-
-### Key Capabilities (Open-Source Edition)
-- **Native Agents (Zero-CLI Inference):** Spawn built-in ReAct agents directly from the UI using free or custom OpenAI-compatible / Gemini / OpenRouter / Groq / Ollama inference APIs—no local CLI setup required.
-- **AgentFloor 3D (Multi-Level Glass Building + 1st-Person View):** Interactive Three.js command tower with `L1` Operations Ground, `L2` Hybrid War Rooms, sculpted human avatars, and eye-level **1st-Person Walkthrough** (`WASD` / Drag-Look), plus 2D Pixel Loft fallback.
-- **Cross-Fleet Agent Search:** Instantly search and filter agents across all fleets by name, role, engine, model, or fleet under `Intelligence → Agents`.
-- **Outbound & Residential Proxy Pool:** Multi-profile `HTTP` / `HTTPS` / `SOCKS5H` / `WS` / `WSS` pool with 4 load-balancing algorithms (`Failover`, `Round-Robin`, `Weighted`, `Sticky Room`), per-War-Room overrides, and zero-token trigger-gated env injection.
-- **1-on-1 Direct Chat & Neural TTS/STT:** Direct console chat per agent with dynamic model selection, live stdout streaming preview, Edge-TTS neural voices, and browser Web Speech recognition.
-- **War Rooms (OSS Edition):** Persistent conference rooms (**`#general` + up to 3 custom rooms**, up to 3 agents per room) with participant management, speaker stage, and roundtable deliberation.
-- **Workflows DAG & Crons:** Visual multi-step DAG pipelines and UTC/local schedule management.
-- **Memory / Wiki & Tools:** Local memory vault, session history, and MCP tool configuration.
-- **Omnichannel Gateways:** Control War Rooms and workflows from your phone via **WhatsApp (Baileys QR)**, **Telegram Bot**, **Email**, and **Webhooks** (`/global` & `/room`).
+<div align="center">
+  <img src="docs/assets/nexusdesk-hero-tour.gif" alt="Nexus Desk OS v2.0 Live Tour — Isometric AgentFloor, War Room, Chat Agents Studio, and 3D Control Plane" width="92%">
+  <br />
+  <sub><em>Live v2.0.0 tour (sanitized demo workspace): 3D Multi-Level Glass Command Building (L1/L2/L3) · Multi-Agent War Room · AI Teammates Hub</em></sub>
+</div>
 
 ---
 
-## Quickstart
+## Who Is Nexus Desk OS For? (Persona → Real Use Cases)
 
-### Option 1: 1-Click Universal Installer (Linux & macOS)
+Whether you start with **just 1 CLI or local Ollama** and spawn multiple specialists — or combine your favorite engines freely — Nexus Desk OS turns lonely AI chats into a peer-reviewed operating team:
+
+| Persona | If You Want To... | Real-World Use Cases | Output Delivered |
+| :--- | :--- | :--- | :--- |
+| **Executives & Strategy Leads** | Produce board-ready presentations with verified facts | Consulting-grade scenario decks, policy & market outlook briefs | `.pptx` + `.pdf` + Presenter Companion |
+| **BizDev & Research Analysts** | Decide where to open the next branch or map a supply chain | Bank/retail site selection, industrial value-chain matrices, folklore/cultural mapping | Evidence-Graded Dataset + Interactive HTML Explorer |
+| **SME & Online Store Owners** | Sell on WhatsApp 24/7 or manage an active member group | Online store virtual assistant (menus, catalogs, live Excel orders) + community group moderator | Live Orders + 5D Anti-Spam Protection + Daily Digest |
+| **Creators & Media Teams** | Trigger YouTube videos or daily social posts from WhatsApp | WhatsApp-to-YouTube production pipelines + automated social carousel crons | Rendered `.mp4` Videos + Branded Carousel Packs |
+| **Founders & Software Engineers** | Stop single AI chats from hallucinating bugs across tabs | End-to-end app dev War Rooms with peer review, isolated sandbox tests & Split-Canvas diffs | Tested Commits + 1-Click Snapshot Rollback |
+
+---
+
+## Why Nexus Desk OS? (Complements Your Existing AI Stack)
+
+**Nexus Desk OS** does not ask you to abandon the AI tools you already rely on. Instead, it serves as the **visual operating layer and control plane** that unites **any combination of engines** — start with **1 CLI or local Ollama** and spawn multiple specialists, or combine `claude`, `codex`, `opencode`, `hermes`, and `agy` freely.
+
+> **Hero Differentiator — Self-Waking Agents (War Room Scheduler):** Reactive AI forgets your work the second it replies. Inside Nexus Desk OS, agents can **set their own War Room alarms to wake themselves up later**, check on long-running jobs, verify builds/renders, and follow up with you automatically — just like real teammates.
+
+| Ecosystem Layer | Tools You Already Use | What They Do Best | How **Nexus Desk OS** Complements Them |
+| :--- | :--- | :--- | :--- |
+| **CLI Coding Agents** | Claude Code, Codex CLI, OpenCode, Hermes, Antigravity | Deep single-agent reasoning & terminal execution | **Unites all 5 engines** in one persistent **War Room** with rotational Roundtables, shared sandboxes, and automatic quota failover. |
+| **Agent Frameworks** | CrewAI, LangGraph, AutoGen | Code-first Python agent pipelines | Supplies the **turnkey visual operations center** (`AgentFloor`, Crons, DAGs, Snapshot Vault, Decision Matrix chips) with zero UI boilerplate. |
+| **LLM Chat UIs** | Open WebUI, LibreChat | Clean 1-on-1 model chat | Elevates single-chat into **observable multi-agent team ops**, Split-Canvas diff inspection, and scheduled autonomous fleets. |
+| **Messaging Bots** | Custom Telegram / WhatsApp scripts | Simple alerts & webhook triggers | Adds **origin-isolated Gateways** (`/global` vs `/room`) plus **AI Teammates** (dedicated WhatsApp SIMs, Virtual Personas, live spreadsheet/catalog sync, 5D anti-spam guardrails). |
+
+---
+
+## Visual Showcase (`v2.0.0` Sanitized Captures)
+
+| **AgentFloor — 3D Multi-Level Glass Command Building (`All / L1 / L2 / L3`)** | **Multi-Agent War Room & Split-Canvas Diffs** |
+| :---: | :---: |
+| <img src="docs/assets/agentfloor-3d-tower.png" alt="AgentFloor 3D Multi-Level Glass Command Building showing L1 Operations, L2 War Rooms, and L3 AI Teammates Penthouse" width="100%"> | <img src="docs/assets/warroom-console.png" alt="Multi-Agent War Room Roundtable" width="100%"> |
+| *Executive 3-level 3D spatial observability: **L1** Operations Fleet, **L2** War Room Boardrooms, and **L3** AI Teammates Penthouse.* | *Agents cross-check each other to catch hallucinations in one shared sandbox with 240s soft-interception and Snapshot Vault rollback.* |
+
+| **AI Teammates Hub (Multi-SIM & Sub-Data)** | **Standalone Mobile PWA Client** |
+| :---: | :---: |
+| <img src="docs/assets/chat-agents-studio.png" alt="AI Teammates Hub with Multi-SIM and Sub-Data" width="100%"> | <img src="docs/assets/mobile-pwa.png" alt="Mobile PWA War Room Client" width="240"> |
+| *Dedicated WhatsApp SIM pairing, Virtual Personas, live spreadsheet/catalog sync, Meeting Arranger, and 5D anti-spam guardrails.* | *Host on VPS/Mac/PC and open via Tailscale or HTTPS on iOS/Android — or command directly from WhatsApp & Telegram.* |
+
+---
+
+## Architecture & Continuity
+
+<p align="center">
+  <img src="docs/assets/system-topology.svg" alt="Nexus Desk OS System Topology" width="100%">
+</p>
+
+<details>
+<summary><strong>View Multi-Engine Failover Continuity &amp; Real-World Workflow Blueprints</strong></summary>
+<br />
+<p align="center">
+  <img src="docs/assets/multi-engine-failover.svg" alt="Multi-Engine Failover Continuity Timeline" width="100%">
+</p>
+<p align="center">
+  <img src="docs/assets/workflow-usecases.svg" alt="Sanitized Production Workflow Blueprints" width="100%">
+</p>
+</details>
+
+- **Backend (`backend/`)**: FastAPI + Uvicorn on `:9200`, modularized into domain packages (`routers/war_room/`, `services/chat_agents/`, `services/gateways/`, `cli_executor.py`, `snapshot_vault.py`).
+- **Frontend (`frontend/`)**: Zero-dependency partial compiler ([`frontend/build.py`](frontend/build.py)) assembling HTML partials (`src/templates/`) and modular JS (`src/js/`) into `frontend/dist/index.html`.
+- See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for full topology and WebSocket contracts.
+
+---
+
+## 30-Second Quickstart
+
+### Fastest 1-Line Bootstrap (`nexusdeskos.dev`)
+
 ```bash
-# Single-user mode (default, zero root required; installs LaunchAgent on macOS):
-curl -fsSL https://raw.githubusercontent.com/mingaidojo/nexusdesk-os/main/install.sh | bash
-
-# Multi-user Linux VPS-wide fleet mode (requires sudo):
-sudo ./install.sh --multi-user
+# Linux VPS & macOS
+curl -fsSL https://nexusdeskos.dev/install.sh | bash
 ```
-Manage with `./install.sh --status | --update | --uninstall [--purge]`.
 
-### Option 2: Windows & macOS Desktop Launchers (Web UI)
-- **Windows:** Double-click **`start.bat`** or run `powershell -ExecutionPolicy Bypass -File .\install.ps1` *(auto-creates `.venv`, installs deps, builds the frontend, starts `backend/server.py`, and opens `http://127.0.0.1:9200` in single-user mode)*.
-- **macOS:** Double-click **`start.command`** *(or run `./install.sh` for background LaunchAgent auto-start)*.
-
-### Option 3: Android & iOS (Thin Remote Client — PWA)
-Run NexusDesk OS on your **Linux VPS, Windows PC, or Mac**, then open its URL (via **Tailscale**, **Cloudflare Tunnel**, or HTTPS reverse proxy) in **Chrome (Android)** or **Safari (iOS)** and tap **Add to Home Screen** — or control your fleet through the built-in **WhatsApp / Telegram gateways**.
-
-Every push is automatically tested across **`ubuntu-latest`**, **`macos-latest`**, and **`windows-latest`** via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
-
-### Option 4: GitHub Codespaces
-1. Click **`<> Code` → `Codespaces` → `Create codespace on main`**.
-2. Once setup completes, run:
-   ```bash
-   python3 backend/server.py
-   ```
-3. Open forwarded port **`9200`** from the **Ports** tab.
-
-### Option 2: Docker Compose
-```bash
-cp .env.example .env
-docker compose up -d --build
+```powershell
+# Windows PowerShell (10 / 11)
+irm https://nexusdeskos.dev/install.ps1 | iex
 ```
-Open `http://127.0.0.1:9200` in Chrome or Edge.
 
-### Option 3: Local Python (1-Command Setup)
+### Or Inspect & Clone Directly (Transparent Audit Path)
+
 ```bash
-./manage.sh install
-./.venv/bin/python backend/server.py
+git clone https://github.com/nexusvantagelabs/nexusdesk-os.git
+cd nexusdesk-os
 ```
-*(Or manually: `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && cp .env.example .env && python3 frontend/build.py && python3 backend/server.py`)*
-Open `http://127.0.0.1:9200` in Chrome or Edge.
 
-### Managing as a Systemd Service
-Use [`manage.sh`](manage.sh) for day-to-day daemon operations:
+---
+
+## Quickstart & Operations
+
+Nexus Desk OS **automatically adapts at runtime** to **Linux VPS** (multi-user `systemd`), **macOS** (single-user desktop), and **Windows** (single-user desktop), while serving the same **Web UI** to desktop browsers and mobile **PWA** clients.
+
+### Linux VPS (Multi-User or Single-User)
 ```bash
-./manage.sh status     # Check service & listening port
+# 1-Click Installer
+./install.sh                    # Single-user mode (systemd --user or foreground)
+sudo ./install.sh --multi-user  # Multi-user VPS daemon (/etc/systemd/system/nexusdesk.service)
+
+# Day-to-day daemon management (systemd)
+./manage.sh status     # Check service & live health
 ./manage.sh restart    # Reload systemd units + restart nexusdesk
 ./manage.sh logs       # Tail live journalctl logs
-./manage.sh build      # Compile frontend bundle
+./manage.sh stop       # Stop daemon
+./manage.sh start      # Start daemon
+```
+
+### Windows (Web UI — Single-User)
+- **Fastest:** Double-click **`start.bat`** (auto-creates `.venv`, installs dependencies, builds the frontend, starts the server, and opens `http://127.0.0.1:9200`).
+- **Or via PowerShell:**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\install.ps1
+  # Optional flags: -Port 9200  -Update  -NoStart  -NoBrowser
+  ```
+
+### macOS (Web UI — Single-User)
+- **Fastest:** Double-click **`start.command`** (auto-sets up `.venv`, builds the frontend, launches `backend/server.py`, and opens your default browser).
+- **Or with background LaunchAgent auto-start:**
+  ```bash
+  ./install.sh           # Installs ~/Library/LaunchAgents/com.nexusdesk.os.plist
+  ./install.sh --status  # Check status
+  ./install.sh --update  # Pull latest & restart
+  ```
+
+### Docker Desktop (All OSes)
+```bash
+docker compose up -d
+```
+Open `http://127.0.0.1:9200` in Chrome, Edge, or Safari. *(Best for Native Agent API/Ollama setups.)*
+
+### Android & iOS (Thin Remote Client — PWA)
+Run the Nexus Desk OS backend on your **Linux VPS, Windows PC, or Mac**, then open its URL (via **Tailscale**, **Cloudflare Tunnel**, or HTTPS reverse proxy) in **Chrome (Android)** or **Safari (iOS)** and tap **Add to Home Screen** — or control your fleet directly through the built-in **WhatsApp / Telegram gateways**.
+
+### Platform Capability Matrix
+
+| Capability | Linux VPS | macOS Host | Windows Host | Android / iOS |
+| :--- | :---: | :---: | :---: | :---: |
+| **Full Backend + War Rooms** | Yes | Yes | Yes | Remote via Host |
+| **Web UI / Standalone PWA** | Yes | Yes | Yes | Yes (Add to Home Screen) |
+| **Native Agent (API / Ollama)** | Yes | Yes | Yes | Via Host |
+| **CLI Engines (`claude`/`codex`/etc.)** | Yes | Yes (`PATH` / Homebrew) | Yes (`PATH` `.exe`/`.cmd`) | Via Host |
+| **Multi-User `sudo -u` Isolation** | Yes | Single-user mode | Single-user mode | N/A |
+| **Service Manager** | `systemd` | `launchd` / `start.command` | `start.bat` / PowerShell | N/A |
+
+Every push is automatically verified across **`ubuntu-latest`**, **`macos-latest`**, and **`windows-latest`** via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+### Manual Dev Start
+```bash
+# Build frontend bundle
+python3 frontend/build.py
+
+# Start backend server
+python3 backend/server.py
 ```
 
 ---
 
-## Architecture
+## Starter Agent Team Templates
 
-- **Backend (`backend/`):** FastAPI + Uvicorn (configurable via `NEXUSDESK_HOST` / `NEXUSDESK_PORT`, default `127.0.0.1:9200`) with modular domain packages (`routers/`, `services/`, `core/`, `schemas/`) and an optional `backend/plugins/` extension hook.
-- **Frontend (`frontend/`):** Zero-dependency partial compiler ([`frontend/build.py`](frontend/build.py)) assembling HTML partials (`src/templates/`) and modular JS (`src/js/`) into `frontend/dist/index.html`.
+Jump straight into real workflows with our 3 sanitized starter presets in [`templates/`](./templates/README.md):
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for topology and WebSocket contracts.
-
----
-
-## Versioning & Documentation
-
-- **Current Version:** [`VERSION`](VERSION) (`2.0.0`)
-- **Release Notes:** [`CHANGELOG.md`](CHANGELOG.md)
-- **Architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- **MCP Integration Guide:** [`docs/MCP_GUIDE.md`](docs/MCP_GUIDE.md)
-- **Contributing:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
-- **Versioning Workflow:** [`docs/VERSIONING_AND_RELEASES.md`](docs/VERSIONING_AND_RELEASES.md)
+1. **[Solo Dev War Room (`templates/solo-dev-warroom.json`)](./templates/solo-dev-warroom.json)** — `Aria (claude)` + `Dex (codex)` + `Nova (opencode)` configured for rotational Roundtables, shared sandboxes, and 240s automatic failover.
+2. **[AI Teammate — Multi-SIM Business Concierge (`templates/whatsapp-xlsx-commerce.json`)](./templates/whatsapp-xlsx-commerce.json)** — Dedicated WhatsApp SIM teammate with Virtual Persona, live spreadsheet catalog/order sync, and 5D anti-spam guardrails.
+3. **[Morning Ops & Repo Briefing (`templates/morning-ops-briefing.json`)](./templates/morning-ops-briefing.json)** — Scheduled UTC cron DAG that audits repository health and delivers a concise digest to Telegram `/room`.
 
 ---
 
-## NexusDesk OS vs. NexusDesk Cloud / Pro
+## Versioning, Docs & Community
 
-| Feature | NexusDesk OS (MIT) | NexusDesk Cloud / Pro |
-| :--- | :---: | :---: |
-| **Built-in Native Agents** (BYO API key) | Up to 3 | Unlimited |
-| **External CLI Engine Connectors** (BYO, not bundled: `hermes`, `claude`, `opencode`, `codex`, `agy`) | Supported | Supported |
-| **AgentFloor** (2D Blueprint & Isometric Pixel Loft) | ✅ | ✅ |
-| **1-on-1 Direct Chat & Neural TTS/STT** | ✅ | ✅ |
-| **Workflows DAG, Crons & Memory/Wiki** | ✅ | ✅ |
-| **War Rooms** | `#general` + up to 3 custom rooms (3 agents/room) | **Unlimited** rooms, agents & async sandboxes |
-| **Chat Agents & WhatsApp Studio** (Baileys multi-SIM, `.xlsx` sync) | — | ✅ |
-| **Omnichannel Gateways** (WhatsApp QR, Telegram `/global` & `/room`, Email, Webhooks) | ✅ | ✅ |
-| **Self-Evolving Hub & Snapshot Vault** | — | ✅ |
-| **Multi-Tenant SaaS Starter, White-Label, Team RBAC & Billing** *(Coming Soon)* | — | 🔜 |
+- **Current Version**: [`VERSION`](VERSION) (`2.0.0`) — exposed via `GET /api/version`, `GET /api/system`, and the UI footer.
+- **Release Notes**: [`CHANGELOG.md`](CHANGELOG.md)
+- **Contributing**: See [`CONTRIBUTING.md`](CONTRIBUTING.md) and browse [`good first issue`](https://github.com/nexusvantagelabs/nexusdesk-os/labels/good%20first%20issue) or [GitHub Discussions](https://github.com/nexusvantagelabs/nexusdesk-os/discussions).
+- **Architecture & Deep Dives**:
+  - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+  - [`docs/MODULARIZATION_REPORT_202611.md`](docs/MODULARIZATION_REPORT_202611.md)
+  - [`docs/OMNICHANNEL_CONTEXT_ROUTING.md`](docs/OMNICHANNEL_CONTEXT_ROUTING.md)
+  - [`docs/VERSIONING_AND_RELEASES.md`](docs/VERSIONING_AND_RELEASES.md)
 
 ---
 
 ## License
 
 Released under the [MIT License](./LICENSE).  
-Copyright © 2026 **Nexus Vantage Labs**. All rights reserved.
+Copyright © 2026 **[Nexus Vantage Labs](https://nexusvantagelabs.com)**. All rights reserved.
+
+> If **Nexus Desk OS** helps unite your AI fleet, consider giving the repo a **Star** — it helps other self-hosters discover the project!

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-labelledby="fail-title fail-desc">
+  <title id="fail-title">Zero-Drop Multi-Engine Orchestration &amp; Failover Continuity</title>
+  <desc id="fail-desc">Executive timeline comparing a single-CLI workflow that stalls on token limits against Nexus Desk OS continuous multi-engine War Room handoff with shared sandbox context.</desc>
+  <defs>
+    <linearGradient id="bgF" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090b0f"/>
+      <stop offset="100%" stop-color="#0e121a"/>
+    </linearGradient>
+    <style>
+      .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; fill: #a78bfa; }
+      .title { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 21px; font-weight: 700; fill: #f1f5f9; }
+      .sub { font-family: 'Inter', sans-serif; font-size: 13px; fill: #8a94a6; }
+      .lane-lbl { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; fill: #f1f5f9; }
+      .lane-sub { font-family: 'Inter', sans-serif; font-size: 11.5px; fill: #8a94a6; }
+      .bar-txt { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; fill: #f8fafc; }
+      .axis { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: #64748b; }
+      .kpi-num { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 24px; font-weight: 700; fill: #f1f5f9; }
+      .kpi-lbl { font-family: 'Inter', sans-serif; font-size: 11.5px; fill: #8a94a6; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="520" rx="18" fill="url(#bgF)"/>
+  <rect x="0.5" y="0.5" width="1199" height="519" rx="18" fill="none" stroke="rgba(255,255,255,0.08)"/>
+
+  <!-- Action Title -->
+  <text x="48" y="48" class="eyebrow">ORCHESTRATION CONTINUITY  ·  WAR ROOM EXECUTION MODEL</text>
+  <text x="48" y="78" class="title">Shared sandboxes + automatic engine failover eliminate mid-sprint stalls</text>
+  <text x="48" y="100" class="sub">Illustrative feature delivery cycle comparing isolated single-terminal runs vs. Nexus Desk OS War Room orchestration</text>
+
+  <!-- Vertical Grid Lines -->
+  <g stroke="rgba(255,255,255,0.05)" stroke-dasharray="4 4">
+    <line x1="280" y1="138" x2="280" y2="352"/>
+    <line x1="454" y1="138" x2="454" y2="352"/>
+    <line x1="628" y1="138" x2="628" y2="352"/>
+    <line x1="802" y1="138" x2="802" y2="352"/>
+    <line x1="976" y1="138" x2="976" y2="352"/>
+    <line x1="1150" y1="138" x2="1150" y2="352"/>
+  </g>
+  <g class="axis" text-anchor="middle">
+    <text x="280" y="130">0 min</text>
+    <text x="454" y="130">5 min</text>
+    <text x="628" y="130">10 min</text>
+    <text x="802" y="130">15 min</text>
+    <text x="976" y="130">20 min</text>
+    <text x="1150" y="130">25 min</text>
+  </g>
+
+  <!-- Lane 1: Single Isolated CLI -->
+  <rect x="48" y="150" width="1104" height="84" rx="12" fill="#11141b" stroke="rgba(255,255,255,0.06)"/>
+  <text x="68" y="184" class="lane-lbl">Single Isolated CLI</text>
+  <text x="68" y="204" class="lane-sub">Manual copy-paste on limit</text>
+
+  <!-- Bar: Initial work -->
+  <rect x="280" y="172" width="210" height="38" rx="8" fill="#1e293b" stroke="rgba(148,163,184,0.35)"/>
+  <text x="385" y="195" text-anchor="middle" class="bar-txt" fill="#cbd5e1">Design + Partial Code</text>
+
+  <!-- Bar: Rate Limit Stall -->
+  <rect x="498" y="172" width="228" height="38" rx="8" fill="rgba(244,63,94,0.16)" stroke="rgba(244,63,94,0.55)" stroke-dasharray="5 3"/>
+  <text x="612" y="195" text-anchor="middle" class="bar-txt" fill="#fda4af">Quota Hit / Manual Re-Prompting</text>
+
+  <!-- Bar: Restart Context -->
+  <rect x="734" y="172" width="388" height="38" rx="8" fill="#1e293b" stroke="rgba(148,163,184,0.3)"/>
+  <text x="928" y="195" text-anchor="middle" class="bar-txt" fill="#94a3b8">Rebuild Context in Terminal #2 · Manual Diff</text>
+
+  <!-- Lane 2: Nexus Desk OS War Room -->
+  <rect x="48" y="252" width="1104" height="92" rx="12" fill="#11141b" stroke="rgba(88,166,255,0.35)"/>
+  <text x="68" y="288" class="lane-lbl" fill="#58a6ff">Nexus Desk OS War Room</text>
+  <text x="68" y="308" class="lane-sub">5 Engines · Shared Sandbox</text>
+
+  <!-- Step 1: Claude Architecture -->
+  <rect x="280" y="276" width="166" height="42" rx="8" fill="rgba(88,166,255,0.22)" stroke="#58a6ff"/>
+  <text x="363" y="301" text-anchor="middle" class="bar-txt">Claude · Plan</text>
+
+  <!-- Step 2: Auto Failover -> Codex -->
+  <rect x="454" y="276" width="176" height="42" rx="8" fill="rgba(16,185,129,0.22)" stroke="#10b981"/>
+  <text x="542" y="301" text-anchor="middle" class="bar-txt">Codex · Build</text>
+
+  <!-- Step 3: OpenCode QA -->
+  <rect x="638" y="276" width="142" height="42" rx="8" fill="rgba(167,139,250,0.22)" stroke="#a78bfa"/>
+  <text x="709" y="301" text-anchor="middle" class="bar-txt">OpenCode · QA</text>
+
+  <!-- Step 4: Human Decision Chip + Ship -->
+  <rect x="788" y="276" width="128" height="42" rx="8" fill="rgba(245,158,11,0.22)" stroke="#f59e0b"/>
+  <text x="852" y="301" text-anchor="middle" class="bar-txt">Human Diff OK</text>
+
+  <!-- Saved Time Bracket -->
+  <rect x="928" y="281" width="194" height="32" rx="16" fill="rgba(16,185,129,0.12)" stroke="rgba(16,185,129,0.4)"/>
+  <text x="1025" y="301" text-anchor="middle" class="bar-txt" fill="#10b981">Zero Context Loss</text>
+
+  <!-- Bottom 3 Executive KPI Callouts -->
+  <g transform="translate(48, 376)">
+    <rect x="0" y="0" width="352" height="96" rx="12" fill="#11141b" stroke="rgba(255,255,255,0.07)"/>
+    <text x="24" y="42" class="kpi-num" fill="#58a6ff">5 CLI Engines</text>
+    <text x="24" y="68" class="kpi-lbl">Unified in one persistent War Room + Ollama fallback</text>
+
+    <rect x="376" y="0" width="352" height="96" rx="12" fill="#11141b" stroke="rgba(255,255,255,0.07)"/>
+    <text x="400" y="42" class="kpi-num" fill="#10b981">240s Guardrail</text>
+    <text x="400" y="68" class="kpi-lbl">Soft-interception prevents hung CLI turns automatically</text>
+
+    <rect x="752" y="0" width="352" height="96" rx="12" fill="#11141b" stroke="rgba(255,255,255,0.07)"/>
+    <text x="776" y="42" class="kpi-num" fill="#f59e0b">1-Click Rollback</text>
+    <text x="776" y="68" class="kpi-lbl">Snapshot Vault + Split-Canvas Diff before every merge</text>
+  </g>
+</svg>
