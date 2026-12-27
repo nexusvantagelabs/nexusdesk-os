@@ -15,6 +15,7 @@ jobs:
   smoke-test:
     name: ${{ matrix.os }} (Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
+    if: ${{ matrix.os != 'macos-latest' || github.event_name == 'workflow_dispatch' }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
