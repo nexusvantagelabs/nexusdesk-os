@@ -70,66 +70,166 @@
   ],
   "edition_limits": [
     {
+      "group": "diff",
+      "category": "Agents & Scale",
       "feature": "Built-in Native Agents (BYO API key)",
       "oss": "Up to 3 agents",
       "pro": "Unlimited"
     },
     {
-      "feature": "External CLI Engine Connectors (BYO — not bundled: hermes, claude, opencode, codex, agy)",
-      "oss": "Supported",
-      "pro": "Supported"
-    },
-    {
-      "feature": "AgentFloor 3D (L1/L2 + 1st-Person) & 2D Pixel Loft",
-      "oss": "Included",
-      "pro": "Included"
-    },
-    {
-      "feature": "1-on-1 Direct Chat & Neural TTS / STT",
-      "oss": "Included",
-      "pro": "Included"
-    },
-    {
-      "feature": "Workflows DAG, Crons & Memory / Wiki / MCP",
-      "oss": "Included",
-      "pro": "Included"
-    },
-    {
-      "feature": "Outbound & Residential Proxy Pool",
-      "oss": "Included",
-      "pro": "Included"
-    },
-    {
-      "feature": "Omnichannel Gateways (Telegram, Email, Webhooks & WA QR*)",
-      "oss": "Included",
-      "pro": "Included"
-    },
-    {
-      "feature": "War Rooms",
+      "group": "diff",
+      "category": "Agents & Scale",
+      "feature": "War Rooms & Panelists",
       "oss": "#general + 3 custom (3 agents/room)",
       "pro": "Unlimited rooms & agents"
     },
     {
+      "group": "diff",
+      "category": "Agents & Scale",
       "feature": "War Room Sandbox Quota",
       "oss": "2 GB / room",
       "pro": "10 GB / room"
     },
     {
+      "group": "diff",
+      "category": "War Rooms & Autonomy",
       "feature": "Native Sub-Agent Swarm, Smart Router & Docker Sandbox",
       "oss": "—",
-      "pro": "Included"
+      "pro": "Included",
+      "hero": true,
+      "note": "Automatic task routing, parallel sub-agent execution, and container isolation."
     },
     {
+      "group": "diff",
+      "category": "Channels & Operations",
       "feature": "AI Teammates / Chat Agents (Multi-SIM WhatsApp Studio, .xlsx sync)",
       "oss": "—",
-      "pro": "Included"
+      "pro": "Included",
+      "hero": true,
+      "note": "Dedicated always-on personas linked to WhatsApp groups with live spreadsheet sync."
     },
     {
+      "group": "diff",
+      "category": "Channels & Operations",
       "feature": "Self-Evolving Hub & Snapshot Vault",
       "oss": "—",
+      "pro": "Included",
+      "hero": true,
+      "note": "Captures runtime friction into backlogs and creates safe rollback snapshots."
+    },
+
+    {
+      "group": "shared",
+      "category": "Engine Freedom & Control",
+      "feature": "External CLI Engine Connectors (BYO: hermes, claude, opencode, codex, agy)",
+      "oss": "Supported",
+      "pro": "Supported",
+      "hero": true,
+      "note": "Mix rival coding CLIs in the same room — never locked to one model or vendor."
+    },
+    {
+      "group": "shared",
+      "category": "Engine Freedom & Control",
+      "feature": "Cross-Platform Local & VPS Runtime (Linux, Windows, macOS, Mobile PWA)",
+      "oss": "Included",
+      "pro": "Included",
+      "note": "Run locally or on a VPS and install as a thin mobile PWA via Tailscale or Tunnel."
+    },
+    {
+      "group": "shared",
+      "category": "Multi-Agent Collaboration",
+      "feature": "Multi-Agent War Rooms (Turns, Swarm & Lead modes)",
+      "oss": "Included",
+      "pro": "Included",
+      "hero": true,
+      "note": "Debate sequentially, fan out in parallel, or let one Lead orchestrate workers."
+    },
+    {
+      "group": "shared",
+      "category": "Multi-Agent Collaboration",
+      "feature": "1-Level Sub-Room Branches, /dispatch & Safe Merge",
+      "oss": "Included",
+      "pro": "Included",
+      "hero": true,
+      "note": "Fork isolated side-rooms, launch them in parallel from parent, and merge deliverables back."
+    },
+    {
+      "group": "shared",
+      "category": "Multi-Agent Collaboration",
+      "feature": "Workflow Slash Commands (/grill, /plan, /goal, /review, /advise, /compact)",
+      "oss": "Included",
+      "pro": "Included",
+      "hero": true,
+      "note": "Structured human-in-the-loop gates and instant zero-token next-step hints inside chat."
+    },
+    {
+      "group": "shared",
+      "category": "Multi-Agent Collaboration",
+      "feature": "Context Engine, Pinned Memory & Auto-Compaction",
+      "oss": "Included",
+      "pro": "Included",
+      "note": "Live <EXISTING_BRANCHES> & deliverable inventory injected on every turn."
+    },
+    {
+      "group": "shared",
+      "category": "Universal Media & Preview",
+      "feature": "Side-by-Side Split Canvas & Universal Quick-View Modal",
+      "oss": "Included",
+      "pro": "Included",
+      "hero": true,
+      "note": "Live HTML, Markdown, hljs code, SVG, CSV/XLSX tables, PDFs, archives, inline edit & video seeking."
+    },
+    {
+      "group": "shared",
+      "category": "Visual World & Voice",
+      "feature": "AgentFloor 3D (L1/L2 + 1st-Person) & 2D Pixel Loft",
+      "oss": "Included",
+      "pro": "Included",
+      "hero": true,
+      "note": "See every agent working live inside a 3D glass tower or lightweight 2D loft."
+    },
+    {
+      "group": "shared",
+      "category": "Visual World & Voice",
+      "feature": "1-on-1 Direct Chat & Neural TTS / STT Voice",
+      "oss": "Included",
       "pro": "Included"
     },
     {
+      "group": "shared",
+      "category": "Automation & Connectivity",
+      "feature": "Workflows DAG, Crons, Room /schedule & Reminders",
+      "oss": "Included",
+      "pro": "Included",
+      "note": "Fleet-wide DAG pipelines plus room-scoped daily/weekly schedules and reminders."
+    },
+    {
+      "group": "shared",
+      "category": "Automation & Connectivity",
+      "feature": "Omnichannel Gateways (Telegram, Email, Webhooks & WhatsApp QR*)",
+      "oss": "Included",
+      "pro": "Included",
+      "hero": true,
+      "note": "Control rooms, check health, and receive deliverables straight from your phone."
+    },
+    {
+      "group": "shared",
+      "category": "Automation & Connectivity",
+      "feature": "Memory Vault, Wiki, Skills, MCP & Privilege Matrix",
+      "oss": "Included",
+      "pro": "Included"
+    },
+    {
+      "group": "shared",
+      "category": "Automation & Connectivity",
+      "feature": "Outbound & Residential Proxy Pool (HTTP/HTTPS/SOCKS5H)",
+      "oss": "Included",
+      "pro": "Included"
+    },
+
+    {
+      "group": "soon",
+      "category": "Enterprise & SaaS",
       "feature": "Multi-Tenant SaaS Starter, White-Label, RBAC & Billing",
       "oss": "—",
       "pro": "Coming Soon"
@@ -347,26 +447,27 @@
       "id": "war-rooms",
       "category": "workspace",
       "edition": "all",
-      "title": "War Rooms: Turns, Swarm & Plan",
+      "title": "War Rooms: Turns, Swarm & Lead",
       "whereToClick": "Sidebar → Workspace → War Rooms",
-      "summary": "Collaborate with multiple agents in persistent rooms with file sandboxes, voice, reminders, and clean archiving.",
+      "summary": "Collaborate with multiple agents in persistent rooms with file sandboxes, sub-room branches, slash commands, voice, reminders, and clean archiving.",
       "steps": [
         {
           "title": "Invite Agents",
           "detail": "Use the Invite Agent button in the room toolbar to add active agents to the room, or tag them with @AgentName."
         },
         {
-          "title": "Choose Execution Mode",
-          "detail": "Use Turns for sequential discussion, Swarm to run panelists in parallel, or Plan to have a Lead Orchestrator coordinate workers."
+          "title": "Choose Execution Mode (Composer)",
+          "detail": "Use Turns for sequential discussion (cheapest, ordered handoffs), Swarm to run panelists in parallel (fast opinions), or Lead to have a Lead Orchestrator plan first and delegate to parallel workers."
         },
         {
-          "title": "Manage Files & Sandboxes",
-          "detail": "Click Files in the toolbar to browse deliverables and scratch files. Delete/archive rooms cleanly when finished."
+          "title": "Manage Files, Canvas & Context Menus",
+          "detail": "Click Files in the toolbar to browse deliverables and scratch files. In the left sidebar, click … (or right-click / 500ms long-press) on any War Room or Branch row to Pin, Branch, Rename, Archive, or Delete."
         }
       ],
       "tips": [
         "Use Ctrl+Enter to send/queue and Shift+Enter to interrupt an active turn.",
-        "War Room archives are stored under NEXUSDESK_SHARED_DIR/archives (defaults to backend/data/shared/archives on fresh clones)."
+        "War Room archives are stored under NEXUSDESK_SHARED_DIR/archives (defaults to backend/data/shared/archives on fresh clones).",
+        "The Pre-Flight mode toggle (Instant 0s / 15s Check / Hold) is inside the room … menu or via /preflight."
       ],
       "limits": [
         "OSS edition: #general + up to 3 custom rooms (3 agents per room)."
@@ -378,17 +479,134 @@
         "warrooms",
         "turns",
         "swarm",
+        "lead",
         "plan",
         "invite",
         "archive",
         "sandbox",
         "delete room",
         "mention",
-        "@everyone"
+        "@everyone",
+        "preflight",
+        "long press",
+        "context menu"
       ],
       "sampleQuestions": [
-        "When should I use Turns vs Swarm vs Plan?",
-        "How do War Room sandboxes work?"
+        "When should I use Turns vs Swarm vs Lead?",
+        "How do War Room sandboxes work?",
+        "How do I delete or rename a War Room or Branch?"
+      ]
+    },
+    {
+      "id": "war-room-slash-commands",
+      "category": "workspace",
+      "edition": "all",
+      "title": "War Room Slash Commands (All 11 Tools)",
+      "whereToClick": "War Room composer → type / (or click the / button)",
+      "summary": "Complete reference for all 11 War Room slash commands grouped into Mission, Collaborate, and Room Tools.",
+      "steps": [
+        {
+          "title": "Mission: /goal, /plan, /pause",
+          "detail": "/goal [@Agent] <objective> starts an autonomous loop (10-turn cap, 2-strike auto-pause). /plan [@Agent] <objective> drafts an editable milestone checklist approval gate before executing. /pause stops the active /goal loop immediately."
+        },
+        {
+          "title": "Collaborate: /grill, /review, /branch, /advise, /dispatch",
+          "detail": "/grill [@Agent] <topic> asks 3–4 clarifying questions before acting. /review [@Agent] [focus] audits deliverables/ for bugs, typos, or gaps. /branch [name] forks a 1-level isolated sub-room. /advise gives an instant zero-token recommendation on what mode or branch action to take next. /dispatch [instruction] opens an editable modal to launch multiple open child branches in parallel from the parent room."
+        },
+        {
+          "title": "Room Tools: /compact, /schedule, /preflight",
+          "detail": "/compact [focus] summarizes older turns into pinned memory. /schedule opens the recurring missions & reminders form (title, frequency, time, target agent, prompt). /preflight cycles Instant (0s) → 15s Check → Hold."
+        }
+      ],
+      "tips": [
+        "The golden workflow for big projects is: /grill → /plan → /branch → /dispatch → /review → Merge → Parent.",
+        "Type /advise anytime you are unsure which button or mode to use next.",
+        "Open Help & Playbook → Playbooks → War Room Playbook for visual diagrams and copy-paste prompt examples."
+      ],
+      "limits": [],
+      "targetTab": "console",
+      "targetLabel": "Open War Rooms",
+      "keywords": [
+        "slash command",
+        "slash commands",
+        "/goal",
+        "/plan",
+        "/pause",
+        "/grill",
+        "/review",
+        "/branch",
+        "/advise",
+        "/dispatch",
+        "/compact",
+        "/schedule",
+        "/preflight",
+        "suggest_next",
+        "command palette"
+      ],
+      "sampleQuestions": [
+        "What is the difference between /plan and Lead mode?",
+        "How does /grill help before building?",
+        "How do /dispatch and /advise work?"
+      ]
+    },
+    {
+      "id": "war-room-branches-dispatch-preview",
+      "category": "workspace",
+      "edition": "all",
+      "title": "Sub-Room Branches, Merging, Canvas & View",
+      "whereToClick": "War Room left rail, Branch banner & Deliverable cards",
+      "summary": "Isolate parallel work into 1-level sub-room branches, dispatch them from the parent, merge deliverables back cleanly, and preview code/images/SVG/videos inline.",
+      "steps": [
+        {
+          "title": "Branching & Parent Awareness",
+          "detail": "Create branches with /branch, the room … menu, or by approving agent-emitted <propose_branch> cards (supports Approve All for multiple branches, with duplicate-name protection). Every turn injects <EXISTING_BRANCHES> so agents always see live child/sibling branches."
+        },
+        {
+          "title": "Parent-to-Branch Dispatcher & Live Rollup",
+          "detail": "Inside a top-level War Room, run /dispatch to review/edit each branch's checkbox, Mode (Goal, Turns, Lead, Swarm), Lead agent, Turns cap, and prompt. Launching runs each branch concurrently in its own isolated lock/transcript/sandbox and displays a live rollup strip with Open and Merge buttons."
+        },
+        {
+          "title": "Merging & Re-Merging",
+          "detail": "Clicking Merge opens a preview modal where you edit the executive summary, choose which deliverables to copy into the parent room, and decide whether to auto-archive. It does not dump raw branch chat history into the parent or delete branch files. Uncheck auto-archive (or restore later) to continue fixing and Re-Merge → Parent."
+        },
+        {
+          "title": "Canvas vs View (Universal Previewers)",
+          "detail": "View opens a popup modal; Canvas opens the right Split-Canvas drawer side-by-side next to chat. Both support syntax-highlighted code with line numbers (hljs), Markdown (rendered/raw), HTML (live/source), PDFs, images (.png/.jpg/.webp/.gif/.svg/.ico with SVG source toggle), CSV/TSV/Excel tables, zip/tar archives, inline editing, and video playback (.mp4/.webm/.mov/.m4v/.ogv/.mkv with seeking). Deliverable cards use a uniform icon-only Download button and @container queries so icons never clip when the drawer is open."
+        }
+      ],
+      "tips": [
+        "Keep the parent War Room for planning, dispatching, and merging; put heavy building inside isolated branches.",
+        "For quick single-file fixes, skip branches and stay on Turns (1) tagging just the agent you need."
+      ],
+      "limits": [
+        "Sub-room branches are 1 level deep (max_depth = 1) to keep navigation simple."
+      ],
+      "targetTab": "console",
+      "targetLabel": "Open War Rooms",
+      "keywords": [
+        "branch",
+        "branches",
+        "sub-room",
+        "merge",
+        "re-merge",
+        "dispatch",
+        "rollup",
+        "canvas",
+        "view",
+        "preview",
+        "video",
+        "mp4",
+        "svg",
+        "png",
+        "jpg",
+        "syntax highlighting",
+        "download icon",
+        "propose_branch"
+      ],
+      "sampleQuestions": [
+        "What happens when I merge a branch back to the parent War Room?",
+        "What if I need to fix something after merging a branch?",
+        "What is the difference between Canvas and View?"
       ]
     },
     {

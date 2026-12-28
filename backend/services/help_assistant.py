@@ -38,8 +38,8 @@ def _detect_edition() -> str:
                 return ed
     except Exception:
         pass
-    ed_env = get_env_value("NEXUSDESK_EDITION", "oss").strip().lower()
-    return "pro" if ed_env == "pro" else "oss"
+    ed_env = get_env_value("NEXUSDESK_EDITION", "pro").strip().lower()
+    return "oss" if ed_env == "oss" else "pro"
 
 
 def load_help_kb(edition: Optional[str] = None) -> Dict[str, Any]:
@@ -174,7 +174,6 @@ def retrieve_relevant_context(query: str, edition: Optional[str] = None, top_k: 
 
     scored.sort(key=lambda x: x[0], reverse=True)
     if not scored:
-        # Default fallback: top onboarding + War Room overview
         return [
             {
                 "kind": "article",

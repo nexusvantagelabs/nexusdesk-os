@@ -4,11 +4,14 @@ Help & Playbook + Dedicated Help Chat Assistant API (`NexusDesk Guide`).
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from core.config import BASE_DIR
 from services.help_assistant import (
     ask_help_assistant,
     get_help_config,
@@ -19,6 +22,47 @@ from services.help_assistant import (
 )
 
 router = APIRouter(tags=["help_assistant"])
+
+# Registry of standalone interactive HTML playbooks served inside Help & Playbook -> Playbooks tab.
+# Add future in-depth guides (e.g. AI Teammates) here.
+PLAYBOOKS_CATALOG: List[Dict[str, Any]] = [
+    {
+        "id": "warroom",
+        "title": "War Room Playbook",
+        "subtitle": "Visual flow, all 11 slash commands, branches, dispatch & copy-paste prompt examples",
+        "icon": "🏛️",
+        "file": "docs/warroom-guide.html",
+        "status": "live",
+    },
+]
+
+
+@router.get("/api/help/playbooks")
+def api_list_help_playbooks():
+    items = []
+    for pb in PLAYBOOKS_CATALOG:
+        fpath = BASE_DIR / pb["file"]
+        if fpath.is_file():
+            items.append({
+                "id": pb["id"],
+                "title": pb["title"],
+                "subtitle": pb["subtitle"],
+                "icon": pb["icon"],
+                "url": f"/api/help/playbooks/{pb['id']}",
+                "status": pb["status"],
+            })
+    return {"playbooks": items}
+
+
+@router.get("/api/help/playbooks/{playbook_id}")
+def api_get_help_playbook(playbook_id: str):
+    pb = next((p for p in PLAYBOOKS_CATALOG if p["id"] == playbook_id), None)
+    if not pb:
+        raise HTTPException(status_code=404, detail="Playbook not found")
+    fpath = (BASE_DIR / pb["file"]).resolve()
+    if not fpath.is_file() or not str(fpath).startswith(str(BASE_DIR.resolve())):
+        raise HTTPException(status_code=404, detail="Playbook file missing")
+    return FileResponse(fpath, media_type="text/html; charset=utf-8")
 
 
 class HelpConfigRequest(BaseModel):

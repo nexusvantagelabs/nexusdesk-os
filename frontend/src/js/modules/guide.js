@@ -132,11 +132,16 @@ function _formatGuideMarkdown(text) {
 
     if (/^#{1,4}\s+/.test(trimmed)) {
       const hTxt = trimmed.replace(/^#{1,4}\s+/, '');
-      out.push(`<div class="text-xs font-semibold text-slate-100 mt-2.5 mb-1">${_guideInlineMd(hTxt)}</div>`);
+      out.push(`<div class="text-xs font-semibold text-slate-100 mt-3 mb-1">${_guideInlineMd(hTxt)}</div>`);
+    } else if (/^>\s*/.test(trimmed)) {
+      const qTxt = trimmed.replace(/^>\s*/, '');
+      out.push(`<div class="border-l-2 border-emerald-500/40 bg-emerald-500/[0.03] rounded-r pl-3 pr-2 py-1 my-1 text-slate-300 leading-relaxed">${_guideInlineMd(qTxt)}</div>`);
+    } else if (/^\d+\.\s+/.test(trimmed)) {
+      out.push(`<div class="text-slate-100 font-medium mt-3 mb-1 leading-relaxed">${_guideInlineMd(trimmed)}</div>`);
     } else if (!trimmed) {
       out.push('<div class="h-1.5"></div>');
     } else {
-      out.push(`<div>${_guideInlineMd(line)}</div>`);
+      out.push(`<div class="leading-relaxed">${_guideInlineMd(line)}</div>`);
     }
     i += 1;
   }
@@ -204,7 +209,7 @@ async function initGuideTab() {
   }
   if (!_guideKb) {
     _guideKb = {
-      edition: 'oss',
+      edition: 'pro',
       categories: [{ id: 'all', label: 'All' }],
       starter_prompts: ['How do I set up my first agent?', 'Tips & tricks for my setup'],
       shortcuts: [],
@@ -214,7 +219,7 @@ async function initGuideTab() {
     };
   }
   const edBadge = document.getElementById('guide-edition-badge');
-  if (edBadge) edBadge.textContent = `${(_guideKb.edition || 'oss').toUpperCase()} · v${_guideKb.version || '2.0'}`;
+  if (edBadge) edBadge.textContent = `${(_guideKb.edition || 'pro').toUpperCase()} · v${_guideKb.version || '2.0'}`;
 
   if (!_guideSelectedId && _guideKb.articles.length) {
     _guideSelectedId = _guideKb.articles[0].id;
@@ -233,22 +238,81 @@ function openFeatureGuide(preferredView) {
   });
 }
 
+let _guidePlaybooks = [];
+let _guideActivePlaybookId = '';
+
+async function loadGuidePlaybooks() {
+  const selector = document.getElementById('guide-playbooks-selector');
+  const iframe = document.getElementById('guide-playbook-iframe');
+  const openLink = document.getElementById('guide-playbook-open-link');
+  if (!selector) return;
+
+  if (!_guidePlaybooks.length) {
+    try {
+      const res = await fetch('/api/help/playbooks');
+      const data = await res.json().catch(() => ({}));
+      _guidePlaybooks = Array.isArray(data.playbooks) ? data.playbooks : [];
+    } catch (_) {
+      _guidePlaybooks = [];
+    }
+  }
+
+  if (!_guidePlaybooks.length) {
+    selector.innerHTML = '<span class="text-[11px] font-mono text-slate-500">No playbooks available yet.</span>';
+    return;
+  }
+
+  if (!_guideActivePlaybookId || !_guidePlaybooks.some(p => p.id === _guideActivePlaybookId)) {
+    _guideActivePlaybookId = _guidePlaybooks[0].id;
+  }
+
+  selector.innerHTML = _guidePlaybooks.map(pb => {
+    const active = pb.id === _guideActivePlaybookId;
+    const cls = active
+      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 font-semibold'
+      : 'bg-white/[0.03] text-slate-300 border-white/[0.08] hover:border-white/[0.2] hover:text-white';
+    return `<button type="button" onclick="selectGuidePlaybook('${_escGuide(pb.id)}')" class="px-3 py-1 rounded-lg border text-xs transition cursor-pointer inline-flex items-center gap-1.5 ${cls}" title="${_escGuide(pb.subtitle || '')}"><span>${_escGuide(pb.icon || '📘')}</span><span>${_escGuide(pb.title)}</span></button>`;
+  }).join('');
+
+  const cur = _guidePlaybooks.find(p => p.id === _guideActivePlaybookId);
+  if (cur) {
+    const token = (typeof NEXUSDESK_TOKEN !== 'undefined' && NEXUSDESK_TOKEN) ? NEXUSDESK_TOKEN : '';
+    const fullUrl = token ? `${cur.url}${cur.url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}` : cur.url;
+    if (iframe && iframe.getAttribute('data-loaded-id') !== cur.id) {
+      iframe.src = fullUrl;
+      iframe.setAttribute('data-loaded-id', cur.id);
+    }
+    if (openLink) openLink.href = fullUrl;
+  }
+}
+
+window.selectGuidePlaybook = function(id) {
+  _guideActivePlaybookId = id;
+  loadGuidePlaybooks();
+};
+
 function switchGuideView(view) {
-  _guideView = ['guide', 'chat', 'shortcuts'].includes(view) ? view : 'guide';
-  ['guide', 'chat', 'shortcuts'].forEach(v => {
+  _guideView = ['guide', 'playbooks', 'chat', 'shortcuts', 'pro'].includes(view) ? view : 'guide';
+  ['guide', 'playbooks', 'chat', 'shortcuts', 'pro'].forEach(v => {
     const el = document.getElementById(`guide-view-${v}`);
     const btn = document.getElementById(`guide-view-btn-${v}`);
     if (el) el.classList.toggle('hidden', v !== _guideView);
     if (btn) {
       btn.setAttribute('aria-selected', v === _guideView ? 'true' : 'false');
-      if (v === _guideView) {
+      if (v === 'pro') {
+        btn.className = v === _guideView
+          ? 'px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer bg-amber-500/25 text-amber-200 border border-amber-400/50'
+          : 'px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30';
+      } else if (v === _guideView) {
         btn.className = 'guide-view-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
       } else {
         btn.className = 'guide-view-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer text-slate-400 hover:text-slate-100 border border-transparent';
       }
     }
   });
-  if (_guideView === 'chat') {
+  if (_guideView === 'playbooks') {
+    loadGuidePlaybooks();
+  } else if (_guideView === 'chat') {
     loadHelpChatAgents();
     const inp = document.getElementById('help-chat-input');
     if (inp) setTimeout(() => inp.focus(), 60);
@@ -314,7 +378,7 @@ function renderGuideListAndDetail() {
   const items = _getFilteredArticles();
   if (!items.length) {
     listEl.innerHTML = `<div class="p-4 rounded-xl bg-[#11141b] border border-white/[0.07] text-xs text-slate-400">No articles matched. Try asking <strong>NexusDesk Guide</strong> directly.</div>`;
-    detailEl.innerHTML = `<div class="space-y-3 text-xs text-slate-400"><p>No matching guide entry found for <code class="text-emerald-300">${_escGuide(_guideSearch)}</code>.</p><button type="button" data-prompt="${_escGuide(_guideSearch || 'Help me find a feature in NexusDesk')}" onclick="askGuidePrompt(this.dataset.prompt)" class="px-3.5 py-2 rounded-lg bg-emerald-500 text-[#04130e] font-semibold cursor-pointer">Ask AI Help →</button></div>`;
+    detailEl.innerHTML = `<div class="space-y-3 text-xs text-slate-400"><p>No matching guide entry found for <code class="text-emerald-300">${_escGuide(_guideSearch)}</code>.</p><button type="button" data-prompt="${_escGuide(_guideSearch || 'Help me find a feature in NexusDesk')}" onclick="askGuidePrompt(this.dataset.prompt)" class="px-3.5 py-2 rounded-lg bg-emerald-500 text-[#04130e] font-semibold cursor-pointer">Ask AI →</button></div>`;
     return;
   }
 
@@ -379,38 +443,160 @@ function renderGuideListAndDetail() {
   `;
 }
 
+let _guideTipsSearch = '';
+
+function onGuideTipsSearchInput(val) {
+  _guideTipsSearch = String(val || '').trim().toLowerCase();
+  renderGuideShortcutsAndLimits();
+}
+
 function renderGuideShortcutsAndLimits() {
+  const q = _guideTipsSearch;
+
   const scEl = document.getElementById('guide-shortcuts-list');
   if (scEl && _guideKb) {
-    scEl.innerHTML = (_guideKb.shortcuts || []).map(s => `
-      <div class="flex items-center justify-between py-2.5 gap-3 text-xs">
-        <span class="text-slate-300">${_escGuide(s.action)}</span>
-        <kbd class="px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.1] font-mono text-[10.5px] text-slate-200 shrink-0">${_escGuide(s.keys)}</kbd>
-      </div>
-    `).join('');
+    const scList = (_guideKb.shortcuts || []).filter(s =>
+      !q || `${s.action || ''} ${s.keys || ''}`.toLowerCase().includes(q)
+    );
+    scEl.innerHTML = scList.length
+      ? scList.map(s => `
+        <div class="flex items-center justify-between py-2.5 gap-3 text-xs">
+          <span class="text-slate-300">${_escGuide(s.action)}</span>
+          <kbd class="px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.1] font-mono text-[10.5px] text-slate-200 shrink-0">${_escGuide(s.keys)}</kbd>
+        </div>
+      `).join('')
+      : `<div class="py-3 text-xs text-slate-500">No shortcuts match "${_escGuide(q)}".</div>`;
   }
 
   const limEl = document.getElementById('guide-limits-tbody');
   if (limEl && _guideKb) {
-    limEl.innerHTML = (_guideKb.edition_limits || []).map(r => `
+    window._guideCollapsedCats = window._guideCollapsedCats || new Set();
+    window.toggleGuideLimitCategory = function(catKey) {
+      if (window._guideCollapsedCats.has(catKey)) window._guideCollapsedCats.delete(catKey);
+      else window._guideCollapsedCats.add(catKey);
+      const rows = limEl.querySelectorAll(`tr[data-limit-cat="${catKey}"]`);
+      const isCol = window._guideCollapsedCats.has(catKey);
+      rows.forEach(tr => tr.classList.toggle('hidden', isCol));
+      const chev = limEl.querySelector(`[data-limit-chev="${catKey}"]`);
+      if (chev) chev.style.transform = isCol ? 'rotate(-90deg)' : 'rotate(0deg)';
+    };
+
+    const _isGreen = (v) => v === 'Included' || v === 'Supported' || String(v).startsWith('Unlimited');
+    const _badgeCls = (v, isPro) => {
+      if (v === 'Coming Soon') return 'text-indigo-300 font-medium';
+      if (_isGreen(v)) return 'text-emerald-400 font-medium';
+      return isPro ? 'text-amber-300 font-medium' : 'text-slate-400';
+    };
+    const _groupOrder = ['diff', 'shared', 'soon'];
+    const _groupMeta = {
+      diff: { label: '⚡ What Pro Unlocks & Upgrades', cls: 'text-amber-300 bg-amber-500/[0.06] border-amber-500/20' },
+      shared: { label: '✅ Included Free in Both (OSS & Pro)', cls: 'text-emerald-300 bg-emerald-500/[0.05] border-emerald-500/20' },
+      soon: { label: '🚀 Coming Soon (Roadmap)', cls: 'text-indigo-300 bg-indigo-500/[0.06] border-indigo-500/20' }
+    };
+    const rows = _guideKb.edition_limits || [];
+    const grouped = { diff: [], shared: [], soon: [] };
+    rows.forEach(r => {
+      const g = r.group || (r.pro === 'Coming Soon' ? 'soon' : (r.oss === r.pro ? 'shared' : 'diff'));
+      (grouped[g] || grouped.shared).push(r);
+    });
+
+    let html = '';
+    let catCounter = 0;
+    _groupOrder.forEach(gKey => {
+      const items = grouped[gKey];
+      if (!items || !items.length) return;
+      const gm = _groupMeta[gKey];
+      html += `
+        <tr>
+          <td colspan="3" class="px-2.5 py-2.5 text-[11px] font-mono font-bold uppercase tracking-wider border-y ${gm.cls}">
+            ${gm.label}
+          </td>
+        </tr>`;
+
+      // Group items inside this section by category
+      const catBuckets = [];
+      const catMap = new Map();
+      items.forEach(r => {
+        const cname = r.category || 'General';
+        if (!catMap.has(cname)) {
+          const bucket = { name: cname, items: [] };
+          catMap.set(cname, bucket);
+          catBuckets.push(bucket);
+        }
+        catMap.get(cname).items.push(r);
+      });
+
+      catBuckets.forEach(bucket => {
+        catCounter += 1;
+        const catNum = String(catCounter).padStart(2, '0');
+        const catKey = `cat_${catCounter}`;
+        const isCol = window._guideCollapsedCats.has(catKey);
+        html += `
+          <tr onclick="toggleGuideLimitCategory('${catKey}')" class="bg-white/[0.03] hover:bg-white/[0.06] border-b border-white/[0.06] cursor-pointer select-none transition">
+            <td colspan="3" class="px-2.5 py-2 text-[11.5px] font-semibold text-slate-100 tracking-tight">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="inline-flex items-center justify-center px-1.5 py-0.5 mr-2 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-mono font-bold text-emerald-300 align-middle">${catNum}</span>
+                  <span class="align-middle">${_escGuide(bucket.name)}</span>
+                  <span class="ml-1.5 text-[10px] font-mono text-slate-500 align-middle">(${bucket.items.length})</span>
+                </div>
+                <span data-limit-chev="${catKey}" class="text-slate-400 text-xs transition-transform inline-block" style="transform:${isCol ? 'rotate(-90deg)' : 'rotate(0deg)'}">▾</span>
+              </div>
+            </td>
+          </tr>`;
+
+        bucket.items.forEach(r => {
+          const star = r.hero
+            ? '<span class="ml-1 text-cyan-400 text-[11px]" title="Signature feature">★</span>'
+            : '';
+          const noteHtml = r.note
+            ? `<div class="mt-0.5 text-[11px] text-slate-400 leading-snug font-normal">${_escGuide(r.note)}</div>`
+            : '';
+          html += `
+            <tr data-limit-cat="${catKey}" class="${isCol ? 'hidden' : ''}">
+              <td class="py-2.5 pr-3 pl-4 text-slate-100 align-top">
+                <div class="text-slate-100">${_escGuide(r.feature)}${star}</div>
+                ${noteHtml}
+              </td>
+              <td class="py-2.5 px-2 whitespace-nowrap align-top ${_badgeCls(r.oss, false)}">${_escGuide(r.oss)}</td>
+              <td class="py-2.5 pl-2 pr-2.5 whitespace-nowrap align-top ${_badgeCls(r.pro, true)}">${_escGuide(r.pro)}</td>
+            </tr>`;
+        });
+      });
+    });
+
+    html += `
       <tr>
-        <td class="py-2 pr-2 text-slate-200">${_escGuide(r.feature)}</td>
-        <td class="py-2 px-2 ${r.oss === 'Included' ? 'text-emerald-400 font-medium' : 'text-slate-400'}">${_escGuide(r.oss)}</td>
-        <td class="py-2 pl-2 ${r.pro === 'Included' || r.pro.startsWith('Unlimited') ? 'text-emerald-400 font-medium' : 'text-amber-300'}">${_escGuide(r.pro)}</td>
-      </tr>
-    `).join('');
+        <td colspan="3" class="px-2.5 pt-3 pb-1 text-[11px] text-slate-400 leading-relaxed">
+          <span class="text-cyan-400 font-bold mr-1">★</span>
+          Marks signature capabilities that set NexusDesk OS apart from single-agent CLIs and generic command centers — free in OSS where marked, or exclusive to Pro.
+        </td>
+      </tr>`;
+    limEl.innerHTML = html;
   }
 
   const qcEl = document.getElementById('guide-quick-cards');
+  const countEl = document.getElementById('guide-tips-count');
   if (qcEl && _guideKb) {
-    const tips = (_guideKb.tips_and_tricks || []).slice(0, 6);
-    qcEl.innerHTML = tips.map(t => `
-      <button type="button" data-prompt="${_escGuide('Explain this tip in detail: ' + t.title)}" onclick="askGuidePrompt(this.dataset.prompt)" class="text-left p-3.5 rounded-xl bg-white/[0.025] hover:bg-white/[0.05] border border-white/[0.08] transition cursor-pointer">
-        <div class="text-xs font-semibold text-slate-100">${_escGuide(t.title)}</div>
-        <div class="text-[11px] text-slate-400 mt-1 leading-relaxed">${_escGuide(t.detail)}</div>
-        <div class="text-[11px] text-emerald-400 font-medium mt-2">Ask NexusDesk Guide →</div>
-      </button>
-    `).join('');
+    const allTips = _guideKb.tips_and_tricks || [];
+    const tips = allTips.filter(t =>
+      !q || `${t.title || ''} ${t.detail || ''}`.toLowerCase().includes(q)
+    );
+    if (countEl) countEl.textContent = `${tips.length} item${tips.length === 1 ? '' : 's'}`;
+    qcEl.innerHTML = tips.length
+      ? tips.map((t, idx) => `
+        <details class="group rounded-xl bg-white/[0.025] border border-white/[0.08] open:border-emerald-500/30 transition"${idx === 0 && !q ? ' open' : ''}>
+          <summary class="list-none cursor-pointer px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-slate-100 select-none">
+            <span>${_escGuide(t.title)}</span>
+            <span class="text-slate-500 group-open:rotate-180 transition text-[10px]">▾</span>
+          </summary>
+          <div class="px-3.5 pb-3 pt-0.5 space-y-2 border-t border-white/[0.05]">
+            <div class="text-[11.5px] text-slate-400 leading-relaxed">${_escGuide(t.detail)}</div>
+            <button type="button" data-prompt="${_escGuide('Explain this tip in detail: ' + t.title)}" onclick="askGuidePrompt(this.dataset.prompt)" class="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">Ask AI →</button>
+          </div>
+        </details>
+      `).join('')
+      : `<div class="p-3 text-xs text-slate-500">No tips match "${_escGuide(q)}".</div>`;
   }
 }
 
