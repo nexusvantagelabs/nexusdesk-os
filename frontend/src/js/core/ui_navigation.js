@@ -93,7 +93,7 @@
         'floor', 'console', 'roster', 'memory',
         'tools-matrix', 'tools-configured', 'tools-catalog',
         'models-agents', 'models-failover', 'models-reasoning', 'models-memory', 'models-library',
-        'chat-agents', 'crons', 'workflows', 'security', 'system-daemon', 'system-logs', 'system-dispatcher', 'system-storage', 'system-gateways', 'system-profile', 'self-evolving', 'guide'
+        'chat-agents', 'crons', 'workflows', 'security', 'system-daemon', 'system-logs', 'system-dispatcher', 'system-storage', 'system-gateways', 'system-profile', 'system-pro', 'self-evolving', 'guide'
       ];
       allTabs.forEach(t => {
         const el = document.getElementById(`tab-${t}`);
@@ -146,7 +146,7 @@
       // Update active state on sidebar navigation buttons (9 calm destinations, Direction A + B frosted active pill)
       const modelsGroupTabs = new Set(['models-failover', 'models-reasoning', 'system-dispatcher', 'models-library']);
       const knowledgeToolsTabs = new Set(['memory', 'tools-configured', 'tools-catalog', 'tools-matrix']);
-      const settingsGroupTabs = new Set(['system-profile', 'security', 'system-gateways', 'system-storage', 'system-daemon', 'system-logs']);
+      const settingsGroupTabs = new Set(['system-profile', 'security', 'system-gateways', 'system-storage', 'system-daemon', 'system-logs', 'system-pro']);
       const automationsGroupTabs = new Set(['workflows', 'crons']);
 
       document.querySelectorAll('.sidebar-nav-btn').forEach(btn => {
@@ -198,6 +198,7 @@
         'system-storage': 'System',
         'system-daemon': 'System',
         'system-logs': 'System',
+        'system-pro': 'System',
         guide: 'NexusDesk'
       };
       const breadcrumbTitles = {
@@ -224,6 +225,7 @@
         'system-storage': 'Settings · Storage & Retention',
         'system-daemon': 'Settings · Service & Logs',
         'system-logs': 'Settings · Service & Logs',
+        'system-pro': 'Settings · Go Pro',
         guide: 'Help & Playbook'
       };
 
@@ -260,6 +262,7 @@
         refreshDaemonTelemetry();
         refreshDaemonLogs();
       }
+      if (targetTab === 'system-pro' && typeof loadSystemProTab === 'function') loadSystemProTab();
       if (targetTab === 'self-evolving' && typeof fetchSelfEvolvingData === 'function') fetchSelfEvolvingData();
     }
 
@@ -737,6 +740,7 @@
       { label: 'Settings · Channels & Gateways', group: 'System', run: () => switchMainTab('system-gateways') },
       { label: 'Settings · Storage & Retention', group: 'System', run: () => switchMainTab('system-storage') },
       { label: 'Settings · Service & Logs', group: 'System', run: () => switchMainTab('system-daemon') },
+      { label: 'Settings · Go Pro', group: 'System', run: () => switchMainTab('system-pro') },
       { label: 'Deploy Native Agent', group: 'Action', run: () => { if (typeof openSpawnNativeAgentModal === 'function') openSpawnNativeAgentModal(); } },
       { label: 'Add Custom MCP Server', group: 'Action', run: () => { if (typeof openMcpConfigModal === 'function') openMcpConfigModal(''); } },
       { label: 'Sync Active Fleet', group: 'Action', run: () => { if (typeof syncAllFleetState === 'function') syncAllFleetState(true); } },

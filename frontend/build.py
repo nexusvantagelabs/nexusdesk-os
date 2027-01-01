@@ -65,6 +65,7 @@ TAB_PARTIALS = [
     "tab_security.html",
     "tab_system_dispatcher.html",
     "tab_system_daemon.html",
+    "tab_system_pro.html",
     "tab_system_logs.html",
     "tab_system_storage.html",
     "tab_system_gateways.html",
@@ -161,6 +162,7 @@ JS_MODULES = [
     "modules/workflows_dag.js",
     "modules/security_auth.js",
     "modules/system_maintenance.js",
+    "modules/system_pro.js",
     "modules/self_evolving.js",
     "modules/guide.js",
     # Background sync & app initialization

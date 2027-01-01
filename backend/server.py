@@ -70,6 +70,7 @@ from routers import (
     system_storage,
     system_proxy,
     help_assistant,
+    pro_upgrade,
 )
 
 # Optional Pro / Cloud modules (absent in OSS builds)
@@ -251,6 +252,7 @@ app.include_router(fs.router)
 app.include_router(system_storage.router)
 app.include_router(system_proxy.router)
 app.include_router(help_assistant.router)
+app.include_router(pro_upgrade.router)
 if self_evolving:
     app.include_router(self_evolving.router)
 if gateways:

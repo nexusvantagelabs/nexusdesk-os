@@ -609,15 +609,23 @@ def initialize_fleet_workspace(request: Request, instance: Optional[str] = None)
 
 @router.get("/api/system/updates/check")
 def check_system_updates():
-    """Check if the local git repository is behind its upstream remote."""
-    import sys
-    from core.config import BASE_DIR
+    """Check if the local git repository is behind its upstream remote (supports Private Pro auth)."""
+    from core.config import BASE_DIR, get_env_value
+    from services.pro_upgrade import run_git_with_pro_auth
     try:
-        subprocess.run(["git", "fetch", "origin"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=15)
+        pro_url = get_env_value("NEXUSDESK_PRO_REPO_URL", "")
+        pro_branch = get_env_value("NEXUSDESK_PRO_BRANCH", "master")
+        pro_tok = get_env_value("NEXUSDESK_PRO_PULL_TOKEN", "")
+        if pro_url and pro_tok:
+            run_git_with_pro_auth(["fetch", pro_url, pro_branch], BASE_DIR, timeout=20)
+            target_ref = "FETCH_HEAD"
+        else:
+            subprocess.run(["git", "fetch", "origin"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=15)
+            target_ref = "@{u}"
         cur = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
-        rem = subprocess.run(["git", "rev-parse", "--short", "@{u}"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
-        cnt = subprocess.run(["git", "rev-list", "--count", "HEAD..@{u}"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
-        log = subprocess.run(["git", "log", "--oneline", "-n", "10", "HEAD..@{u}"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
+        rem = subprocess.run(["git", "rev-parse", "--short", target_ref], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
+        cnt = subprocess.run(["git", "rev-list", "--count", f"HEAD..{target_ref}"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
+        log = subprocess.run(["git", "log", "--oneline", "-n", "10", f"HEAD..{target_ref}"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
         st = subprocess.run(["git", "status", "--porcelain", "-uno"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
 
         behind = int(cnt.stdout.strip()) if cnt.returncode == 0 and cnt.stdout.strip().isdigit() else 0
@@ -631,6 +639,7 @@ def check_system_updates():
             "dirty": bool(st.stdout.strip()),
             "incoming_commits": commits,
             "version": APP_VERSION,
+            "channel": "pro" if (pro_url and pro_tok) else "oss",
         }
     except Exception as e:
         return {"ok": False, "available": False, "behind_count": 0, "error": str(e), "version": APP_VERSION}
@@ -638,10 +647,11 @@ def check_system_updates():
 
 @router.post("/api/system/updates/apply")
 def apply_system_updates():
-    """Safely run `git pull --ff-only`, install requirements, and rebuild frontend."""
+    """Safely pull latest updates (OSS origin or Private Pro via GIT_ASKPASS), install deps, and rebuild frontend."""
     import shutil
     import sys
-    from core.config import BASE_DIR
+    from core.config import BASE_DIR, get_env_value
+    from services.pro_upgrade import run_git_with_pro_auth
     st = subprocess.run(["git", "status", "--porcelain", "-uno"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
     dirty_lines = [line.strip() for line in st.stdout.splitlines() if line.strip()]
     if dirty_lines:
@@ -651,9 +661,22 @@ def apply_system_updates():
             detail=f"Local uncommitted changes detected ({files_preview}). Run 'git stash && git pull' once on the host."
         )
 
-    pull = subprocess.run(["git", "pull", "--ff-only"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=60)
-    if pull.returncode != 0:
-        raise HTTPException(status_code=500, detail=(pull.stderr or pull.stdout or "git pull --ff-only failed").strip())
+    pro_url = get_env_value("NEXUSDESK_PRO_REPO_URL", "")
+    pro_branch = get_env_value("NEXUSDESK_PRO_BRANCH", "master")
+    pro_tok = get_env_value("NEXUSDESK_PRO_PULL_TOKEN", "")
+    if pro_url and pro_tok:
+        rc, out, err_out = run_git_with_pro_auth(["fetch", pro_url, pro_branch], BASE_DIR, timeout=90)
+        if rc != 0:
+            raise HTTPException(status_code=500, detail=(err_out or out or "Private Pro fetch failed").strip())
+        rc2, out2, err_out2 = run_git_with_pro_auth(["reset", "--hard", "FETCH_HEAD"], BASE_DIR, timeout=60)
+        if rc2 != 0:
+            raise HTTPException(status_code=500, detail=(err_out2 or out2 or "Private Pro sync failed").strip())
+        pull_out = (out2 or out or "Synced latest Private Pro release.").strip()
+    else:
+        pull = subprocess.run(["git", "pull", "--ff-only"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=60)
+        if pull.returncode != 0:
+            raise HTTPException(status_code=500, detail=(pull.stderr or pull.stdout or "git pull --ff-only failed").strip())
+        pull_out = (pull.stdout or "Already up to date.").strip()
 
     req_file = BASE_DIR / "requirements.txt"
     if req_file.is_file():
@@ -669,7 +692,7 @@ def apply_system_updates():
 
     return {
         "status": "updated",
-        "output": (pull.stdout or "Already up to date.").strip(),
+        "output": pull_out,
         "restart_required": True,
     }
 

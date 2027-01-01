@@ -1,0 +1,135 @@
+<div id="tab-system-pro" class="hidden flex flex-col gap-5 max-w-[1380px] w-full mx-auto">
+  <!-- Settings Underline Tabs -->
+  <div class="og-underline-tabs">
+    <button type="button" onclick="switchMainTab('system-profile')" class="og-underline-tab">Profile</button>
+    <button type="button" onclick="switchMainTab('security')" class="og-underline-tab">Security &amp; Keys</button>
+    <button type="button" onclick="switchMainTab('system-gateways')" class="og-underline-tab">Channels &amp; Gateways</button>
+    <button type="button" onclick="switchMainTab('system-storage')" class="og-underline-tab">Storage &amp; Retention</button>
+    <button type="button" onclick="switchMainTab('system-daemon')" class="og-underline-tab">Service &amp; Logs</button>
+    <button type="button" onclick="switchMainTab('system-pro')" class="og-underline-tab active">Go Pro</button>
+  </div>
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-[20px] font-semibold text-white tracking-tight">NexusDesk Pro</h1>
+      <p class="text-[12.5px] text-slate-400 mt-0.5">Upgrade once with a one-time code to unlock all Pro features and Private Pro updates. Your settings and data stay intact.</p>
+    </div>
+    <span id="pro-tab-status-badge" class="px-3 py-1 rounded-full bg-white/[0.05] border border-white/[0.12] text-[10.5px] text-slate-300 font-mono uppercase shrink-0 self-start sm:self-center">
+      EDITION: OSS
+    </span>
+  </div>
+
+  <!-- OSS STATE: Upgrade Form + Offline Payment Contact -->
+  <div id="pro-upgrade-oss-panel" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Left: Activation Card -->
+    <div class="lg:col-span-7 bg-[#11141b] border border-white/[0.08] rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-mono uppercase font-semibold">1-Click Upgrade</div>
+        <h2 class="text-base font-semibold text-slate-100">Activate Your One-Time Pro Upgrade Code</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Paste the code we sent you and click <strong class="text-slate-200">Go Pro Now</strong>. NexusDesk will automatically back up your <code class="text-emerald-300">.env</code> and <code class="text-emerald-300">backend/data/</code>, sync the Private Pro release, rebuild the UI, and restart cleanly.
+        </p>
+      </div>
+
+      <form onsubmit="event.preventDefault(); submitGoProUpgrade();" class="space-y-3">
+        <div>
+          <label for="pro-upgrade-code-input" class="block text-[11px] font-mono text-slate-400 mb-1.5">One-Time Pro Upgrade Code</label>
+          <input
+            id="pro-upgrade-code-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="NDK-PRO-XXXX-XXXX-XXXX"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#090b0f] border border-white/[0.12] focus:border-emerald-500/60 text-sm text-emerald-300 font-mono tracking-wider placeholder-slate-600 focus:outline-none uppercase"
+          />
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap">
+          <button
+            type="submit"
+            id="btn-go-pro-now"
+            class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#04130e] text-xs font-bold transition cursor-pointer disabled:opacity-50"
+          >
+            Go Pro Now →
+          </button>
+          <span id="pro-upgrade-progress-text" class="text-xs font-mono text-emerald-300 hidden"></span>
+        </div>
+      </form>
+
+      <!-- Sanitized Copy-Paste Error Box -->
+      <div id="pro-upgrade-error-box" class="hidden rounded-xl border border-rose-500/35 bg-rose-500/[0.07] p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-semibold text-rose-300">Upgrade Failed — Diagnostic Report</span>
+          <button type="button" onclick="copyProErrorReport(this)" class="px-2.5 py-1 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-700/70 text-[11px] font-mono text-rose-100 cursor-pointer">
+            Copy Error Report
+          </button>
+        </div>
+        <p id="pro-upgrade-error-msg" class="text-xs text-rose-100/90"></p>
+        <pre id="pro-upgrade-error-pre" class="bg-[#090b0f] border border-white/[0.08] rounded-lg p-3 text-[10.5px] font-mono text-slate-300 whitespace-pre-wrap break-words max-h-48 overflow-y-auto custom-scrollbar"></pre>
+        <p class="text-[11px] text-slate-400">Copy this report and send it to <a href="mailto:nexusdesk@nexusvantagelabs.com" class="text-sky-300 underline">nexusdesk@nexusvantagelabs.com</a> so we can fix it fast. No secret tokens are included.</p>
+      </div>
+    </div>
+
+    <!-- Right: How to Get a Code & What Unlocks -->
+    <div class="lg:col-span-5 space-y-4">
+      <div class="bg-[#11141b] border border-white/[0.08] rounded-2xl p-5 space-y-3">
+        <h3 class="text-sm font-semibold text-slate-100">How to Get a Pro Code</h3>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Automated checkout is coming soon. For now, send us a quick message to arrange offline payment — we'll reply with your one-time <code class="text-amber-300">NDK-PRO-...</code> code.
+        </p>
+        <div class="space-y-2 text-xs">
+          <a href="mailto:nexusdesk@nexusvantagelabs.com?subject=NexusDesk%20Pro%20Upgrade%20Code" class="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] text-slate-200 transition">
+            <span>Email (Primary)</span>
+            <span class="font-mono text-emerald-300 text-[11px]">nexusdesk@nexusvantagelabs.com</span>
+          </a>
+          <a href="mailto:nexusvantagelabs@gmail.com?subject=NexusDesk%20Pro%20Upgrade%20Code" class="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] text-slate-200 transition">
+            <span>Email (Backup)</span>
+            <span class="font-mono text-sky-300 text-[11px]">nexusvantagelabs@gmail.com</span>
+          </a>
+          <a href="https://github.com/nexusvantagelabs/nexusdesk-os" target="_blank" rel="noopener" class="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] text-slate-200 transition">
+            <span>GitHub</span>
+            <span class="font-mono text-slate-300 text-[11px]">nexusvantagelabs/nexusdesk-os →</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="bg-[#11141b] border border-white/[0.08] rounded-2xl p-5 space-y-2.5">
+        <h3 class="text-sm font-semibold text-slate-100">What Unlocks in Pro</h3>
+        <ul class="space-y-1.5 text-xs text-slate-300">
+          <li>✓ <strong class="text-white">Unlimited</strong> War Rooms, agents per room &amp; Native Agents</li>
+          <li>✓ <strong class="text-white">10 GB</strong> sandbox quota per War Room (vs. 2 GB in OSS)</li>
+          <li>✓ <strong class="text-white">AI Teammates &amp; WhatsApp Studio</strong> (multi-SIM + .xlsx sync)</li>
+          <li>✓ <strong class="text-white">Self-Evolving Hub &amp; Snapshot Vault</strong></li>
+          <li>✓ Ongoing <strong class="text-white">Private Pro Updates</strong> via Service &amp; Logs</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRO STATE: Activated + Direct Feature Links + Auto-Restart Banner -->
+  <div id="pro-upgrade-active-panel" class="hidden space-y-5">
+    <div id="pro-upgrade-restart-banner" class="hidden rounded-2xl border border-emerald-500/40 bg-emerald-500/[0.09] p-4 flex items-center justify-between flex-wrap gap-3">
+      <div class="text-xs text-emerald-100">
+        <strong>Upgrade complete!</strong> Your settings and data were backed up and preserved. Auto-restarting in <strong id="pro-restart-countdown" class="font-mono text-emerald-300">30</strong>s to load all Pro modules...
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="cancelProAutoRestart()" class="px-3 py-1 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-700 text-rose-200 text-[11px] font-mono cursor-pointer">Cancel</button>
+        <button type="button" onclick="triggerProRestartNow()" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#04130e] text-[11px] font-bold cursor-pointer">Restart Now</button>
+      </div>
+    </div>
+
+    <div class="bg-[#11141b] border border-emerald-500/30 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10.5px] font-mono uppercase font-semibold">✓ NexusDesk Pro Activated</div>
+        <h2 class="text-base font-semibold text-white">You're running NexusDesk Pro</h2>
+        <p class="text-xs text-slate-400" id="pro-active-meta">All Pro limits and Private Pro updates are active.</p>
+      </div>
+      <button type="button" onclick="switchMainTab('system-daemon')" class="px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.12] text-xs font-medium text-slate-100 shrink-0 cursor-pointer">
+        Check Pro Updates →
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="pro-unlocked-features-grid"></div>
+  </div>
+</div>
