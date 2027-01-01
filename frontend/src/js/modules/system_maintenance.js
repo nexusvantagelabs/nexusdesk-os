@@ -147,6 +147,8 @@
           ? 'px-1 py-0.2 rounded text-[8px] font-mono font-bold bg-amber-950/90 text-amber-300 border border-amber-700/80 shrink-0'
           : 'px-1 py-0.2 rounded text-[8px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700 shrink-0';
       }
+      const goProLink = document.getElementById('sidebar-go-pro-link');
+      if (goProLink) goProLink.classList.toggle('hidden', isPro);
 
       const storBadge = document.getElementById('stor-edition-badge');
       if (storBadge) {

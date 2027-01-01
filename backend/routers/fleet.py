@@ -18,6 +18,7 @@ from core.config import (
     SHARED_ROOT,
     get_app_version,
     get_build_id,
+    get_edition_capabilities,
     discover_instances,
     get_default_instance_key,
     get_instance_user_context,
@@ -40,20 +41,26 @@ router = APIRouter(tags=["fleet"])
 
 @router.get("/api/version")
 async def get_version_info():
-    """Return canonical NexusDesk semantic version and frontend build ID."""
+    """Return canonical NexusDesk semantic version, frontend build ID, and OSS/Pro edition info."""
+    ed = get_edition_capabilities()
     return {
         "name": "NexusDesk",
         "version": get_app_version(),
         "build": get_build_id(),
+        "edition": ed["edition"],
+        "edition_info": ed,
     }
 
 @router.get("/api/system")
 async def get_system_health():
     vm = psutil.virtual_memory()
     disk = psutil.disk_usage(get_disk_usage_path(SHARED_ROOT))
+    ed = get_edition_capabilities()
     return {
         "version": get_app_version(),
         "build": get_build_id(),
+        "edition": ed["edition"],
+        "edition_info": ed,
         "platform": get_os_name(),
         "multi_user_mode": is_linux_multiuser(),
         "cpu_percent": psutil.cpu_percent(interval=None),
