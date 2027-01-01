@@ -614,11 +614,31 @@ def initialize_fleet_workspace(request: Request, instance: Optional[str] = None)
 
 # ----------------- Safe In-App Git Updater & What's New -----------------
 
+import threading as _threading
+import time as _time
+
+_UPDATE_CHECK_LOCK = _threading.Lock()
+_UPDATE_CHECK_CACHE = {"ts": 0.0, "data": None}
+_UPDATE_CHECK_TTL_SEC = 3600  # 60 minutes
+
+
 @router.get("/api/system/updates/check")
-def check_system_updates():
-    """Check if the local git repository is behind its upstream remote (supports Private Pro auth)."""
+def check_system_updates(force: bool = Query(default=False)):
+    """Check if the local git repository is behind its upstream remote (cached 60m, supports Private Pro auth)."""
     from core.config import BASE_DIR, get_env_value
     from services.pro_upgrade import run_git_with_pro_auth
+
+    now = _time.time()
+    if not force:
+        with _UPDATE_CHECK_LOCK:
+            cached_data = _UPDATE_CHECK_CACHE.get("data")
+            cached_ts = float(_UPDATE_CHECK_CACHE.get("ts") or 0.0)
+            if cached_data is not None and (now - cached_ts) < _UPDATE_CHECK_TTL_SEC:
+                out = dict(cached_data)
+                out["cached"] = True
+                out["checked_at"] = int(cached_ts)
+                return out
+
     try:
         pro_url = get_env_value("NEXUSDESK_PRO_REPO_URL", "")
         pro_branch = get_env_value("NEXUSDESK_PRO_BRANCH", "master")
@@ -631,25 +651,38 @@ def check_system_updates():
             target_ref = "@{u}"
         cur = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
         rem = subprocess.run(["git", "rev-parse", "--short", target_ref], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
-        cnt = subprocess.run(["git", "rev-list", "--count", f"HEAD..{target_ref}"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
+        lr = subprocess.run(["git", "rev-list", "--left-right", "--count", f"HEAD...{target_ref}"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
         log = subprocess.run(["git", "log", "--oneline", "-n", "10", f"HEAD..{target_ref}"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
         st = subprocess.run(["git", "status", "--porcelain", "-uno"], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=5)
 
-        behind = int(cnt.stdout.strip()) if cnt.returncode == 0 and cnt.stdout.strip().isdigit() else 0
+        ahead, behind = 0, 0
+        if lr.returncode == 0 and lr.stdout.strip():
+            parts = lr.stdout.strip().split()
+            if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                ahead, behind = int(parts[0]), int(parts[1])
         commits = [line.strip() for line in log.stdout.splitlines() if line.strip()] if log.returncode == 0 else []
-        return {
+        payload = {
             "ok": True,
             "available": behind > 0,
             "behind_count": behind,
+            "ahead_count": ahead,
+            "diverged": (ahead > 0 and behind > 0),
             "current_commit": cur.stdout.strip() or "unknown",
             "remote_commit": rem.stdout.strip() or "unknown",
             "dirty": bool(st.stdout.strip()),
             "incoming_commits": commits,
-            "version": APP_VERSION,
+            "version": get_app_version(),
+            "build": get_build_id(),
             "channel": "pro" if (pro_url and pro_tok) else "oss",
+            "cached": False,
+            "checked_at": int(now),
         }
+        with _UPDATE_CHECK_LOCK:
+            _UPDATE_CHECK_CACHE["ts"] = now
+            _UPDATE_CHECK_CACHE["data"] = dict(payload)
+        return payload
     except Exception as e:
-        return {"ok": False, "available": False, "behind_count": 0, "error": str(e), "version": APP_VERSION}
+        return {"ok": False, "available": False, "behind_count": 0, "error": str(e), "version": get_app_version(), "checked_at": int(now)}
 
 
 @router.post("/api/system/updates/apply")
@@ -696,6 +729,10 @@ def apply_system_updates():
     build_script = BASE_DIR / "frontend" / "build.py"
     if build_script.is_file():
         subprocess.run([sys.executable, str(build_script)], cwd=str(BASE_DIR), capture_output=True, text=True, timeout=60)
+
+    with _UPDATE_CHECK_LOCK:
+        _UPDATE_CHECK_CACHE["ts"] = 0.0
+        _UPDATE_CHECK_CACHE["data"] = None
 
     return {
         "status": "updated",

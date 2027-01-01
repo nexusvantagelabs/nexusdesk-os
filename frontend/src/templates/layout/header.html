@@ -67,6 +67,18 @@
       </div>
     </header>
 
+    <!-- Option B: Dismissible One-Time Update Available Banner -->
+    <div id="global-update-banner" class="hidden border-b border-sky-500/25 bg-sky-500/[0.08] px-4 md:px-6 py-2 flex items-center justify-between gap-3 text-xs shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse shrink-0"></span>
+        <span id="global-update-banner-text" class="text-sky-100 truncate">New NexusDesk updates are available on GitHub.</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openSystemUpdatesPanel()" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-[11px] font-semibold transition cursor-pointer whitespace-nowrap">Review &amp; Update →</button>
+        <button type="button" onclick="dismissGlobalUpdateBanner()" class="px-2 py-1 rounded-lg text-slate-400 hover:text-slate-100 text-[11px] transition cursor-pointer" title="Dismiss until next release">✕</button>
+      </div>
+    </div>
+
     <!-- Obsidian Command Palette Modal (⌘K / Ctrl+K) -->
     <div id="nexus-cmdk-modal" class="hidden fixed inset-0 z-[120] bg-black/70 backdrop-blur-sm flex items-start justify-center pt-[14vh] px-4" onclick="if(event.target===this) closeNexusCommandPalette()">
       <div class="w-full max-w-lg bg-[#11141b] border border-white/[0.1] rounded-2xl shadow-2xl overflow-hidden">

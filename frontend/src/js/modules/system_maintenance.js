@@ -954,22 +954,135 @@
     window.disconnectWhatsAppQR = disconnectWhatsAppQR;
 
 
-    // --- Safe In-App Git Updater & What's New ---
-    async function checkNexusDeskUpdates() {
+    // --- Safe In-App Git Updater & What's New (Option B: Cached Badge + Banner + 4-Step Synced Flow) ---
+    let _updaterRestartTimer = null;
+    let _updaterLastData = null;
+    let _updaterLastErrorReport = '';
+
+    function _formatRelativeCheckTime(unixSec) {
+      if (!unixSec) return '';
+      const diff = Math.max(0, Math.floor(Date.now() / 1000) - Number(unixSec));
+      if (diff < 60) return 'Checked just now';
+      if (diff < 3600) return `Checked ${Math.floor(diff / 60)}m ago`;
+      return `Checked ${Math.floor(diff / 3600)}h ago`;
+    }
+
+    function _setUpdaterStep(stepNum, state) {
+      const el = document.getElementById(`upd-step-${stepNum}`);
+      if (!el) return;
+      const cls = {
+        idle: 'px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-slate-400',
+        active: 'px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/50 text-sky-200 font-semibold animate-pulse',
+        done: 'px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold',
+        error: 'px-2.5 py-1.5 rounded-lg bg-rose-950/60 border border-rose-500/50 text-rose-200 font-semibold',
+      };
+      el.className = cls[state] || cls.idle;
+    }
+
+    function _applyUpdateIndicators(data) {
+      const navPill = document.getElementById('nav-badge-updates-pill');
+      const footLink = document.getElementById('sidebar-update-link');
+      const banner = document.getElementById('global-update-banner');
+      const bannerText = document.getElementById('global-update-banner-text');
+
+      if (!data || !data.ok || !data.available) {
+        if (navPill) navPill.classList.add('hidden');
+        if (footLink) footLink.classList.add('hidden');
+        if (banner) banner.classList.add('hidden');
+        return;
+      }
+
+      const n = Number(data.behind_count || 0);
+      const latest = (Array.isArray(data.incoming_commits) && data.incoming_commits[0]) ? data.incoming_commits[0] : '';
+      const tip = latest ? `${n} update${n === 1 ? '' : 's'}: ${latest}` : `${n} update${n === 1 ? '' : 's'} available`;
+
+      if (navPill) {
+        navPill.textContent = `↑${n}`;
+        navPill.title = tip;
+        navPill.classList.remove('hidden');
+      }
+      if (footLink) {
+        footLink.textContent = `↑ Update (${n})`;
+        footLink.title = tip;
+        footLink.classList.remove('hidden');
+      }
+
+      const dismissedCommit = localStorage.getItem('nexusdesk_dismissed_update_commit') || '';
+      if (banner && data.remote_commit && dismissedCommit !== data.remote_commit) {
+        if (bannerText) {
+          bannerText.textContent = `${n} new NexusDesk update${n === 1 ? '' : 's'} available on GitHub (${data.current_commit} → ${data.remote_commit})${latest ? ' · ' + latest : ''}`;
+        }
+        banner.classList.remove('hidden');
+      } else if (banner) {
+        banner.classList.add('hidden');
+      }
+    }
+
+    window.dismissGlobalUpdateBanner = function() {
+      const banner = document.getElementById('global-update-banner');
+      if (banner) banner.classList.add('hidden');
+      if (_updaterLastData && _updaterLastData.remote_commit) {
+        localStorage.setItem('nexusdesk_dismissed_update_commit', _updaterLastData.remote_commit);
+      }
+    };
+
+    window.openSystemUpdatesPanel = function() {
+      if (typeof switchMainTab === 'function') switchMainTab('system-daemon');
+      setTimeout(() => {
+        const card = document.getElementById('updater-card');
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          card.classList.add('ring-2', 'ring-sky-400/60');
+          setTimeout(() => card.classList.remove('ring-2', 'ring-sky-400/60'), 1600);
+        }
+      }, 60);
+    };
+
+    window.copyUpdaterErrorReport = function(btn) {
+      if (!_updaterLastErrorReport) return;
+      const done = () => {
+        if (!btn) return;
+        const prev = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(_updaterLastErrorReport).then(done).catch(() => {});
+      }
+    };
+
+    async function checkNexusDeskUpdates(force = false) {
       const badge = document.getElementById('updater-status-badge');
+      const checkedEl = document.getElementById('updater-last-checked');
       const box = document.getElementById('updater-commits-box');
-      if (badge) badge.textContent = 'Checking...';
+      const errBox = document.getElementById('updater-error-box');
+      if (force && badge) badge.textContent = 'Checking…';
+      if (force && errBox) errBox.classList.add('hidden');
       try {
-        const res = await fetch('/api/system/updates/check');
+        const res = await fetch(`/api/system/updates/check${force ? '?force=true' : ''}`);
         const data = await res.json();
+        _updaterLastData = data;
+        if (checkedEl && data.checked_at) {
+          checkedEl.textContent = _formatRelativeCheckTime(data.checked_at);
+        }
+        _applyUpdateIndicators(data);
+
         if (!data.ok) {
-          if (badge) badge.textContent = `Error: ${data.error || 'Failed'}`;
+          if (badge) {
+            badge.textContent = `Check failed`;
+            badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-rose-950/70 border border-rose-700/70 text-rose-300 font-mono';
+          }
           return;
         }
-        if (data.available) {
+        if (data.diverged) {
           if (badge) {
-            badge.textContent = `⬆ ${data.behind_count} update${data.behind_count === 1 ? '' : 's'} available (${data.current_commit} → ${data.remote_commit})`;
-            badge.className = 'text-[10px] px-2 py-0.5 rounded bg-amber-950 border border-amber-700 text-amber-300 font-mono font-bold';
+            badge.textContent = `⚠ Diverged (${data.ahead_count} ahead, ${data.behind_count} behind)`;
+            badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-orange-950 border border-orange-600 text-orange-300 font-mono font-bold';
+          }
+        } else if (data.available) {
+          if (badge) {
+            badge.textContent = `↑ ${data.behind_count} update${data.behind_count === 1 ? '' : 's'} available (${data.current_commit} → ${data.remote_commit})`;
+            badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/45 text-sky-200 font-mono font-bold';
           }
           if (box && Array.isArray(data.incoming_commits) && data.incoming_commits.length > 0) {
             box.textContent = 'Incoming commits:\n' + data.incoming_commits.join('\n');
@@ -978,7 +1091,7 @@
         } else {
           if (badge) {
             badge.textContent = `✓ Up to date (${data.current_commit})`;
-            badge.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700 text-emerald-300 font-mono';
+            badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-700/70 text-emerald-300 font-mono';
           }
           if (box) box.classList.add('hidden');
         }
@@ -987,17 +1100,37 @@
       }
     }
 
-    let _updaterRestartTimer = null;
-
     function cancelNexusDeskAutoRestart() {
       if (_updaterRestartTimer) {
         clearInterval(_updaterRestartTimer);
         _updaterRestartTimer = null;
       }
+      _setUpdaterStep(3, 'idle');
       const badge = document.getElementById('updater-status-badge');
       if (badge) badge.textContent = '✓ Updated (Auto-restart cancelled)';
       const ctrl = document.getElementById('updater-restart-controls');
       if (ctrl) ctrl.innerHTML = '<span class="text-slate-400">Auto-restart cancelled. Restart manually when ready.</span>';
+    }
+
+    async function _pollUntilBackOnline() {
+      _setUpdaterStep(4, 'active');
+      const badge = document.getElementById('updater-status-badge');
+      if (badge) badge.textContent = 'Reconnecting & verifying build…';
+      for (let i = 0; i < 40; i++) {
+        await new Promise(r => setTimeout(r, 1500));
+        if (i < 1) continue;
+        try {
+          const r = await fetch('/api/version', { cache: 'no-store' });
+          if (r.ok) {
+            const d = await r.json();
+            sessionStorage.setItem('nexusdesk_just_updated_build', d.build || d.version || 'latest');
+            _setUpdaterStep(4, 'done');
+            location.reload();
+            return;
+          }
+        } catch (_) {}
+      }
+      if (badge) badge.textContent = 'Restart taking longer — refresh manually';
     }
 
     async function triggerNexusDeskRestartNow() {
@@ -1005,42 +1138,70 @@
         clearInterval(_updaterRestartTimer);
         _updaterRestartTimer = null;
       }
+      _setUpdaterStep(3, 'done');
+      _setUpdaterStep(4, 'active');
       const badge = document.getElementById('updater-status-badge');
-      if (badge) badge.textContent = 'Restarting NexusDesk...';
+      if (badge) badge.textContent = 'Restarting NexusDesk…';
       try {
         await fetch('/api/system/restart', { method: 'POST' });
       } catch (_) {}
-      setTimeout(() => location.reload(), 4500);
+      await _pollUntilBackOnline();
     }
 
     async function applyNexusDeskUpdate() {
-      if (!confirm('Pull latest updates from GitHub (git pull --ff-only), install dependencies, and rebuild frontend?')) return;
+      if (!confirm('Pull latest updates from GitHub, rebuild the frontend bundle, and restart NexusDesk?')) return;
       if (_updaterRestartTimer) {
         clearInterval(_updaterRestartTimer);
         _updaterRestartTimer = null;
       }
       const badge = document.getElementById('updater-status-badge');
       const box = document.getElementById('updater-commits-box');
-      if (badge) badge.textContent = 'Pulling & rebuilding...';
+      const stepper = document.getElementById('updater-stepper');
+      const errBox = document.getElementById('updater-error-box');
+      const errMsg = document.getElementById('updater-error-msg');
+      const errPre = document.getElementById('updater-error-pre');
+
+      if (errBox) errBox.classList.add('hidden');
+      if (stepper) stepper.classList.remove('hidden');
+      _setUpdaterStep(1, 'active');
+      _setUpdaterStep(2, 'idle');
+      _setUpdaterStep(3, 'idle');
+      _setUpdaterStep(4, 'idle');
+      if (badge) badge.textContent = 'Pulling & rebuilding…';
+
       try {
         const res = await fetch('/api/system/updates/apply', { method: 'POST' });
         const data = await res.json();
         if (!res.ok) {
-          if (badge) badge.textContent = `Blocked: ${data.detail || 'Update failed'}`;
+          _setUpdaterStep(1, 'error');
+          const detail = data.detail || `HTTP ${res.status}`;
+          _updaterLastErrorReport = `NexusDesk Update Diagnostic\nHTTP Status: ${res.status}\nDetail: ${detail}\nTime: ${new Date().toISOString()}\n`;
+          if (errMsg) errMsg.textContent = 'Update stopped before restart';
+          if (errPre) errPre.textContent = detail;
+          if (errBox) errBox.classList.remove('hidden');
+          if (badge) {
+            badge.textContent = 'Blocked — see error below';
+            badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-rose-950 border border-rose-700 text-rose-200 font-mono font-bold';
+          }
           return;
         }
+        _setUpdaterStep(1, 'done');
+        _setUpdaterStep(2, 'done');
+        _setUpdaterStep(3, 'active');
+        _applyUpdateIndicators({ ok: true, available: false });
+
         let sec = 30;
         if (badge) {
-          badge.textContent = `✓ Updated! Restarting in ${sec}s...`;
-          badge.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700 text-emerald-300 font-mono font-bold';
+          badge.textContent = `✓ Updated! Restarting in ${sec}s…`;
+          badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300 font-mono font-bold';
         }
         if (box) {
-          const safeOut = (data.output || 'Updated.').replace(/</g, '&lt;');
+          const safeOut = String(data.output || 'Updated.').replace(/</g, '&lt;');
           box.innerHTML = `<pre class="whitespace-pre-wrap">${safeOut}</pre>` +
-            `<div id="updater-restart-controls" class="mt-2 pt-2 border-t border-slate-800 flex items-center gap-2 flex-wrap">` +
-            `<span class="text-emerald-300">Auto-restarting service in <strong id="updater-countdown">${sec}</strong>s...</span>` +
-            `<button type="button" onclick="cancelNexusDeskAutoRestart()" class="px-2 py-0.5 rounded bg-rose-950 hover:bg-rose-900 border border-rose-700 text-rose-200 font-mono text-[10px]">Cancel Restart</button>` +
-            `<button type="button" onclick="triggerNexusDeskRestartNow()" class="px-2 py-0.5 rounded bg-emerald-950 hover:bg-emerald-900 border border-emerald-700 text-emerald-200 font-mono text-[10px]">Restart Now</button>` +
+            `<div id="updater-restart-controls" class="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-2 flex-wrap">` +
+            `<span class="text-emerald-300">Auto-restarting service in <strong id="updater-countdown">${sec}</strong>s…</span>` +
+            `<button type="button" onclick="cancelNexusDeskAutoRestart()" class="px-2.5 py-1 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-700 text-rose-200 font-mono text-[10.5px] cursor-pointer">Cancel Restart</button>` +
+            `<button type="button" onclick="triggerNexusDeskRestartNow()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[10.5px] font-bold cursor-pointer">Restart Now</button>` +
             `</div>`;
           box.classList.remove('hidden');
         }
@@ -1048,12 +1209,18 @@
           sec -= 1;
           const cd = document.getElementById('updater-countdown');
           if (cd) cd.textContent = String(Math.max(sec, 0));
-          if (badge) badge.textContent = `✓ Updated! Restarting in ${Math.max(sec, 0)}s...`;
+          if (badge) badge.textContent = `✓ Updated! Restarting in ${Math.max(sec, 0)}s…`;
           if (sec <= 0) {
             triggerNexusDeskRestartNow();
           }
         }, 1000);
       } catch (e) {
+        _setUpdaterStep(1, 'error');
+        const msg = e.message || String(e);
+        _updaterLastErrorReport = `NexusDesk Update Diagnostic\nError: ${msg}\nTime: ${new Date().toISOString()}\n`;
+        if (errMsg) errMsg.textContent = 'Update request failed';
+        if (errPre) errPre.textContent = msg;
+        if (errBox) errBox.classList.remove('hidden');
         if (badge) badge.textContent = 'Update failed';
       }
     }

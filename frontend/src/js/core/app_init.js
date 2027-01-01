@@ -241,6 +241,17 @@
       }
       refreshTelemetry();
       setInterval(refreshTelemetry, 5000);
+      const _justUpdatedBuild = sessionStorage.getItem('nexusdesk_just_updated_build');
+      if (_justUpdatedBuild) {
+        sessionStorage.removeItem('nexusdesk_just_updated_build');
+        if (typeof showToast === 'function') {
+          showToast(`Updated to Build ${_justUpdatedBuild} ✓`, 'success');
+        }
+      }
+      if (typeof checkNexusDeskUpdates === 'function') {
+        setTimeout(() => checkNexusDeskUpdates(false), 3000);
+        setInterval(() => checkNexusDeskUpdates(false), 60 * 60 * 1000);
+      }
       if (typeof refreshDaemonTelemetry === 'function') {
         refreshDaemonTelemetry();
         setInterval(refreshDaemonTelemetry, 5000);
