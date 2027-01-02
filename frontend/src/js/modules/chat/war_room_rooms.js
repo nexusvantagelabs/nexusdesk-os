@@ -682,7 +682,7 @@ window.submitCreateBranchModal = async function() {
       if (typeof syncRoomRecordFromApi === 'function') syncRoomRecordFromApi(created);
       const tabId = 'tab-warroom-' + created.id;
       activateConsoleTab(tabId);
-      if (typeof showToast === 'function') showToast(`Created sub-room branch "${created.name}".`, 'success');
+      if (typeof showToast === 'function') showToast(`Created branch "${created.name}".`, 'success');
     }
   } catch (e) {
     if (typeof showToast === 'function') showToast(`Branch failed: ${e.message}`, 'error');
@@ -704,7 +704,7 @@ window.openMergeBranchModal = async function() {
   const branchId = (typeof activeWarRoomId !== 'undefined' && activeWarRoomId) ? activeWarRoomId : 'general';
   const meta = typeof getRoomMeta === 'function' ? getRoomMeta(branchId) : {};
   if (!meta || !meta.parentRoomId) {
-    if (typeof showToast === 'function') showToast('This room is not a sub-room branch.', 'info');
+    if (typeof showToast === 'function') showToast('This room is not a branch.', 'info');
     return;
   }
 
@@ -867,7 +867,7 @@ window.approveProposedBranch = async function(proposal, inquiryId = null, agentN
       if (typeof syncRoomRecordFromApi === 'function') syncRoomRecordFromApi(created);
       activateConsoleTab('tab-warroom-' + created.id);
       if (typeof showToast === 'function') {
-        showToast(`Approved & created sub-room branch "${created.name}".`, 'success');
+        showToast(`Approved & created branch "${created.name}".`, 'success');
       }
     }
   } catch (e) {

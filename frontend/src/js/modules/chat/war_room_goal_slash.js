@@ -9,7 +9,7 @@ const WAR_ROOM_SLASH_COMMANDS = [
   { cmd: '/goal', usage: '/goal <objective>', desc: 'Start bounded autonomous mission loop (10-turn cap, 2-strike guard)', badge: 'AUTONOMOUS', color: '#34d399', needsArg: true },
   { cmd: '/plan', usage: '/plan <objective>', desc: 'Draft reviewable step-by-step milestone plan before executing tools', badge: 'REVIEW GATE', color: '#38bdf8', needsArg: true },
   { cmd: '/compact', usage: '/compact [focus]', desc: 'Compact older turns into pinned memory to free context window', badge: 'CONTEXT', color: '#a78bfa', needsArg: false },
-  { cmd: '/branch', usage: '/branch [name]', desc: 'Fork a 1-level isolated sub-room from this War Room', badge: 'BRANCH', color: '#22d3ee', needsArg: false },
+  { cmd: '/branch', usage: '/branch [name]', desc: 'Fork a 1-level isolated branch from this War Room', badge: 'BRANCH', color: '#22d3ee', needsArg: false },
   { cmd: '/grill', usage: '/grill <topic>', desc: 'Ask Lead for 3–4 crisp clarifying questions before starting work', badge: 'CLARIFY', color: '#fbbf24', needsArg: true },
   { cmd: '/review', usage: '/review [focus]', desc: 'Audit recent deliverables & changes for bugs, gaps, or risks', badge: 'QA REVIEW', color: '#f472b6', needsArg: false },
   { cmd: '/schedule', usage: '/schedule', desc: 'Open War Room scheduler for recurring missions & reminders', badge: 'AUTOMATION', color: '#94a3b8', needsArg: false },

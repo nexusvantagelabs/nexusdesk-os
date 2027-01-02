@@ -597,7 +597,7 @@ function renderWarRoomRail() {
     return `
       <div class="rail-room-row rail-branch-row group ${isCurrent ? 'is-active' : ''} ${isMerged && !isCurrent ? 'opacity-75' : ''}"
            onclick="activateConsoleTab('${safeTabId}'); closeWarRoomMobileDrawer();"
-           title="${escRoomHtml(displayName)}${isMerged ? ' (Merged)' : ' (Sub-Room Branch)'}">
+           title="${escRoomHtml(displayName)}${isMerged ? ' (Merged)' : ' (Branch)'}">
         <svg class="w-3 h-3 text-cyan-400/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
         <span class="flex-1 min-w-0 truncate">${escRoomHtml(displayName)}</span>
         ${statusBadge}
@@ -817,7 +817,7 @@ function renderConsoleTabs() {
           <span id="room-pill-name" class="max-w-[140px] sm:max-w-[240px] md:max-w-[320px] truncate">${escRoomHtml(displayName)}</span>
           <span class="text-[9px] text-slate-400 shrink-0">▾</span>
         </div>
-        ${meta.parentRoomId ? '<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0">SUB-ROOM</span>' : ''}
+        ${meta.parentRoomId ? '<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0">BRANCH</span>' : ''}
         ${meta.branchStatus === 'merged' ? '<span class="rail-branch-merged-pill">✓ Merged</span>' : ''}
         ${meta.pinned ? '<span class="text-[10px] text-amber-300 shrink-0" title="Pinned Room">📌</span>' : ''}
         ${meta.archived && meta.branchStatus !== 'merged' ? '<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 shrink-0">ARCHIVED</span>' : ''}

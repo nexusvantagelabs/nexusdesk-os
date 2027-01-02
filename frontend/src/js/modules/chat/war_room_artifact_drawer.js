@@ -390,7 +390,7 @@ window.loadSplitCanvasDiff = async function() {
       pane.innerHTML = `
         <div class="p-6 text-center space-y-2">
           <div class="text-slate-400 text-xs font-medium">No deliverable diffs to display</div>
-          <p class="text-[11px] text-slate-500 leading-relaxed">In a sub-room branch, this tab automatically compares branch <code class="text-slate-300">deliverables/</code> against the parent room.</p>
+          <p class="text-[11px] text-slate-500 leading-relaxed">In a branch room, this tab automatically compares branch <code class="text-slate-300">deliverables/</code> against the parent room.</p>
           <button type="button" onclick="loadSplitCanvasDiff()" class="px-3 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 border border-white/[0.08] text-[11px] cursor-pointer">↻ Refresh</button>
         </div>`;
       return;

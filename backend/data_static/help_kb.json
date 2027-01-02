@@ -93,11 +93,11 @@
     {
       "group": "diff",
       "category": "War Rooms & Autonomy",
-      "feature": "Advisor & /dispatch Parallel Sub-Room Launcher",
+      "feature": "Advisor & /dispatch Parallel Branch Launcher",
       "oss": "—",
       "pro": "Included",
       "hero": true,
-      "note": "Launch parallel sub-room branches from parent with structured advisor briefings."
+      "note": "Launch parallel branches from parent with structured advisor briefings."
     },
     {
       "group": "diff",
@@ -156,11 +156,11 @@
     {
       "group": "shared",
       "category": "Multi-Agent Collaboration",
-      "feature": "1-Level Sub-Room Branches & Safe Merge",
+      "feature": "1-Level Branches & Safe Merge",
       "oss": "Included",
       "pro": "Included",
       "hero": true,
-      "note": "Fork isolated side-rooms and merge deliverables back (within OSS 3-room / 3-agent cap)."
+      "note": "Fork isolated branch rooms and merge deliverables back (within OSS 3-room / 3-agent cap)."
     },
     {
       "group": "shared",
@@ -458,7 +458,7 @@
       "edition": "all",
       "title": "War Rooms: Turns, Swarm & Lead",
       "whereToClick": "Sidebar → Workspace → War Rooms",
-      "summary": "Collaborate with multiple agents in persistent rooms with file sandboxes, sub-room branches, slash commands, voice, reminders, and clean archiving.",
+      "summary": "Collaborate with multiple agents in persistent rooms with file sandboxes, branches, slash commands, voice, reminders, and clean archiving.",
       "steps": [
         {
           "title": "Invite Agents",
@@ -520,7 +520,7 @@
         },
         {
           "title": "Collaborate: /grill, /review, /branch, /advise, /dispatch",
-          "detail": "/grill [@Agent] <topic> asks 3–4 clarifying questions before acting. /review [@Agent] [focus] audits deliverables/ for bugs, typos, or gaps. /branch [name] forks a 1-level isolated sub-room. /advise gives an instant zero-token recommendation on what mode or branch action to take next. /dispatch [instruction] opens an editable modal to launch multiple open child branches in parallel from the parent room."
+          "detail": "/grill [@Agent] <topic> asks 3–4 clarifying questions before acting. /review [@Agent] [focus] audits deliverables/ for bugs, typos, or gaps. /branch [name] forks a 1-level isolated branch room. /advise gives an instant zero-token recommendation on what mode or branch action to take next. /dispatch [instruction] opens an editable modal to launch multiple open child branches in parallel from the parent room."
         },
         {
           "title": "Room Tools: /compact, /schedule, /preflight",
@@ -562,9 +562,9 @@
       "id": "war-room-branches-dispatch-preview",
       "category": "workspace",
       "edition": "all",
-      "title": "Sub-Room Branches, Merging, Canvas & View",
+      "title": "Branches, Merging, Canvas & View",
       "whereToClick": "War Room left rail, Branch banner & Deliverable cards",
-      "summary": "Isolate parallel work into 1-level sub-room branches, dispatch them from the parent, merge deliverables back cleanly, and preview code/images/SVG/videos inline.",
+      "summary": "Isolate parallel work into 1-level branch rooms, dispatch them from the parent, merge deliverables back cleanly, and preview code/images/SVG/videos inline.",
       "steps": [
         {
           "title": "Branching & Parent Awareness",
@@ -588,7 +588,7 @@
         "For quick single-file fixes, skip branches and stay on Turns (1) tagging just the agent you need."
       ],
       "limits": [
-        "Sub-room branches are 1 level deep (max_depth = 1) to keep navigation simple."
+        "Branches are 1 level deep (max_depth = 1) to keep navigation simple."
       ],
       "targetTab": "console",
       "targetLabel": "Open War Rooms",

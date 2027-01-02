@@ -139,6 +139,23 @@ async def upload_chat_file(
     # Determine shared destination directory so all multi-user CLI/Hermes agents have read access
     safe_rid = re.sub(r'[^a-zA-Z0-9_\-]', '_', (room_id or "").strip()) if room_id else ""
     if safe_rid:
+        # Enforce War Room sandbox disk quota before saving uploads
+        try:
+            from services.war_room.tasks import get_sandbox_stats
+            sb_stats = get_sandbox_stats(safe_rid)
+            quota_bytes = int(sb_stats.get("quota_mb", 2048)) * 1024 * 1024
+            used_bytes = int(sb_stats.get("total_bytes", 0))
+            if sb_stats.get("quota_exceeded") or (quota_bytes > 0 and (used_bytes + total_batch_bytes) > quota_bytes):
+                used_mb = round(used_bytes / (1024 * 1024), 1)
+                q_mb = int(sb_stats.get("quota_mb", 2048))
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"Sandbox quota exceeded ({used_mb} MB / {q_mb} MB). Prune scratch/, archive deliverables/, or upgrade to NexusDesk Pro (20 GB/room) before uploading."
+                )
+        except HTTPException:
+            raise
+        except Exception:
+            pass
         shared_dest_dir = SANDBOX_BASE_DIR / safe_rid / "scratch"
     else:
         shared_dest_dir = SHARED_UPLOADS_DIR

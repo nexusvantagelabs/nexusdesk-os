@@ -1313,6 +1313,48 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
     chain_gen = get_interrupt_gen(safe_rid)
     participants = get_room_participants(room_id)
     all_conf_participants = get_all_conference_participants()
+
+    # Tiered Sandbox Quota Guard (soft warning at >=100%, pre-turn pause at >=110%)
+    try:
+        from services.war_room.tasks import get_sandbox_stats
+        _sb_stats = await asyncio.to_thread(get_sandbox_stats, room_id)
+        _low_msg = user_msg.lower()
+        _is_quota_safe_cmd = (
+            _low_msg.startswith(("/compact", "/help", "/advise", "/status", "/goal status"))
+            or any(k in _low_msg for k in ("prune", "cleanup", "clean up", "delete", "archive"))
+        )
+        if _sb_stats.get("quota_hard_exceeded") and not _is_quota_safe_cmd:
+            _used_mb = _sb_stats.get("total_mb", 0)
+            _quota_mb = _sb_stats.get("quota_mb", 2048)
+            _pct = _sb_stats.get("usage_percent", 0)
+            _is_pro_ed = (_sb_stats.get("edition_info") or {}).get("edition") == "pro"
+            _upgrade_hint = "" if _is_pro_ed else " or **Upgrade to Pro (20 GB/room)** in Settings → Go Pro"
+            _pause_msg = {
+                "id": str(uuid.uuid4()),
+                "room_id": room_id,
+                "sender": "NexusDesk Moderator",
+                "sender_type": "system",
+                "text": (
+                    f"⛔ **Sandbox Quota Exceeded ({_used_mb} MB / {_quota_mb} MB · {_pct}%)** — "
+                    f"new agent turns are paused to protect disk space. "
+                    f"Click **Open Storage / Prune** or **Archive** in the banner above{_upgrade_hint}. "
+                    f"*(`/compact`, read-only cleanup requests, and deletion/archival remain unlocked.)*"
+                ),
+                "timestamp": time.time(),
+            }
+            append_war_room_message(_pause_msg, room_id=room_id)
+            await broadcast_event("war_room_message", _pause_msg)
+            await broadcast_event("war_room_dispatch_complete", {"room_id": room_id, "status": "quota_blocked"})
+            return {"status": "quota_blocked", "room_id": room_id, "quota": _sb_stats, "turns": []}
+        elif _sb_stats.get("quota_exceeded") and not _is_quota_safe_cmd:
+            user_msg = (
+                f"[SYSTEM NOTICE: Room sandbox is at {_sb_stats.get('total_mb', 0)} MB / "
+                f"{_sb_stats.get('quota_mb', 2048)} MB ({_sb_stats.get('usage_percent', 0)}%). "
+                f"Do NOT create large files; keep responses concise and recommend pruning scratch/ or archiving.]\n\n"
+                + user_msg
+            )
+    except Exception:
+        pass
     special_user = parse_special_mentions(user_msg)
 
     user_mentions = parse_all_mentions(user_msg, participants)

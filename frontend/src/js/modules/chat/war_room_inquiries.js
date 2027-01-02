@@ -112,7 +112,7 @@
             <div class="pl-3.5 pt-0.5 space-y-1.5">
               <div class="px-2.5 py-1.5 rounded-lg bg-cyan-950/35 border border-cyan-500/35 text-[11px] font-mono space-y-0.5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <span class="text-cyan-300 font-bold">🌿 Sub-Room: <span class="text-white">${_escapeInqHtml(bp.name)}</span></span>
+                  <span class="text-cyan-300 font-bold">🌿 Branch: <span class="text-white">${_escapeInqHtml(bp.name)}</span></span>
                   <span class="text-[10px] text-slate-400">Agents: ${_escapeInqHtml(bpAgents)}</span>
                 </div>
                 ${bp.topic ? `<div class="text-slate-300 text-[10.5px]">${_escapeInqHtml(bp.topic)}</div>` : ''}
@@ -352,6 +352,26 @@
         } else {
           sidecarBtn.classList.remove('border-amber-600', 'text-amber-200');
           sidecarBtn.classList.add('border-sky-700/80', 'text-sky-300');
+        }
+      }
+      const qBanner = document.getElementById('warroom-quota-banner');
+      const qText = document.getElementById('warroom-quota-banner-text');
+      const qUpgBtn = document.getElementById('warroom-quota-upgrade-btn');
+      if (qBanner && qText) {
+        const isProEd = ((data.edition_info && data.edition_info.edition) || (window.nexusEditionInfo && window.nexusEditionInfo.edition)) === 'pro';
+        if (qUpgBtn) qUpgBtn.classList.toggle('hidden', isProEd);
+        const pct = Number(data.usage_percent || 0);
+        if (data.quota_hard_exceeded) {
+          qBanner.className = 'mt-1.5 px-3 py-2 rounded-xl border border-rose-500/45 bg-rose-950/35 text-rose-100 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs';
+          qText.textContent = `⛔ Sandbox full (${data.total_mb} MB / ${quotaLabel} · ${pct}%) — uploads & new agent turns paused. Prune scratch/ or archive deliverables/ to resume.`;
+        } else if (data.quota_exceeded) {
+          qBanner.className = 'mt-1.5 px-3 py-2 rounded-xl border border-rose-500/35 bg-rose-950/25 text-rose-200 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs';
+          qText.textContent = `⚠️ Sandbox quota reached (${data.total_mb} MB / ${quotaLabel} · ${pct}%) — new uploads & file writes are blocked until space is freed.`;
+        } else if (data.approaching_quota) {
+          qBanner.className = 'mt-1.5 px-3 py-2 rounded-xl border border-amber-500/35 bg-amber-950/25 text-amber-200 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs';
+          qText.textContent = `⚠️ Sandbox at ${pct}% (${data.total_mb} MB / ${quotaLabel}) — scratch auto-prune triggered. Consider cleaning temp files soon.`;
+        } else {
+          qBanner.classList.add('hidden');
         }
       }
       if (typeof data.deliverables_count === 'number' && typeof data.scratch_count === 'number') {

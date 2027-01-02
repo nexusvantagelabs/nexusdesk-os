@@ -53,6 +53,8 @@ def get_all_rooms() -> List[Dict[str, Any]]:
         with open(ROOMS_META_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, list) and data:
+                if not any(str(r.get("id") or "").lower() == "general" for r in data if isinstance(r, dict)):
+                    data.insert(0, default_rooms[0])
                 return data
     except Exception:
         pass

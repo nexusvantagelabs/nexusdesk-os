@@ -331,7 +331,7 @@
               <span class="hidden xl:inline text-[11px] font-medium">Mission</span>
               <span id="warroom-mission-dot" class="hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 border border-[#090b0f] animate-pulse"></span>
             </button>
-            <button type="button" id="btn-warroom-create-branch" onclick="openCreateBranchModal(null)" class="h-8 px-2 rounded-lg bg-[#11141b] hover:bg-white/[0.06] text-slate-300 hover:text-cyan-300 border border-white/[0.08] text-xs flex items-center justify-center gap-1 transition cursor-pointer shrink-0" title="Branch a 1-level Sub-Room from this War Room">
+            <button type="button" id="btn-warroom-create-branch" onclick="openCreateBranchModal(null)" class="h-8 px-2 rounded-lg bg-[#11141b] hover:bg-white/[0.06] text-slate-300 hover:text-cyan-300 border border-white/[0.08] text-xs flex items-center justify-center gap-1 transition cursor-pointer shrink-0" title="Create a 1-level Branch from this War Room">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
               <span class="hidden xl:inline text-[11px] font-medium">Branch</span>
             </button>
@@ -390,7 +390,7 @@
           </div>
         </div>
 
-        <!-- BL-WAR-62 Phase 2: Sub-Room Branch Context & Merge Banner (shown only inside child branch rooms) -->
+        <!-- Branch Context & Merge Banner (shown only inside child branch rooms) -->
         <div id="warroom-branch-banner" class="hidden mt-2 mb-1 px-3 py-2 rounded-xl bg-[#101622] border border-cyan-500/25 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-2 min-w-0 text-xs">
             <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
@@ -408,6 +408,15 @@
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>
               <span id="btn-branch-merge-label">Merge Summary → Parent</span>
             </button>
+          </div>
+        </div>
+
+        <!-- Tiered Sandbox Quota Banner (85% warn, 100% full, 110% pause) -->
+        <div id="warroom-quota-banner" class="hidden mt-1.5 px-3 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
+          <span id="warroom-quota-banner-text" class="min-w-0 flex-1 leading-snug"></span>
+          <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+            <button type="button" onclick="if(typeof openWarRoomSandboxModal==='function') openWarRoomSandboxModal()" class="px-2.5 py-1 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.15] text-white text-[11px] font-medium cursor-pointer transition">Open Storage / Prune</button>
+            <button type="button" id="warroom-quota-upgrade-btn" onclick="if(typeof switchMainTab==='function') switchMainTab('system-pro')" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-semibold cursor-pointer transition">Upgrade to Pro (20 GB)</button>
           </div>
         </div>
 

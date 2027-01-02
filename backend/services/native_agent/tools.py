@@ -416,8 +416,30 @@ async def execute_native_tool(
         if tool_name == "read_file":
             return _exec_read_file(arguments, workspace_dir)
         if tool_name == "write_file":
+            if room_id:
+                try:
+                    from services.war_room.tasks import get_sandbox_stats
+                    _sb = get_sandbox_stats(room_id)
+                    if _sb.get("quota_exceeded"):
+                        return (
+                            f"ERROR: War Room sandbox quota exceeded ({_sb.get('total_mb', 0)} MB / {_sb.get('quota_mb', 2048)} MB). "
+                            f"Delete temporary files in scratch/, archive deliverables/, or ask the operator to prune/upgrade before writing new files."
+                        )
+                except Exception:
+                    pass
             return _exec_write_file(arguments, workspace_dir)
         if tool_name == "edit_file":
+            if room_id:
+                try:
+                    from services.war_room.tasks import get_sandbox_stats
+                    _sb = get_sandbox_stats(room_id)
+                    if _sb.get("quota_exceeded"):
+                        return (
+                            f"ERROR: War Room sandbox quota exceeded ({_sb.get('total_mb', 0)} MB / {_sb.get('quota_mb', 2048)} MB). "
+                            f"Delete temporary files in scratch/, archive deliverables/, or ask the operator to prune/upgrade before editing files."
+                        )
+                except Exception:
+                    pass
             return _exec_edit_file(arguments, workspace_dir)
         if tool_name == "glob_files":
             return _exec_glob_files(arguments, workspace_dir)

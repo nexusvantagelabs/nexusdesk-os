@@ -489,12 +489,18 @@ async def rename_war_room(room_id: str, req: WarRoomRenameRequest):
 async def update_room_agent_model(room_id: str, req: WarRoomAgentModelRequest):
     """Updates the model assigned to an agent globally or for this War Room."""
     rid = (room_id or "general").strip()
+    rid_low = rid.lower()
     rooms = get_all_rooms()
-    matched = next((r for r in rooms if r.get("id") == rid), None)
-    if not matched:
-        raise HTTPException(status_code=404, detail="War Room not found")
+    matched = next((r for r in rooms if str(r.get("id") or "").lower() == rid_low), None)
+    if not matched and rid_low == "general":
+        matched = {"id": "general", "name": "War Room: General", "type": "warroom", "created_at": 0, "is_default": True}
+        rooms.insert(0, matched)
+        save_rooms(rooms)
 
     scope = req.scope.lower().strip() if req.scope else "room"
+    if not matched and scope != "global":
+        raise HTTPException(status_code=404, detail=f"War Room '{rid}' not found (refresh the page or select an active room).")
+
     agent_key = req.agent_name.lower().strip()
     new_model = req.model.strip()
 
@@ -506,10 +512,10 @@ async def update_room_agent_model(room_id: str, req: WarRoomAgentModelRequest):
     )
     register_custom_model(matched_part.get("engine") if matched_part else "hermes", new_model)
 
-    if scope == "global" or rid == "general":
+    if scope == "global" or rid_low == "general":
         save_specialist_override(req.agent_name, {"model": new_model})
         clear_agent_room_overrides(req.agent_name)
-    else:
+    elif matched is not None:
         matched.setdefault("model_overrides", {})[agent_key] = new_model
         save_rooms(rooms)
 

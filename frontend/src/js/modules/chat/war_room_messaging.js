@@ -335,7 +335,7 @@ function appendWarRoomMessage(msg) {
   const safeMsgIdAttr = String(msg.id || '').replace(/'/g, "\\'");
   const safeMsgPreviewAttr = rawText.replace(/\s+/g, ' ').slice(0, 200).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
   const branchActionBtnHtml = canBranchFromHere ? `
-    <button type="button" onclick="openCreateBranchModal('${safeMsgIdAttr}', '${safeMsgPreviewAttr}')" class="btn-msg-branch px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 border border-transparent hover:border-cyan-500/30 transition flex items-center gap-1 cursor-pointer" title="Branch 1-level Sub-Room from this message">
+    <button type="button" onclick="openCreateBranchModal('${safeMsgIdAttr}', '${safeMsgPreviewAttr}')" class="btn-msg-branch px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 border border-transparent hover:border-cyan-500/30 transition flex items-center gap-1 cursor-pointer" title="Create 1-level Branch from this message">
       <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
       <span>Branch</span>
     </button>
@@ -503,7 +503,7 @@ function appendWarRoomMessage(msg) {
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-1.5 text-[11.5px] font-semibold text-cyan-200">
                   <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-                  <span>Suggested Sub-Room Branch: <code class="text-white bg-white/[0.06] px-1.5 py-0.5 rounded">${escBp(bp.name)}</code></span>
+                  <span>Suggested Branch: <code class="text-white bg-white/[0.06] px-1.5 py-0.5 rounded">${escBp(bp.name)}</code></span>
                 </div>
                 <span class="text-[10px] font-mono text-slate-400">Agents: ${escBp(bpAgents)}</span>
               </div>

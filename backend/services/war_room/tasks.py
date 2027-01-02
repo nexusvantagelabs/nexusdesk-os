@@ -705,6 +705,11 @@ def get_sandbox_stats(room_id: str, force_refresh: bool = False) -> Dict[str, An
             "deliverables_mb": round(deliverables_bytes / (1024 * 1024), 2),
             "deliverables_count": deliverables_count,
             "quota_exceeded": total_mb >= quota_mb,
+            "quota_hard_exceeded": usage_pct >= 110.0,
+            "quota_state": (
+                "hard" if usage_pct >= 110.0
+                else ("full" if total_mb >= quota_mb else ("warning" if usage_pct >= 85.0 else "ok"))
+            ),
             "approaching_quota": usage_pct >= 85.0,
         }
         _SANDBOX_STATS_CACHE[rid] = (time.time(), result)
