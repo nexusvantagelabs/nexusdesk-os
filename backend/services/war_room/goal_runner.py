@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.config import DATA_DIR, broadcast_event
 from services.war_room.execution import append_war_room_message, read_war_room_history
 from services.war_room.inquiries import get_room_inquiries, set_room_inquiry
-from services.war_room.participants import get_all_rooms
+from services.war_room.participants import get_all_conference_participants, get_all_rooms
 from services.war_room.tasks import get_room_sandbox_path
 
 ACTIVE_GOAL_TASKS: Dict[str, asyncio.Task] = {}
@@ -122,7 +122,7 @@ def save_room_mission_state(room_id: str, state: Dict[str, Any]) -> Dict[str, An
     return state
 
 
-def _normalize_milestones(raw_items: Optional[List[Any]], default_owner: str = "Solaris") -> List[Dict[str, Any]]:
+def _normalize_milestones(raw_items: Optional[List[Any]], default_owner: str = "Lead") -> List[Dict[str, Any]]:
     cleaned: List[Dict[str, Any]] = []
     if not isinstance(raw_items, list):
         return cleaned
@@ -155,13 +155,23 @@ def _normalize_milestones(raw_items: Optional[List[Any]], default_owner: str = "
 
 def _get_room_participant_names(room_id: str) -> List[str]:
     try:
-        rooms = get_all_rooms()
+        rooms = get_all_rooms() or []
         matched = next((r for r in rooms if r.get("id") == room_id), None)
         if matched and isinstance(matched.get("participants"), list) and matched["participants"]:
-            return [str(p).strip() for p in matched["participants"] if str(p).strip()]
+            parts = [str(p).strip() for p in matched["participants"] if str(p).strip()]
+            if parts:
+                return parts
+        # BL-WAR-77: Fall back to actual live agents registered on THIS host (never hardcoded VPS names)
+        host_parts = [
+            str(p.get("name") or "").strip()
+            for p in (get_all_conference_participants() or [])
+            if isinstance(p, dict) and str(p.get("name") or "").strip()
+        ]
+        if host_parts:
+            return host_parts
     except Exception:
         pass
-    return ["Solaris", "Claude", "Agy"]
+    return ["Lead"]
 
 
 def _draft_plan_llm_sync(objective: str, participants: List[str]) -> Optional[List[Dict[str, Any]]]:
@@ -179,7 +189,7 @@ def _draft_plan_llm_sync(objective: str, participants: List[str]) -> Optional[Li
 
         if cfg.get("llm_source") == "agent":
             agent_creds = resolve_agent_model_creds(
-                cfg.get("llm_agent_name", "Chroma"),
+                cfg.get("llm_agent_name") or (participants[0] if participants else ""),
                 model_override=cfg.get("llm_model"),
             )
             if agent_creds:
@@ -192,7 +202,7 @@ def _draft_plan_llm_sync(objective: str, participants: List[str]) -> Optional[Li
         if not creds or not creds.get("api_key") or not creds.get("base_url"):
             return None
 
-        agents_csv = ", ".join(participants) if participants else "Solaris, Claude, Agy"
+        agents_csv = ", ".join(participants) if participants else "Lead"
         system_prompt = (
             "You are a concise Technical Mission Planner for a Multi-Agent War Room.\n"
             "Given an objective and available agents, output ONLY a JSON array of 4 to 6 concrete milestones.\n"
@@ -228,14 +238,14 @@ def _draft_plan_llm_sync(objective: str, participants: List[str]) -> Optional[Li
             if m:
                 arr = json.loads(m.group(0))
                 if isinstance(arr, list) and arr:
-                    return _normalize_milestones(arr, default_owner=participants[0] if participants else "Solaris")
+                    return _normalize_milestones(arr, default_owner=participants[0] if participants else "Lead")
     except Exception as e:
         print(f"[WAR_ROOM_GOAL] Plan LLM fallback: {e}")
     return None
 
 
 def _build_deterministic_milestones(objective: str, participants: List[str]) -> List[Dict[str, Any]]:
-    p0 = participants[0] if len(participants) > 0 else "Solaris"
+    p0 = participants[0] if len(participants) > 0 else "Lead"
     p1 = participants[1] if len(participants) > 1 else p0
     p2 = participants[2] if len(participants) > 2 else p1
     short_obj = objective.strip()[:72]
@@ -367,6 +377,9 @@ def _parse_goal_markers(reply_text: str, milestones: List[Dict[str, Any]]) -> Tu
 
 async def _escalate_goal_pause_inquiry(room_id: str, reason: str) -> None:
     """Posts an Operator Inquiry card when the goal loop auto-pauses (e.g. 2-strike guard)."""
+    parts = _get_room_participant_names(room_id)
+    lead = parts[0] if parts else "Lead"
+    mention = f"@{lead}" if lead and lead != "Lead" else "@everyone"
     inquiry_entry = {
         "id": str(uuid.uuid4()),
         "room_id": room_id,
@@ -378,8 +391,8 @@ async def _escalate_goal_pause_inquiry(room_id: str, reason: str) -> None:
         "question": f"Autonomous /goal paused: {reason}",
         "next_step": "Review recent output or verification error, then click Resume Goal or Stop Goal.",
         "chips": [
-            {"label": "Adjust Approach & Retry", "prompt": "@Solaris Inspect the recent blocker and propose a corrected approach."},
-            {"label": "Summarize Current State", "prompt": "@Solaris Summarize what milestones are done vs blocked."},
+            {"label": "Adjust Approach & Retry", "prompt": f"{mention} Inspect the recent blocker and propose a corrected approach."},
+            {"label": "Summarize Current State", "prompt": f"{mention} Summarize what milestones are done vs blocked."},
         ],
     }
     set_room_inquiry(room_id, inquiry_entry)
@@ -631,7 +644,7 @@ async def start_goal_loop(
         prev.cancel()
 
     participants = _get_room_participant_names(rid)
-    norm_ms = _normalize_milestones(milestones, default_owner=participants[0] if participants else "Solaris")
+    norm_ms = _normalize_milestones(milestones, default_owner=participants[0] if participants else "Lead")
     if not norm_ms:
         norm_ms = _build_deterministic_milestones(clean_obj, participants)
 

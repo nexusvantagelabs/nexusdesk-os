@@ -10,7 +10,7 @@ const WAR_ROOM_SLASH_COMMANDS = [
   { cmd: '/plan', usage: '/plan <objective>', desc: 'Draft reviewable step-by-step milestone plan before executing tools', badge: 'REVIEW GATE', color: '#38bdf8', needsArg: true },
   { cmd: '/compact', usage: '/compact [focus]', desc: 'Compact older turns into pinned memory to free context window', badge: 'CONTEXT', color: '#a78bfa', needsArg: false },
   { cmd: '/branch', usage: '/branch [name]', desc: 'Fork a 1-level isolated sub-room from this War Room', badge: 'BRANCH', color: '#22d3ee', needsArg: false },
-  { cmd: '/grill', usage: '/grill <topic>', desc: 'Ask Solaris for 3–4 crisp clarifying questions before starting work', badge: 'CLARIFY', color: '#fbbf24', needsArg: true },
+  { cmd: '/grill', usage: '/grill <topic>', desc: 'Ask Lead for 3–4 crisp clarifying questions before starting work', badge: 'CLARIFY', color: '#fbbf24', needsArg: true },
   { cmd: '/review', usage: '/review [focus]', desc: 'Audit recent deliverables & changes for bugs, gaps, or risks', badge: 'QA REVIEW', color: '#f472b6', needsArg: false },
   { cmd: '/schedule', usage: '/schedule', desc: 'Open War Room scheduler for recurring missions & reminders', badge: 'AUTOMATION', color: '#94a3b8', needsArg: false },
   { cmd: '/pause', usage: '/pause', desc: 'Pause the active autonomous /goal loop immediately', badge: 'CONTROL', color: '#fb7185', needsArg: false },
@@ -242,7 +242,7 @@ async function handleWarRoomSlashCommand(rawText) {
 
   if (cmd === '/grill') {
     const topic = arg || 'the current mission in this War Room';
-    return `@Solaris Before executing any tools or edits on "${topic}", ask me 3–4 crisp multiple-choice clarifying questions to lock down scope, constraints, and acceptance criteria. Yield to @user once asked.`;
+    return `@everyone Before executing any tools or edits on "${topic}", ask me 3–4 crisp multiple-choice clarifying questions to lock down scope, constraints, and acceptance criteria. Yield to @user once asked.`;
   }
 
   if (cmd === '/review') {
@@ -372,7 +372,7 @@ function _collectEditedPlanSteps() {
     return {
       id: row.dataset.stepId || `m${idx + 1}`,
       title: titleEl ? titleEl.value.trim() : '',
-      owner: ownerEl ? ownerEl.value.trim() : 'Solaris',
+      owner: ownerEl ? ownerEl.value.trim() : 'Lead',
       status: 'pending'
     };
   }).filter(s => s.title);
@@ -383,7 +383,7 @@ window.addMissionPlanStepRow = function() {
   if (!plan) return;
   const currentSteps = _collectEditedPlanSteps();
   const nextIdx = currentSteps.length + 1;
-  currentSteps.push({ id: `m${nextIdx}`, title: '', owner: 'Solaris', status: 'pending' });
+  currentSteps.push({ id: `m${nextIdx}`, title: '', owner: 'Lead', status: 'pending' });
   plan.steps = currentSteps;
   renderWarRoomMissionUI();
   const inputs = document.querySelectorAll('.plan-step-title');
@@ -558,7 +558,7 @@ function renderWarRoomMissionUI() {
       <div class="mission-plan-step-row flex items-center gap-1.5" data-step-id="${_escMission(st.id || `m${idx+1}`)}">
         <span class="text-[10px] font-mono text-slate-500 w-4 shrink-0">${idx + 1}.</span>
         <input type="text" class="plan-step-title flex-1 min-w-0 bg-[#090b0f] border border-white/[0.09] focus:border-cyan-500/60 rounded-lg px-2 py-1 text-[11.5px] text-slate-100 outline-none" value="${_escMission(st.title)}" placeholder="Milestone step..." />
-        <input type="text" class="plan-step-owner w-16 bg-[#090b0f] border border-white/[0.08] rounded-lg px-1.5 py-1 text-[10px] font-mono text-cyan-300 outline-none text-center" value="${_escMission(st.owner || 'Solaris')}" title="Assigned agent" />
+        <input type="text" class="plan-step-owner w-16 bg-[#090b0f] border border-white/[0.08] rounded-lg px-1.5 py-1 text-[10px] font-mono text-cyan-300 outline-none text-center" value="${_escMission(st.owner || 'Lead')}" title="Assigned agent" />
         <button type="button" onclick="removeMissionPlanStepRow(${idx})" class="text-slate-500 hover:text-rose-400 px-1 cursor-pointer" title="Remove step">✕</button>
       </div>`).join('');
 
