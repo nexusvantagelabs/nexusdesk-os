@@ -52,8 +52,8 @@ PRO_UNLOCKED_FEATURES: List[Dict[str, str]] = [
     },
     {
         "id": "war-rooms",
-        "title": "Unlimited War Rooms & 10 GB Sandboxes",
-        "desc": "Create unlimited custom War Rooms with unlimited agents per room and 10 GB sandbox quota per room.",
+        "title": "Unlimited War Rooms & 20 GB Sandboxes",
+        "desc": "Create unlimited custom War Rooms with unlimited agents per room and 20 GB sandbox quota per room.",
         "tab": "console",
         "label": "Open War Rooms",
     },

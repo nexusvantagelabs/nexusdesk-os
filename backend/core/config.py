@@ -196,9 +196,9 @@ def get_edition_capabilities() -> Dict[str, Any]:
             "war_room_sandboxes": True,
             "global_storage_locations": True,
             "native_agent_engine": True,
-            "native_subagent_swarm": is_pro,
-            "native_smart_router": is_pro,
-            "native_docker_sandbox": is_pro,
+            "native_subagent_swarm": True,
+            "native_smart_router": True,
+            "native_docker_sandbox": True,
             "chat_agents_workspaces": is_pro,
             "omnichannel_gateways": is_pro,
             "self_evolving_hub": is_pro,
@@ -208,7 +208,7 @@ def get_edition_capabilities() -> Dict[str, Any]:
             "max_custom_war_rooms": NEXUSDESK_MAX_CUSTOM_WAR_ROOMS,
             "max_war_room_agents": NEXUSDESK_MAX_WAR_ROOM_AGENTS,
             "max_native_agents": NEXUSDESK_MAX_NATIVE_AGENTS,
-            "max_sandbox_quota_mb": 10240 if is_pro else 2048,
+            "max_sandbox_quota_mb": 20480 if is_pro else 2048,
         },
     }
 

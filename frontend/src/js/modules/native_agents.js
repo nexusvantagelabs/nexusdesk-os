@@ -201,20 +201,23 @@ function toggleNativeSmartRouterFields() {
 }
 
 function applyNativeEditionGatingToModal() {
-  const isPro = nativeEditionInfo?.edition === 'pro';
+  const features = nativeEditionInfo?.features || {};
+  const canSwarm = features.native_subagent_swarm !== false;
+  const canRouter = features.native_smart_router !== false;
+  const canDocker = features.native_docker_sandbox !== false;
   const subCb = document.getElementById('native-allow-subagents');
   const srCb = document.getElementById('native-smart-router-enabled');
   const sbSel = document.getElementById('native-sandbox-mode');
   const proBadge = document.getElementById('native-pro-badge');
 
   if (proBadge) {
-    proBadge.innerText = isPro ? '✦ PRO UNLOCKED' : '🔒 PRO TIER ONLY';
+    proBadge.innerText = (canSwarm && canRouter && canDocker) ? '✓ INCLUDED IN OSS & PRO' : 'LIMITED';
   }
-  if (subCb) subCb.disabled = !isPro;
-  if (srCb) srCb.disabled = !isPro;
+  if (subCb) subCb.disabled = !canSwarm;
+  if (srCb) srCb.disabled = !canRouter;
   if (sbSel) {
     const dockerOpt = sbSel.querySelector('option[value="docker"]');
-    if (dockerOpt) dockerOpt.disabled = !isPro;
+    if (dockerOpt) dockerOpt.disabled = !canDocker;
   }
 }
 

@@ -458,32 +458,35 @@ def get_native_agent(identifier: str, include_secrets: bool = False) -> Optional
     return None
 
 
-def _normalize_tools(raw_tools: Optional[List[str]], is_pro: bool, allow_subagents: bool) -> List[str]:
+def _normalize_tools(raw_tools: Optional[List[str]], allow_subagent_tool: bool, allow_subagents: bool) -> List[str]:
     valid_ids = {t["id"] for t in NATIVE_TOOL_CATALOG}
     if not raw_tools:
         chosen = list(OSS_CORE_TOOLS)
     else:
         chosen = [str(t).strip() for t in raw_tools if str(t).strip() in valid_ids]
-    if allow_subagents and is_pro and "spawn_subagent" not in chosen:
+    if allow_subagents and allow_subagent_tool and "spawn_subagent" not in chosen:
         chosen.append("spawn_subagent")
-    if not is_pro:
+    if not allow_subagent_tool:
         chosen = [t for t in chosen if t not in PRO_TOOLS]
     return chosen
 
 
 def _enforce_pro_controls(payload: Dict[str, Any], caps: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
-    """Apply Open-Core OSS vs. Pro gating and return normalized pro-settings + any downgrade notices."""
-    is_pro = caps.get("edition") == "pro"
+    """Apply capability-flag gating (Swarm, Smart Router, Docker Sandbox) and return normalized settings."""
+    features = caps.get("features") or {}
+    can_swarm = bool(features.get("native_subagent_swarm", True))
+    can_router = bool(features.get("native_smart_router", True))
+    can_docker = bool(features.get("native_docker_sandbox", True))
     notices: List[str] = []
 
     allow_subagents = bool(payload.get("allow_subagents", False))
-    if allow_subagents and not is_pro:
+    if allow_subagents and not can_swarm:
         allow_subagents = False
-        notices.append("Dynamic Sub-Agent Spawning requires NexusDesk Pro (disabled in OSS mode).")
+        notices.append("Dynamic Sub-Agent Spawning is disabled by edition policy.")
 
     smart_router_raw = payload.get("smart_router") or {}
     smart_router = {
-        "enabled": bool(smart_router_raw.get("enabled", False)) if is_pro else False,
+        "enabled": bool(smart_router_raw.get("enabled", False)) if can_router else False,
         "fast_model": str(smart_router_raw.get("fast_model") or "").strip(),
         "fast_base_url": normalize_endpoint_base_url(str(smart_router_raw.get("fast_base_url") or "")),
         "fast_api_key_env": str(smart_router_raw.get("fast_api_key_env") or "").strip(),
@@ -491,15 +494,15 @@ def _enforce_pro_controls(payload: Dict[str, Any], caps: Dict[str, Any]) -> Tupl
             str(m).strip() for m in (smart_router_raw.get("fallback_models") or []) if str(m).strip()
         ][:4],
     }
-    if smart_router_raw.get("enabled") and not is_pro:
-        notices.append("Smart Cost-Tier & Failover Router requires NexusDesk Pro (disabled in OSS mode).")
+    if smart_router_raw.get("enabled") and not can_router:
+        notices.append("Smart Cost-Tier & Failover Router is disabled by edition policy.")
 
     sandbox_mode = str(payload.get("sandbox_mode") or "host_sandbox").strip().lower()
     if sandbox_mode not in ("host_sandbox", "warroom_dir", "docker"):
         sandbox_mode = "host_sandbox"
-    if sandbox_mode == "docker" and not is_pro:
+    if sandbox_mode == "docker" and not can_docker:
         sandbox_mode = "host_sandbox"
-        notices.append("Docker Container Sandbox requires NexusDesk Pro (fallback to host_sandbox).")
+        notices.append("Docker Container Sandbox is disabled by edition policy (fallback to host_sandbox).")
 
     docker_image = str(payload.get("docker_image") or "python:3.11-slim").strip() or "python:3.11-slim"
 
@@ -544,8 +547,8 @@ def create_native_agent(payload: Dict[str, Any]) -> Tuple[Dict[str, Any], List[s
     role = str(payload.get("role") or "Autonomous Endpoint Specialist").strip()
 
     pro_cfg, notices = _enforce_pro_controls(payload, caps)
-    is_pro = caps.get("edition") == "pro"
-    allowed_tools = _normalize_tools(payload.get("allowed_tools"), is_pro, pro_cfg["allow_subagents"])
+    can_swarm = bool((caps.get("features") or {}).get("native_subagent_swarm", True))
+    allowed_tools = _normalize_tools(payload.get("allowed_tools"), can_swarm, pro_cfg["allow_subagents"])
 
     ws_dir = str(payload.get("workspace_dir") or "").strip()
     if not ws_dir:
@@ -613,7 +616,7 @@ def update_native_agent(agent_id: str, payload: Dict[str, Any]) -> Tuple[Dict[st
         "docker_image": payload.get("docker_image", cur.get("docker_image", "python:3.11-slim")),
     }
     pro_cfg, notices = _enforce_pro_controls(merged_for_pro, caps)
-    is_pro = caps.get("edition") == "pro"
+    can_swarm = bool((caps.get("features") or {}).get("native_subagent_swarm", True))
 
     for field in ("name", "role", "provider", "protocol", "base_url", "model", "api_key_env", "system_prompt", "color", "theme", "workspace_dir", "fleet"):
         if field in payload and payload[field] is not None:
@@ -630,8 +633,8 @@ def update_native_agent(agent_id: str, payload: Dict[str, Any]) -> Tuple[Dict[st
         cur["api_key"] = str(payload["api_key"]).strip()
 
     if "allowed_tools" in payload and payload["allowed_tools"] is not None:
-        cur["allowed_tools"] = _normalize_tools(payload["allowed_tools"], is_pro, pro_cfg["allow_subagents"])
-    elif pro_cfg["allow_subagents"] and is_pro and "spawn_subagent" not in (cur.get("allowed_tools") or []):
+        cur["allowed_tools"] = _normalize_tools(payload["allowed_tools"], can_swarm, pro_cfg["allow_subagents"])
+    elif pro_cfg["allow_subagents"] and can_swarm and "spawn_subagent" not in (cur.get("allowed_tools") or []):
         cur["allowed_tools"] = list(cur.get("allowed_tools") or OSS_CORE_TOOLS) + ["spawn_subagent"]
     elif not pro_cfg["allow_subagents"] and "spawn_subagent" in (cur.get("allowed_tools") or []):
         cur["allowed_tools"] = [t for t in cur.get("allowed_tools", []) if t != "spawn_subagent"]

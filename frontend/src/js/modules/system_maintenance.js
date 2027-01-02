@@ -127,7 +127,7 @@
         `• Multi-SIM WhatsApp Chat Agents & Dedicated Agent Workspaces\n` +
         `• Omnichannel & Outbound Gateways (WhatsApp, Telegram, Email, Webhook, Google Drive)\n` +
         `• Self-Evolving Hub & Autonomous Skill Evolution\n` +
-        `• Unlimited Custom War Rooms & 10 GB Sandbox Quotas`;
+        `• Unlimited Custom War Rooms & 20 GB Sandbox Quotas`;
       if (typeof showToast === 'function') {
         showToast(`✨ Pro Edition Feature: ${featureLabel}`, 'info');
       } else {

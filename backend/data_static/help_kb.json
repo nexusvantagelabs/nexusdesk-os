@@ -88,16 +88,16 @@
       "category": "Agents & Scale",
       "feature": "War Room Sandbox Quota",
       "oss": "2 GB / room",
-      "pro": "10 GB / room"
+      "pro": "20 GB / room"
     },
     {
       "group": "diff",
       "category": "War Rooms & Autonomy",
-      "feature": "Native Sub-Agent Swarm, Smart Router & Docker Sandbox",
+      "feature": "Advisor & /dispatch Parallel Sub-Room Launcher",
       "oss": "—",
       "pro": "Included",
       "hero": true,
-      "note": "Automatic task routing, parallel sub-agent execution, and container isolation."
+      "note": "Launch parallel sub-room branches from parent with structured advisor briefings."
     },
     {
       "group": "diff",
@@ -118,6 +118,15 @@
       "note": "Captures runtime friction into backlogs and creates safe rollback snapshots."
     },
 
+    {
+      "group": "shared",
+      "category": "Engine Freedom & Control",
+      "feature": "Native Sub-Agent Swarm, Smart Router & Docker Sandbox",
+      "oss": "Included",
+      "pro": "Included",
+      "hero": true,
+      "note": "Automatic task routing, parallel sub-agent spawning, and Docker container isolation."
+    },
     {
       "group": "shared",
       "category": "Engine Freedom & Control",
@@ -147,11 +156,11 @@
     {
       "group": "shared",
       "category": "Multi-Agent Collaboration",
-      "feature": "1-Level Sub-Room Branches, /dispatch & Safe Merge",
+      "feature": "1-Level Sub-Room Branches & Safe Merge",
       "oss": "Included",
       "pro": "Included",
       "hero": true,
-      "note": "Fork isolated side-rooms, launch them in parallel from parent, and merge deliverables back."
+      "note": "Fork isolated side-rooms and merge deliverables back (within OSS 3-room / 3-agent cap)."
     },
     {
       "group": "shared",
@@ -1392,7 +1401,7 @@
         },
         {
           "title": "Sandbox Pruning Rules",
-          "detail": "Each War Room enforces a quota (2 GB OSS / 10 GB Pro) and supports scratch TTL cleanup (scratch_ttl_days), duplicate pruning, and keep_last_versions during archive-and-delete."
+          "detail": "Each War Room enforces a quota (2 GB OSS / 20 GB Pro) and supports scratch TTL cleanup (scratch_ttl_days), duplicate pruning, and keep_last_versions during archive-and-delete."
         },
         {
           "title": "Manual Cleanup",
@@ -1403,7 +1412,7 @@
         "Place NEXUSDESK_SHARED_DIR on a larger drive/partition if your agents generate heavy datasets, videos, or PDFs."
       ],
       "limits": [
-        "Default War Room sandbox quota: 2 GB/room (OSS), 10 GB/room (Pro)."
+        "Default War Room sandbox quota: 2 GB/room (OSS), 20 GB/room (Pro)."
       ],
       "targetTab": "system-storage",
       "targetLabel": "Open Storage",
