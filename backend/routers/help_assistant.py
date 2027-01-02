@@ -38,7 +38,7 @@ PLAYBOOKS_CATALOG: List[Dict[str, Any]] = [
         "id": "ai-teammates",
         "title": "AI Teammates Playbook",
         "subtitle": "WhatsApp/Telegram personas, meeting arranger, group moderator, family assistant, content creator & 5D guardrails",
-        "icon": "🤖",
+        "icon": "🧑‍💼",
         "file": "docs/ai-teammates-guide.html",
         "status": "live",
         "pro_only": True,

@@ -120,6 +120,73 @@
   .c-pink { color: var(--pink); }
   .c-purple { color: var(--purple); }
 
+  /* Sample Teammate Portraits Showcase */
+  .portraits-strip {
+    margin-top: 24px;
+    background: linear-gradient(180deg, rgba(17,22,34,0.88), rgba(11,15,24,0.92));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px 18px 16px;
+  }
+  .portraits-head {
+    display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 14px;
+  }
+  .portraits-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+  .portraits-head span { font-size: 12px; color: var(--muted); }
+  .portraits-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 860px) { .portraits-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .portraits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .portrait-card {
+    background: var(--card-2);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 10px;
+    text-align: center;
+    transition: transform .18s ease, border-color .18s ease;
+  }
+  .portrait-card:hover { transform: translateY(-2px); border-color: rgba(52,211,153,0.45); }
+  .portrait-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 11px;
+    overflow: hidden;
+    background: #0c1018;
+    margin-bottom: 9px;
+  }
+  .portrait-frame img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .portrait-status {
+    position: absolute; right: 7px; bottom: 7px;
+    width: 10px; height: 10px; border-radius: 999px;
+    background: var(--green); border: 2px solid #0e1420;
+    box-shadow: 0 0 8px rgba(52,211,153,0.7);
+  }
+  .portrait-name { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.25; }
+  .portrait-role { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+
+  .human-va-callout {
+    margin-top: 14px;
+    background: linear-gradient(135deg, rgba(52,211,153,0.10), rgba(96,165,250,0.08), rgba(251,191,36,0.08));
+    border: 1px solid rgba(52,211,153,0.32);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex; align-items: flex-start; gap: 14px;
+  }
+  .human-va-callout .hv-icon {
+    width: 42px; height: 42px; border-radius: 12px; shrink: 0; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 20px;
+    background: rgba(52,211,153,0.16); border: 1px solid rgba(52,211,153,0.4);
+  }
+  .human-va-callout h3 { margin: 0 0 4px; font-size: 15.5px; color: #fff; }
+  .human-va-callout p { margin: 0; font-size: 13.5px; color: #d6e0ee; line-height: 1.55; }
+
   .guard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
   .guard-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
@@ -181,7 +248,7 @@
 <body>
 <div class="wrap">
   <header class="hero">
-    <div class="badge">🤖 NexusDesk Pro • AI Teammates Playbook</div>
+    <div class="badge">🧑‍💼 NexusDesk Pro • AI Teammates Playbook</div>
     <h1>Hire Always-On <span>AI Teammates</span> Inside WhatsApp &amp; Telegram</h1>
     <p class="subtitle">
       Not a simple chat gateway. Each AI Teammate is a <strong>full-fledged autonomous persona</strong> with its own dedicated workspace, persistent memory, SIM/bot identity, and 5D Guardrails — ready to act like a real colleague, moderator, or family assistant.
@@ -199,6 +266,56 @@
   </header>
 
   <div id="tab-guide" class="tab-pane active">
+
+    <!-- SAMPLE VIRTUAL TEAMMATE PORTRAITS SHOWCASE -->
+    <div class="portraits-strip">
+      <div class="portraits-head">
+        <h3>🧑‍💼 Meet Your Virtual Teammates — Built Like Real Colleagues</h3>
+        <span>Give each teammate a photorealistic profile, voice, CV, and personality tailored to your team or brand</span>
+      </div>
+      <div class="portraits-grid">
+        <div class="portrait-card">
+          <div class="portrait-frame">
+            <img src="/assets/teammates/teammate_sophie.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_sophie.jpg'" alt="Sophie Laurent — Executive Coordinator" loading="lazy" />
+            <span class="portrait-status" title="Always Online"></span>
+          </div>
+          <div class="portrait-name">Sophie Laurent</div>
+          <div class="portrait-role">Executive Coordinator</div>
+        </div>
+        <div class="portrait-card">
+          <div class="portrait-frame">
+            <img src="/assets/teammates/teammate_marcus.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_marcus.jpg'" alt="Marcus Vance — Ops &amp; Group Moderator" loading="lazy" />
+            <span class="portrait-status" title="Always Online"></span>
+          </div>
+          <div class="portrait-name">Marcus Vance</div>
+          <div class="portrait-role">Ops &amp; Group Moderator</div>
+        </div>
+        <div class="portrait-card">
+          <div class="portrait-frame">
+            <img src="/assets/teammates/teammate_priya.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_priya.jpg'" alt="Priya Nair — Social Media Producer" loading="lazy" />
+            <span class="portrait-status" title="Always Online"></span>
+          </div>
+          <div class="portrait-name">Priya Nair</div>
+          <div class="portrait-role">Social Media Producer</div>
+        </div>
+        <div class="portrait-card">
+          <div class="portrait-frame">
+            <img src="/assets/teammates/teammate_mateo.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_mateo.jpg'" alt="Mateo Silva — Sales &amp; Ops Concierge" loading="lazy" />
+            <span class="portrait-status" title="Always Online"></span>
+          </div>
+          <div class="portrait-name">Mateo Silva</div>
+          <div class="portrait-role">Sales &amp; Ops Concierge</div>
+        </div>
+        <div class="portrait-card">
+          <div class="portrait-frame">
+            <img src="/assets/teammates/teammate_hana.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_hana.jpg'" alt="Hana Sato — Personal &amp; Family Helper" loading="lazy" />
+            <span class="portrait-status" title="Always Online"></span>
+          </div>
+          <div class="portrait-name">Hana Sato</div>
+          <div class="portrait-role">Personal &amp; Family Helper</div>
+        </div>
+      </div>
+    </div>
 
     <!-- 1. DIFFERENCE INFOGRAPHIC -->
     <section id="difference">
@@ -235,7 +352,7 @@
           <text x="581" y="121" text-anchor="middle" fill="#6ee7b7" font-size="10">or Customers</text>
           <line x1="648" y1="108" x2="682" y2="108" stroke="#34d399" stroke-width="2.2" marker-end="url(#arr)"/>
           <rect x="686" y="80" width="264" height="56" rx="12" fill="#14322a" stroke="#fbbf24" stroke-width="1.6"/>
-          <text x="818" y="103" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="800">🤖 Dedicated AI Persona + SIM</text>
+          <text x="818" y="103" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="800">🧑‍💼 Dedicated AI Persona + SIM</text>
           <text x="818" y="122" text-anchor="middle" fill="#d1fae5" font-size="10.5">Own Workspace · Memory · 5D Guardrails · Tools</text>
           <text x="517" y="158" fill="#cbd5e1" font-size="12">• Lives inside WhatsApp groups &amp; DMs like a real team member.</text>
           <text x="517" y="178" fill="#cbd5e1" font-size="12">• Runs schedules, meetings, moderation, content &amp; .xlsx sync.</text>
@@ -246,7 +363,7 @@
     <!-- 2. 6 REAL-WORLD ROLES -->
     <section id="roles">
       <div class="sec-head"><span class="sec-num">2</span><h2>What Your AI Teammates Can Do</h2></div>
-      <p class="lead">Give each AI Teammate a custom name, tone, workspace folder, and set of skills.</p>
+      <p class="lead">Give each AI Teammate a custom name, profile photo, tone, workspace folder, and set of skills — ready to handle anything you'd delegate to a real human virtual assistant.</p>
       <div class="roles-grid">
         <div class="role-card">
           <div class="role-top"><div class="role-icon">⏰</div><span class="pill c-cyan">REMINDER &amp; SCHEDULER</span></div>
@@ -288,6 +405,14 @@
           <h3>Catalog, Orders &amp; Ops Concierge</h3>
           <p>Reads live pricing from attached <code>.xlsx</code> spreadsheets, answers customer inquiries 24/7 on a dedicated WhatsApp SIM, and logs confirmed orders straight back to Excel.</p>
           <div class="analogy"><strong>Example:</strong> Customer asks stock/price → instant quote + order row logged cleanly.</div>
+        </div>
+      </div>
+
+      <div class="human-va-callout">
+        <div class="hv-icon">✨</div>
+        <div>
+          <h3>And Anything Else You'd Delegate to a Real Virtual Assistant</h3>
+          <p>These 6 roles are just starting points. Just like a dedicated human remote assistant, your AI Teammate can research vendors, summarize PDFs or voice notes, draft emails and proposals, follow up with clients, relay updates across groups, or follow your custom SOPs and skills — all right inside WhatsApp and Telegram.</p>
         </div>
       </div>
     </section>
