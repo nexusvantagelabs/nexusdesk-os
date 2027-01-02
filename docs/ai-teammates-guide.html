@@ -25,8 +25,8 @@
   body {
     margin: 0;
     background:
-      radial-gradient(900px 420px at 15% -5%, rgba(251,191,36,0.11), transparent 60%),
-      radial-gradient(800px 420px at 88% 5%, rgba(52,211,153,0.11), transparent 60%),
+      radial-gradient(900px 420px at 14% -4%, rgba(251,191,36,0.10), transparent 60%),
+      radial-gradient(840px 440px at 88% 4%, rgba(52,211,153,0.11), transparent 60%),
       var(--bg);
     color: var(--text);
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -35,7 +35,8 @@
   }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 
-  .hero { padding: 44px 0 24px; text-align: center; }
+  /* Hero */
+  .hero { padding: 38px 0 20px; text-align: center; }
   .badge {
     display: inline-flex; align-items: center; gap: 8px;
     padding: 6px 14px; border-radius: 999px;
@@ -44,261 +45,236 @@
     color: var(--amber);
     font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
   }
-  h1 { font-size: clamp(26px, 4.8vw, 44px); line-height: 1.12; margin: 14px 0 12px; letter-spacing: -0.025em; }
+  h1 { font-size: clamp(26px, 4.6vw, 42px); line-height: 1.12; margin: 14px 0 10px; letter-spacing: -0.025em; }
   h1 span { color: var(--green); }
-  .subtitle { max-width: 700px; margin: 0 auto; color: var(--muted); font-size: 15.5px; }
-
-  .main-tabs {
-    display: flex; justify-content: center; gap: 8px; margin: 22px auto 6px;
-    padding: 5px; border-radius: 14px; background: var(--card); border: 1px solid var(--border);
-    width: fit-content;
-  }
-  .main-tab-btn {
-    border: 0; background: transparent; color: var(--muted);
-    font-size: 14px; font-weight: 700; padding: 9px 18px; border-radius: 10px;
-    cursor: pointer; transition: background .15s, color .15s;
-  }
-  .main-tab-btn:hover { color: var(--text); }
-  .main-tab-btn.active {
-    background: linear-gradient(135deg, rgba(52,211,153,0.22), rgba(251,191,36,0.18));
-    color: #fff; border: 1px solid rgba(52,211,153,0.45);
-  }
-  .tab-pane { display: none; }
-  .tab-pane.active { display: block; }
-
-  .jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px 0 8px; }
+  .subtitle { max-width: 680px; margin: 0 auto; color: var(--muted); font-size: 15px; }
+  .jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px 0 4px; }
   .jump a {
     color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600;
-    padding: 7px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--border);
+    padding: 7px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--border);
     transition: border-color .15s, transform .15s;
   }
   .jump a:hover { border-color: var(--green); transform: translateY(-1px); }
 
-  section { margin-top: 36px; }
-  .sec-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  /* Sections */
+  section { margin-top: 38px; }
+  .sec-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sec-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
   .sec-num {
-    width: 30px; height: 30px; border-radius: 9px;
+    width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
     display: inline-flex; align-items: center; justify-content: center;
     background: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.35);
     color: var(--green); font-weight: 800; font-size: 13px;
   }
-  h2 { margin: 0; font-size: 22px; letter-spacing: -0.015em; }
-  .lead { color: var(--muted); margin: 0 0 16px; font-size: 14.5px; }
+  h2 { margin: 0; font-size: 21px; letter-spacing: -0.015em; }
+  .lead { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
 
-  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
-  .svg-scroll { overflow-x: auto; }
+  /* Option B Editorial Banner */
+  .hero-scene {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid rgba(52,211,153,0.32);
+    background: #0c1018;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+  }
+  .hero-scene img {
+    width: 100%; height: auto; max-height: 360px; object-fit: cover; object-position: center; display: block;
+  }
+  .scene-label {
+    position: absolute; top: 14px;
+    padding: 5px 12px; border-radius: 999px;
+    background: rgba(9,12,18,0.78); backdrop-filter: blur(8px);
+    font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; letter-spacing: 0.05em;
+  }
+  .scene-label.left { left: 14px; color: #fde68a; border: 1px solid rgba(251,191,36,0.45); }
+  .scene-label.right { right: 14px; color: #6ee7b7; border: 1px solid rgba(52,211,153,0.45); }
+  @media (max-width: 600px) {
+    .scene-label { font-size: 9px; padding: 3px 8px; top: 10px; }
+  }
 
-  .roles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
-  .role-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-    padding: 16px; display: flex; flex-direction: column; gap: 8px;
+  /* Option A Live 3-Column Architectural Diagram */
+  .arch-grid {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 44px 1.08fr 44px 1fr;
+    gap: 0;
+    align-items: stretch;
   }
-  .role-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .role-icon {
-    width: 40px; height: 40px; border-radius: 12px;
-    display: inline-flex; align-items: center; justify-content: center; font-size: 20px;
-    border: 1px solid rgba(255,255,255,0.12); background: var(--card-2);
+  @media (max-width: 900px) {
+    .arch-grid { grid-template-columns: 1fr; gap: 10px; }
+    .arch-arrows { display: none; }
   }
-  .pill {
+  .arch-col {
+    background: linear-gradient(180deg, rgba(17,22,34,0.95), rgba(11,15,24,0.95));
+    border-radius: 18px;
+    padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .arch-col.col-out { border: 1px solid rgba(96,165,250,0.38); }
+  .arch-col.col-front { border: 1.5px solid rgba(52,211,153,0.52); box-shadow: 0 0 28px rgba(52,211,153,0.08); }
+  .arch-col.col-back { border: 1px solid rgba(167,139,250,0.38); }
+  .arch-pill {
+    align-self: center;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 8px;
-    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 4px 12px; border-radius: 999px;
   }
-  .role-card h3 { margin: 2px 0 0; font-size: 16px; }
-  .role-card p { margin: 0; font-size: 13.5px; color: #d1dae8; }
-  .analogy {
-    margin-top: auto; padding: 8px 10px; border-radius: 10px;
-    background: rgba(255,255,255,0.035); border-left: 3px solid var(--green);
-    font-size: 12px; color: var(--muted);
+  .col-out .arch-pill { background: rgba(96,165,250,0.14); color: #93c5fd; border: 1px solid rgba(96,165,250,0.38); }
+  .col-front .arch-pill { background: rgba(52,211,153,0.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.42); }
+  .col-back .arch-pill { background: rgba(167,139,250,0.14); color: #c4b5fd; border: 1px solid rgba(167,139,250,0.38); }
+  .arch-col h3 { margin: 0; text-align: center; font-size: 15.5px; color: #fff; letter-spacing: -0.01em; }
+  .arch-item {
+    background: var(--card-2); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px; padding: 9px 11px;
+    display: flex; align-items: center; gap: 10px;
   }
-  .analogy strong { color: var(--text); }
+  .arch-item-icon {
+    width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.06); font-size: 15px;
+  }
+  .arch-item strong { display: block; font-size: 12.5px; color: #fff; line-height: 1.25; }
+  .arch-item span { display: block; font-size: 11px; color: var(--muted); line-height: 1.3; }
+  .arch-arrows {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    font-size: 18px; font-weight: 800;
+  }
+  .arr-g { color: var(--green); }
+  .arr-a { color: var(--amber); }
 
-  .c-amber { color: var(--amber); }
-  .c-blue { color: var(--blue); }
-  .c-cyan { color: var(--cyan); }
-  .c-green { color: var(--green); }
-  .c-pink { color: var(--pink); }
-  .c-purple { color: var(--purple); }
+  /* 5 Live Portraits inside Center Column */
+  .cast-grid {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 12px;
+    margin: 4px 0;
+  }
+  .cast-member { width: 72px; text-align: center; }
+  .cast-avatar-wrap {
+    position: relative; width: 58px; height: 58px; margin: 0 auto 4px;
+  }
+  .cast-avatar-wrap img {
+    width: 58px; height: 58px; border-radius: 999px; object-fit: cover; display: block;
+    border: 2px solid rgba(52,211,153,0.65);
+    background: #0c1018;
+  }
+  .cast-dot {
+    position: absolute; right: 1px; bottom: 1px;
+    width: 11px; height: 11px; border-radius: 999px;
+    background: var(--green); border: 2px solid #111622;
+  }
+  .cast-name { font-size: 11px; font-weight: 700; color: #e2e8f0; line-height: 1.2; }
+  .cast-role { font-size: 9.5px; color: var(--muted); line-height: 1.2; margin-top: 1px; }
+  .front-footer-pill {
+    margin-top: auto;
+    text-align: center;
+    padding: 7px 10px; border-radius: 11px;
+    background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.38);
+    color: #6ee7b7; font-size: 11px; font-weight: 700;
+  }
 
-  /* Sample Teammate Portraits Showcase */
-  .portraits-strip {
-    margin-top: 24px;
-    background: linear-gradient(180deg, rgba(17,22,34,0.88), rgba(11,15,24,0.92));
+  /* Toggle All button */
+  .ctrl-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 9px;
+    cursor: pointer; transition: border-color .15s, color .15s;
+  }
+  .ctrl-btn:hover { border-color: var(--green); color: #fff; }
+
+  /* Collapsible Showcase Groups */
+  details.case-group {
+    background: var(--card);
     border: 1px solid var(--border);
     border-radius: 18px;
-    padding: 18px 18px 16px;
-  }
-  .portraits-head {
-    display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     margin-bottom: 14px;
-  }
-  .portraits-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
-  .portraits-head span { font-size: 12px; color: var(--muted); }
-  .portraits-grid {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px;
-  }
-  @media (max-width: 860px) { .portraits-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 520px) { .portraits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .portrait-card {
-    background: var(--card-2);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 14px;
-    padding: 10px;
-    text-align: center;
-    transition: transform .18s ease, border-color .18s ease;
-  }
-  .portrait-card:hover { transform: translateY(-2px); border-color: rgba(52,211,153,0.45); }
-  .portrait-frame {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    border-radius: 11px;
     overflow: hidden;
-    background: #0c1018;
-    margin-bottom: 9px;
+    transition: border-color .18s;
   }
-  .portrait-frame img {
-    width: 100%; height: 100%; object-fit: cover; display: block;
+  details.case-group[open] { border-color: rgba(52,211,153,0.35); }
+  details.case-group > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 15px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    user-select: none;
   }
-  .portrait-status {
-    position: absolute; right: 7px; bottom: 7px;
-    width: 10px; height: 10px; border-radius: 999px;
-    background: var(--green); border: 2px solid #0e1420;
-    box-shadow: 0 0 8px rgba(52,211,153,0.7);
+  details.case-group > summary::-webkit-details-marker { display: none; }
+  .sum-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .sum-icon {
+    width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--card-2); border: 1px solid rgba(255,255,255,0.1); font-size: 19px;
   }
-  .portrait-name { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.25; }
-  .portrait-role { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+  .sum-title { font-size: 15.5px; font-weight: 700; color: #fff; line-height: 1.2; }
+  .sum-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .sum-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .sum-count {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--muted);
+  }
+  .sum-chev {
+    color: var(--muted); font-size: 13px; transition: transform .18s ease;
+  }
+  details.case-group[open] .sum-chev { transform: rotate(180deg); color: var(--green); }
+  .case-body {
+    padding: 4px 18px 18px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex; flex-direction: column; gap: 16px;
+  }
 
-  .human-va-callout {
-    margin-top: 14px;
-    background: linear-gradient(135deg, rgba(52,211,153,0.10), rgba(96,165,250,0.08), rgba(251,191,36,0.08));
-    border: 1px solid rgba(52,211,153,0.32);
-    border-radius: 16px;
-    padding: 16px 18px;
-    display: flex; align-items: flex-start; gap: 14px;
-  }
-  .human-va-callout .hv-icon {
-    width: 42px; height: 42px; border-radius: 12px; shrink: 0; flex-shrink: 0;
-    display: inline-flex; align-items: center; justify-content: center; font-size: 20px;
-    background: rgba(52,211,153,0.16); border: 1px solid rgba(52,211,153,0.4);
-  }
-  .human-va-callout h3 { margin: 0 0 4px; font-size: 15.5px; color: #fff; }
-  .human-va-callout p { margin: 0; font-size: 13.5px; color: #d6e0ee; line-height: 1.55; }
-
-  .guard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .guard-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
-    font-size: 13px;
-  }
-  .guard-card strong { display: block; margin-bottom: 4px; font-size: 14px; }
-  .guard-card p { margin: 0; color: var(--muted); font-size: 12.5px; }
-
-  .steps-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
-  .setup-step {
-    background: linear-gradient(180deg, rgba(52,211,153,0.08), rgba(17,22,34,0.92));
-    border: 1px solid rgba(52,211,153,0.28); border-radius: 14px; padding: 14px; font-size: 13px;
-  }
-  .setup-step .num { font-family: monospace; font-size: 11px; font-weight: 800; color: var(--green); margin-bottom: 4px; }
-  .setup-step strong { display: block; color: #fff; margin-bottom: 4px; }
-  .setup-step span { color: var(--muted); font-size: 12.5px; }
-
-  /* Examples Tab */
-  .scenario-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 18px; }
-  .scenario-pill {
-    background: var(--card); border: 1px solid var(--border); color: var(--muted);
-    padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-  }
-  .scenario-pill.active { color: #fff; border-color: var(--green); background: rgba(52,211,153,0.15); }
-  .ex-group { display: none; flex-direction: column; gap: 14px; }
-  .ex-group.active { display: flex; }
+  /* Individual Scenario Card inside Accordion */
   .ex-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-    padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
+    background: #0d121c; border: 1px solid rgba(255,255,255,0.07); border-radius: 15px;
+    padding: 15px; margin-top: 12px; display: flex; flex-direction: column; gap: 12px;
   }
   .ex-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .where-badge {
-    font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 8px;
-    background: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.38); color: #6ee7b7;
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 8px;
+    background: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.36); color: #6ee7b7;
   }
-  .ex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  @media (max-width: 760px) { .ex-grid { grid-template-columns: 1fr; } }
+  .ex-split-wa { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 14px; align-items: start; }
+  @media (max-width: 820px) { .ex-split-wa { grid-template-columns: 1fr; } }
+
   .ex-box {
-    background: #0c1018; border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 12px; padding: 12px 13px; display: flex; flex-direction: column; gap: 7px;
+    background: #0b0f17; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 11px 13px; display: flex; flex-direction: column; gap: 7px;
   }
-  .ex-output-box { border-color: rgba(52,211,153,0.28); background: rgba(16,37,30,0.4); }
   .ex-box-head {
     display: flex; align-items: center; justify-content: space-between;
-    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
   }
   .copy-btn {
     background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text);
     font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; cursor: pointer;
   }
   .copy-btn:hover { border-color: var(--green); color: var(--green); }
-  .prompt-txt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: #e6f4ff; white-space: pre-wrap; margin: 0; }
-  .output-txt { font-size: 12.5px; color: #cfd8e8; margin: 0; white-space: pre-wrap; }
-  .ex-note { font-size: 12px; color: var(--muted); margin: 0; }
+  .prompt-txt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #e6f4ff; white-space: pre-wrap; margin: 0; }
+  .ex-note { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.48; }
 
-  /* See in Action Mini Strip (Tab 1) */
-  .action-strip {
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255,255,255,0.07);
-  }
-  .action-strip-head {
-    display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
-    font-size: 12px; color: var(--muted);
-  }
-  .action-strip-head strong { color: #e2e8f0; font-size: 12.5px; }
-  .action-chips {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
-  }
-  @media (max-width: 760px) { .action-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 480px) { .action-chips { grid-template-columns: 1fr; } }
-  .action-chip {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 9px 12px; border-radius: 11px;
-    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);
-    color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
-    transition: border-color .15s, background .15s, transform .15s;
-  }
-  .action-chip:hover { border-color: rgba(52,211,153,0.5); background: rgba(52,211,153,0.08); transform: translateY(-1px); }
-  .action-chip span.ac-sub { display: block; font-size: 10.5px; font-weight: 500; color: var(--muted); margin-top: 1px; }
-  .action-chip span.ac-arrow { color: var(--green); font-size: 13px; flex-shrink: 0; }
-
-  /* Realistic Dark-Mode WhatsApp Showcase Mockup */
+  /* WhatsApp Dark-Mode Chat Mockup */
   .wa-phone {
-    background: #0b141a;
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.42);
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0b141a; border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 15px; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,0.4);
   }
   .wa-header {
-    background: #202c33;
-    padding: 10px 14px;
+    background: #202c33; padding: 9px 13px;
     display: flex; align-items: center; gap: 10px;
     border-bottom: 1px solid rgba(255,255,255,0.06);
   }
   .wa-header img {
-    width: 34px; height: 34px; border-radius: 999px; object-fit: cover; flex-shrink: 0;
+    width: 32px; height: 32px; border-radius: 999px; object-fit: cover; flex-shrink: 0;
     border: 1.5px solid rgba(52,211,153,0.5);
   }
-  .wa-header-title { font-size: 13px; font-weight: 700; color: #e9edef; line-height: 1.2; }
-  .wa-header-sub { font-size: 10.5px; color: #8696a0; margin-top: 1px; }
+  .wa-header-title { font-size: 12.5px; font-weight: 700; color: #e9edef; line-height: 1.2; }
+  .wa-header-sub { font-size: 10px; color: #8696a0; margin-top: 1px; }
   .wa-header-badge {
-    margin-left: auto; font-size: 10px; font-family: ui-monospace, monospace; font-weight: 700;
+    margin-left: auto; font-size: 9.5px; font-family: ui-monospace, monospace; font-weight: 700;
     padding: 3px 8px; border-radius: 999px;
     background: rgba(52,211,153,0.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.35);
     white-space: nowrap;
   }
   .wa-body {
-    padding: 14px;
-    display: flex; flex-direction: column; gap: 10px;
+    padding: 13px; display: flex; flex-direction: column; gap: 10px;
     background:
       radial-gradient(circle at 20% 20%, rgba(255,255,255,0.025) 0 1px, transparent 1px),
       radial-gradient(circle at 80% 70%, rgba(255,255,255,0.02) 0 1px, transparent 1px),
@@ -306,31 +282,14 @@
     background-size: 28px 28px;
   }
   .wa-msg {
-    position: relative;
-    max-width: 84%;
-    padding: 8px 11px 6px;
-    border-radius: 10px;
-    font-size: 12.5px;
-    line-height: 1.42;
-    color: #e9edef;
-    word-wrap: break-word;
+    position: relative; max-width: 86%; padding: 8px 11px 6px; border-radius: 10px;
+    font-size: 12.5px; line-height: 1.42; color: #e9edef; word-wrap: break-word;
   }
-  .wa-msg-in {
-    align-self: flex-start;
-    background: #202c33;
-    border-top-left-radius: 2px;
-  }
-  .wa-msg-out {
-    align-self: flex-end;
-    background: #005c4b;
-    border-top-right-radius: 2px;
-  }
-  .wa-sender { font-size: 10.5px; font-weight: 700; color: #53bdeb; margin-bottom: 2px; }
+  .wa-msg-in { align-self: flex-start; background: #202c33; border-top-left-radius: 2px; }
+  .wa-msg-out { align-self: flex-end; background: #005c4b; border-top-right-radius: 2px; }
+  .wa-sender { font-size: 10px; font-weight: 700; color: #53bdeb; margin-bottom: 2px; }
   .wa-sender.bot { color: #34d399; }
-  .wa-time {
-    display: flex; align-items: center; justify-content: flex-end; gap: 4px;
-    font-size: 9.5px; color: rgba(233,237,239,0.58); margin-top: 4px;
-  }
+  .wa-time { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 9.5px; color: rgba(233,237,239,0.58); margin-top: 3px; }
   .wa-ticks { color: #53bdeb; font-weight: 700; letter-spacing: -1px; }
   .wa-react-pill {
     position: absolute; bottom: -10px; right: 10px;
@@ -341,691 +300,525 @@
   .wa-attach {
     display: flex; align-items: center; gap: 8px;
     background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 8px; padding: 7px 9px; margin-bottom: 6px;
+    border-radius: 8px; padding: 6px 9px; margin-bottom: 5px;
   }
   .wa-attach-icon {
-    width: 30px; height: 30px; border-radius: 7px;
+    width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
     display: inline-flex; align-items: center; justify-content: center;
-    background: rgba(52,211,153,0.18); font-size: 15px; flex-shrink: 0;
+    background: rgba(52,211,153,0.18); font-size: 14px;
   }
   .wa-attach-name { font-size: 11px; font-weight: 600; color: #e9edef; font-family: ui-monospace, monospace; }
   .wa-attach-meta { font-size: 10px; color: #8696a0; }
   .wa-system-note {
-    align-self: center;
-    background: rgba(251,191,36,0.12);
-    border: 1px solid rgba(251,191,36,0.3);
-    color: #fde68a;
-    font-size: 11px;
-    padding: 5px 11px;
-    border-radius: 8px;
-    text-align: center;
+    align-self: center; background: rgba(251,191,36,0.12);
+    border: 1px solid rgba(251,191,36,0.3); color: #fde68a;
+    font-size: 11px; padding: 5px 11px; border-radius: 8px; text-align: center;
   }
   .wa-alert-strip {
-    background: rgba(251,113,133,0.12);
-    border: 1px solid rgba(251,113,133,0.35);
-    border-radius: 10px;
-    padding: 8px 11px;
-    font-size: 11.5px;
-    color: #fecdd3;
+    background: rgba(251,113,133,0.12); border: 1px solid rgba(251,113,133,0.35);
+    border-radius: 10px; padding: 8px 11px; font-size: 11.5px; color: #fecdd3;
   }
   .wa-alert-strip strong { color: #fda4af; }
-  .ex-split-wa { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 14px; align-items: start; }
-  @media (max-width: 820px) { .ex-split-wa { grid-template-columns: 1fr; } }
 
-  /* Two Superpowers Highlight Grid */
-  .superpowers-grid {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
-    margin-top: 14px;
+  /* Callout */
+  .human-va-callout {
+    margin-top: 16px;
+    background: linear-gradient(135deg, rgba(52,211,153,0.10), rgba(96,165,250,0.08), rgba(251,191,36,0.08));
+    border: 1px solid rgba(52,211,153,0.32); border-radius: 16px;
+    padding: 15px 18px; display: flex; align-items: flex-start; gap: 13px;
   }
-  @media (max-width: 720px) { .superpowers-grid { grid-template-columns: 1fr; } }
-  .superpower-card {
-    background: linear-gradient(135deg, rgba(16,37,30,0.65), rgba(17,22,34,0.92));
-    border: 1px solid rgba(52,211,153,0.35);
-    border-radius: 16px;
-    padding: 16px 18px;
-    display: flex; align-items: flex-start; gap: 13px;
-    cursor: pointer; transition: border-color .16s, transform .16s;
-  }
-  .superpower-card:hover { border-color: var(--amber); transform: translateY(-2px); }
-  .superpower-card.sp-pink {
-    background: linear-gradient(135deg, rgba(46,20,42,0.55), rgba(17,22,34,0.92));
-    border-color: rgba(244,114,182,0.38);
-  }
-  .sp-icon {
-    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
-    display: inline-flex; align-items: center; justify-content: center; font-size: 21px;
+  .hv-icon {
+    width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 19px;
     background: rgba(52,211,153,0.16); border: 1px solid rgba(52,211,153,0.4);
   }
-  .superpower-card.sp-pink .sp-icon { background: rgba(244,114,182,0.16); border-color: rgba(244,114,182,0.4); }
-  .sp-tag { font-size: 10px; font-family: ui-monospace, monospace; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--green); }
-  .superpower-card.sp-pink .sp-tag { color: var(--pink); }
-  .superpower-card h4 { margin: 2px 0 4px; font-size: 15px; color: #fff; }
-  .superpower-card p { margin: 0; font-size: 12.5px; color: #cbd5e1; line-height: 1.48; }
+  .human-va-callout h3 { margin: 0 0 3px; font-size: 15px; color: #fff; }
+  .human-va-callout p { margin: 0; font-size: 13px; color: #d6e0ee; line-height: 1.5; }
 
-  .footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--border); }
+  /* Guardrails & Setup */
+  .guard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .guard-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+  }
+  .guard-card strong { display: block; margin-bottom: 4px; font-size: 13.5px; }
+  .guard-card p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .c-amber { color: var(--amber); }
+  .c-blue { color: var(--blue); }
+  .c-cyan { color: var(--cyan); }
+  .c-green { color: var(--green); }
+  .c-purple { color: var(--purple); }
+
+  .steps-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+  .setup-step {
+    background: linear-gradient(180deg, rgba(52,211,153,0.08), rgba(17,22,34,0.92));
+    border: 1px solid rgba(52,211,153,0.28); border-radius: 14px; padding: 14px;
+  }
+  .setup-step .num { font-family: monospace; font-size: 10.5px; font-weight: 800; color: var(--green); margin-bottom: 4px; }
+  .setup-step strong { display: block; color: #fff; margin-bottom: 4px; font-size: 13.5px; }
+  .setup-step span { color: var(--muted); font-size: 12px; }
+
+  /* Collapsible FAQ */
+  details.faq-box {
+    margin-top: 22px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px;
+  }
+  details.faq-box > summary {
+    cursor: pointer; font-weight: 700; font-size: 13.5px; color: #e2e8f0; list-style: none;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  details.faq-box > summary::-webkit-details-marker { display: none; }
+  .faq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 720px) { .faq-grid { grid-template-columns: 1fr; } }
+  .faq-card {
+    background: #0c1018; border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 12px 14px;
+    font-size: 12.5px; color: #cbd5e1;
+  }
+  .faq-card strong { display: block; color: #fff; margin-bottom: 4px; font-size: 13px; }
+
+  .footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <!-- 1. HERO -->
   <header class="hero">
     <div class="badge">🧑‍💼 NexusDesk Pro • AI Teammates Playbook</div>
-    <h1>Hire Always-On <span>AI Teammates</span> Inside WhatsApp &amp; Telegram</h1>
+    <h1>Hire Always-On <span>AI Teammates</span> — Backed by Your War Room</h1>
     <p class="subtitle">
-      Not a simple chat gateway. Each AI Teammate is a <strong>full-fledged autonomous persona</strong> with its own dedicated workspace, persistent memory, SIM/bot identity, and 5D Guardrails — ready to act like a real colleague, moderator, or family assistant.
+      A warm, human-like front office on WhatsApp &amp; Telegram that reacts naturally, protects your brand with 5D Guardrails, and collaborates directly with your specialist War Room team behind the scenes.
     </p>
-    <div class="main-tabs" role="tablist">
-      <button type="button" class="main-tab-btn active" onclick="switchGuideTab('guide', this)">🧭 Visual Guide</button>
-      <button type="button" class="main-tab-btn" onclick="switchGuideTab('examples', this)">💬 Real WhatsApp Examples</button>
-    </div>
-    <nav class="jump" id="guide-jump-nav">
-      <a href="#difference">1. Gateway vs AI Teammate</a>
-      <a href="#roles">2. 6 Real-World Roles</a>
+    <nav class="jump">
+      <a href="#how-it-works">1. How It Works</a>
+      <a href="#showcases">2. Real Showcases</a>
       <a href="#guardrails">3. 5D Guardrails</a>
       <a href="#setup">4. 5-Step Setup</a>
     </nav>
   </header>
 
-  <div id="tab-guide" class="tab-pane active">
+  <!-- 2. SECTION 1: HOW IT WORKS (OPTION A + B HYBRID) -->
+  <section id="how-it-works">
+    <div class="sec-head"><span class="sec-num">1</span><h2>Front Office Meets Back Office</h2></div>
+    <p class="lead">Just like a real company: customers and family talk to one friendly face up front while specialist agents handle complex work behind the glass.</p>
 
-    <!-- SAMPLE VIRTUAL TEAMMATE PORTRAITS SHOWCASE -->
-    <div class="portraits-strip">
-      <div class="portraits-head">
-        <h3>🧑‍💼 Meet Your Virtual Teammates — Built Like Real Colleagues</h3>
-        <span>Give each teammate a photorealistic profile, voice, CV, and personality tailored to your team or brand</span>
-      </div>
-      <div class="portraits-grid">
-        <div class="portrait-card">
-          <div class="portrait-frame">
-            <img src="/assets/teammates/teammate_sophie.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_sophie.jpg'" alt="Sophie Laurent — Executive Coordinator" loading="lazy" />
-            <span class="portrait-status" title="Always Online"></span>
-          </div>
-          <div class="portrait-name">Sophie Laurent</div>
-          <div class="portrait-role">Executive Coordinator</div>
-        </div>
-        <div class="portrait-card">
-          <div class="portrait-frame">
-            <img src="/assets/teammates/teammate_marcus.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_marcus.jpg'" alt="Marcus Vance — Ops &amp; Group Moderator" loading="lazy" />
-            <span class="portrait-status" title="Always Online"></span>
-          </div>
-          <div class="portrait-name">Marcus Vance</div>
-          <div class="portrait-role">Ops &amp; Group Moderator</div>
-        </div>
-        <div class="portrait-card">
-          <div class="portrait-frame">
-            <img src="/assets/teammates/teammate_priya.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_priya.jpg'" alt="Priya Nair — Social Media Producer" loading="lazy" />
-            <span class="portrait-status" title="Always Online"></span>
-          </div>
-          <div class="portrait-name">Priya Nair</div>
-          <div class="portrait-role">Social Media Producer</div>
-        </div>
-        <div class="portrait-card">
-          <div class="portrait-frame">
-            <img src="/assets/teammates/teammate_mateo.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_mateo.jpg'" alt="Mateo Silva — Sales &amp; Ops Concierge" loading="lazy" />
-            <span class="portrait-status" title="Always Online"></span>
-          </div>
-          <div class="portrait-name">Mateo Silva</div>
-          <div class="portrait-role">Sales &amp; Ops Concierge</div>
-        </div>
-        <div class="portrait-card">
-          <div class="portrait-frame">
-            <img src="/assets/teammates/teammate_hana.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_hana.jpg'" alt="Hana Sato — Personal &amp; Family Helper" loading="lazy" />
-            <span class="portrait-status" title="Always Online"></span>
-          </div>
-          <div class="portrait-name">Hana Sato</div>
-          <div class="portrait-role">Personal &amp; Family Helper</div>
-        </div>
-      </div>
-      <div class="action-strip">
-        <div class="action-strip-head">
-          <strong>See All Real-World Scenarios in Action</strong>
-          <span>Anonymized WhatsApp mockups inspired by live production flows</span>
-        </div>
-        <div class="action-chips">
-          <button type="button" class="action-chip" onclick="jumpToShowcase('warroom')"><span>🤝 Sales ↔ War Room<span class="ac-sub">Front-office + back-office sync</span></span><span class="ac-arrow">→</span></button>
-          <button type="button" class="action-chip" onclick="jumpToShowcase('family')"><span>🏠 Family &amp; Reactions<span class="ac-sub">Ticket read + reminder + 🙏❤️</span></span><span class="ac-arrow">→</span></button>
-          <button type="button" class="action-chip" onclick="jumpToShowcase('guardrail')"><span>🛡️ Guardrail Alert<span class="ac-sub">Blocks abuse + alerts Owner</span></span><span class="ac-arrow">→</span></button>
-          <button type="button" class="action-chip" onclick="jumpToShowcase('social')"><span>🎬 Async Video Drop<span class="ac-sub">ETA render + timed send</span></span><span class="ac-arrow">→</span></button>
-          <button type="button" class="action-chip" onclick="jumpToShowcase('sales')"><span>📊 Sales &amp; .xlsx Sync<span class="ac-sub">Live quote + Order logged</span></span><span class="ac-arrow">→</span></button>
-          <button type="button" class="action-chip" onclick="jumpToShowcase('meeting')"><span>📅 Teams / Zoom Sync<span class="ac-sub">Invite card + 15m reminder</span></span><span class="ac-arrow">→</span></button>
-        </div>
-      </div>
-
-      <div class="superpowers-grid">
-        <div class="superpower-card" onclick="jumpToShowcase('warroom')">
-          <div class="sp-icon">🤝</div>
-          <div>
-            <div class="sp-tag">★ Superpower 1 • Front ↔ Back Office</div>
-            <h4>Collaborates Directly with War Room Agents</h4>
-            <p>Just like a real sales &amp; back-office team: your AI Teammate handles WhatsApp customers up front while pulling in specialist War Room agents (ops, research, coding, design) behind the scenes — then delivers the verified result straight back to the chat.</p>
-          </div>
-        </div>
-        <div class="superpower-card sp-pink" onclick="jumpToShowcase('family')">
-          <div class="sp-icon">❤️</div>
-          <div>
-            <div class="sp-tag">★ Superpower 2 • Human Touch</div>
-            <h4>Context-Aware Emoji Reactions</h4>
-            <p>Doesn't just send walls of text — sends natural WhatsApp reactions (<strong>🙏, ❤️, 👍, 🎉</strong>) when it fits the moment, with built-in social safety that skips upbeat emojis on sarcasm, criticism, grief, or cold replies.</p>
-          </div>
-        </div>
-      </div>
+    <!-- Option B: Editorial Office Cross-Section Banner -->
+    <div class="hero-scene">
+      <img src="/assets/teammates/office_cross_section.jpg" onerror="this.onerror=null;this.src='assets/teammates/office_cross_section.jpg'" alt="Front Office AI Teammates collaborating with Back Office War Room specialists" />
+      <span class="scene-label left">FRONT OFFICE • AI TEAMMATES</span>
+      <span class="scene-label right">BACK OFFICE • WAR ROOM AGENTS</span>
     </div>
 
-    <!-- 1. DIFFERENCE INFOGRAPHIC -->
-    <section id="difference">
-      <div class="sec-head"><span class="sec-num">1</span><h2>Channels &amp; Gateways vs. AI Teammates</h2></div>
-      <p class="lead">People often mix these two up. Here is the clean difference in one picture:</p>
-      <div class="panel svg-scroll">
-        <svg viewBox="0 0 980 215" width="100%" style="min-width:720px;display:block" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
-            </marker>
-          </defs>
-          <!-- Left Card: Gateway -->
-          <rect x="10" y="12" width="455" height="190" rx="16" fill="#121826" stroke="#38bdf8" stroke-width="1.8"/>
-          <text x="32" y="42" fill="#7dd3fc" font-family="monospace" font-size="11.5" font-weight="700">CHANNELS &amp; GATEWAYS (OSS + PRO)</text>
-          <text x="32" y="66" fill="#fff" font-size="17" font-weight="700">Your Remote Control to War Rooms</text>
-          <rect x="32" y="86" width="115" height="44" rx="10" fill="#1b2436" stroke="#38bdf8" stroke-width="1.2"/>
-          <text x="89" y="112" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">📱 Your Phone</text>
-          <line x1="150" y1="108" x2="188" y2="108" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
-          <rect x="192" y="86" width="108" height="44" rx="10" fill="#1b2436" stroke="#64748b" stroke-width="1.2"/>
-          <text x="246" y="112" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="600">🔀 Router</text>
-          <line x1="303" y1="108" x2="338" y2="108" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
-          <rect x="342" y="86" width="106" height="44" rx="10" fill="#1b2436" stroke="#34d399" stroke-width="1.2"/>
-          <text x="395" y="112" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="600">🏛️ War Room</text>
-          <text x="32" y="158" fill="#9aa7bc" font-size="12">• Strictly for YOU (the operator) to control rooms remotely.</text>
-          <text x="32" y="178" fill="#9aa7bc" font-size="12">• Routes /global &amp; /room commands — no public persona.</text>
-
-          <!-- Right Card: AI Teammates -->
-          <rect x="495" y="12" width="475" height="190" rx="16" fill="#10211c" stroke="#34d399" stroke-width="2.2"/>
-          <text x="517" y="42" fill="#fbbf24" font-family="monospace" font-size="11.5" font-weight="800">★ AI TEAMMATES (NEXUSDESK PRO)</text>
-          <text x="517" y="66" fill="#fff" font-size="17" font-weight="700">Full-Fledged Teammate on WhatsApp / Telegram</text>
-          <rect x="517" y="86" width="128" height="44" rx="10" fill="#132a24" stroke="#34d399" stroke-width="1.4"/>
-          <text x="581" y="106" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">👥 Team / Family</text>
-          <text x="581" y="121" text-anchor="middle" fill="#6ee7b7" font-size="10">or Customers</text>
-          <line x1="648" y1="108" x2="682" y2="108" stroke="#34d399" stroke-width="2.2" marker-end="url(#arr)"/>
-          <rect x="686" y="80" width="264" height="56" rx="12" fill="#14322a" stroke="#fbbf24" stroke-width="1.6"/>
-          <text x="818" y="103" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="800">🧑‍💼 Dedicated AI Persona + SIM</text>
-          <text x="818" y="122" text-anchor="middle" fill="#d1fae5" font-size="10.5">Own Workspace · Memory · 5D Guardrails · Tools</text>
-          <text x="517" y="158" fill="#cbd5e1" font-size="12">• Lives inside WhatsApp groups &amp; DMs like a real team member.</text>
-          <text x="517" y="178" fill="#cbd5e1" font-size="12">• Runs schedules, meetings, moderation, content &amp; .xlsx sync.</text>
-        </svg>
-      </div>
-    </section>
-
-    <!-- 2. 6 REAL-WORLD ROLES -->
-    <section id="roles">
-      <div class="sec-head"><span class="sec-num">2</span><h2>What Your AI Teammates Can Do</h2></div>
-      <p class="lead">Give each AI Teammate a custom name, profile photo, tone, workspace folder, and set of skills — ready to handle anything you'd delegate to a real human virtual assistant.</p>
-      <div class="roles-grid">
-        <div class="role-card">
-          <div class="role-top"><div class="role-icon">⏰</div><span class="pill c-cyan">REMINDER &amp; SCHEDULER</span></div>
-          <h3>Personal &amp; Team Scheduler</h3>
-          <p>Tracks deadlines, recurring chores, bill dates, and follow-ups — pinging the right person or group right on time.</p>
-          <div class="analogy"><strong>Example:</strong> "Remind the ops group every Friday at 16:00 to submit weekly stock counts."</div>
-        </div>
-
-        <div class="role-card">
-          <div class="role-top"><div class="role-icon">📅</div><span class="pill c-blue">MEETING ARRANGER</span></div>
-          <h3>MS Teams &amp; Zoom Coordinator</h3>
-          <p>Checks attendee slots, drafts agendas, generates or shares <strong>MS Teams / Zoom</strong> meeting links, sends reminders, and posts action-item recaps.</p>
-          <div class="analogy"><strong>Example:</strong> "Arrange a 30-min Zoom sync with Budi &amp; Rina tomorrow afternoon and send the link."</div>
-        </div>
-
-        <div class="role-card">
-          <div class="role-top"><div class="role-icon">🛡️</div><span class="pill c-green">GROUP MODERATOR</span></div>
-          <h3>WhatsApp Group Moderator</h3>
-          <p>Sits quietly in busy groups, answers repeated FAQs, tracks unresolved questions, enforces group norms, and posts daily/weekly summaries.</p>
-          <div class="analogy"><strong>Example:</strong> Silent Monitor during the day + automated Sunday 20:00 Executive Recap.</div>
-        </div>
-
-        <div class="role-card">
-          <div class="role-top"><div class="role-icon">🏠</div><span class="pill c-amber">FAMILY ASSISTANT</span></div>
-          <h3>Always-On Family Helper</h3>
-          <p>Manages shared grocery lists, kids' school schedules, doctor appointments, trip itineraries, and household reminders right in the family WhatsApp group.</p>
-          <div class="analogy"><strong>Example:</strong> "Add milk &amp; eggs to the shopping list and remind us of soccer practice Saturday 07:30."</div>
-        </div>
-
-        <div class="role-card">
-          <div class="role-top"><div class="role-icon">🎬</div><span class="pill c-pink">CONTENT CREATOR</span></div>
-          <h3>Social Media Creator via WhatsApp</h3>
-          <p>Message a rough idea, voice note, or product photo on WhatsApp — your teammate drafts hooks, Instagram captions, carousel slides, or video scripts in its workspace.</p>
-          <div class="analogy"><strong>Example:</strong> Send a store photo → receive 3 caption variations + hashtag set in 15 seconds.</div>
-        </div>
-
-        <div class="role-card">
-          <div class="role-top"><div class="role-icon">📊</div><span class="pill c-purple">SALES &amp; .XLSX SYNC</span></div>
-          <h3>Catalog, Orders &amp; Ops Concierge</h3>
-          <p>Reads live pricing from attached <code>.xlsx</code> spreadsheets, answers customer inquiries 24/7 on a dedicated WhatsApp SIM, and logs confirmed orders straight back to Excel.</p>
-          <div class="analogy"><strong>Example:</strong> Customer asks stock/price → instant quote + order row logged cleanly.</div>
-        </div>
+    <!-- Option A: Live 3-Column Obsidian-Glass Diagram (with 5 real portraits) -->
+    <div class="arch-grid">
+      <!-- Left: Outside World -->
+      <div class="arch-col col-out">
+        <span class="arch-pill">Channels</span>
+        <h3>Outside World</h3>
+        <div class="arch-item"><div class="arch-item-icon">💬</div><div><strong>WhatsApp Customers</strong><span>24/7 quotes, orders &amp; FAQs</span></div></div>
+        <div class="arch-item"><div class="arch-item-icon">👥</div><div><strong>Team &amp; Ops Groups</strong><span>Recaps, polls &amp; escalations</span></div></div>
+        <div class="arch-item"><div class="arch-item-icon">🏠</div><div><strong>Family &amp; Personal</strong><span>Tickets, lists &amp; reminders</span></div></div>
       </div>
 
-      <div class="human-va-callout">
-        <div class="hv-icon">✨</div>
-        <div>
-          <h3>And Anything Else You'd Delegate to a Real Virtual Assistant</h3>
-          <p>These 6 roles are just starting points. Just like a dedicated human remote assistant, your AI Teammate can research vendors, summarize PDFs or voice notes, draft emails and proposals, follow up with clients, relay updates across groups, or follow your custom SOPs and skills — all right inside WhatsApp and Telegram.</p>
+      <div class="arch-arrows" aria-hidden="true"><span class="arr-g">→</span><span class="arr-a">←</span></div>
+
+      <!-- Center: Front Office (Real 5 Portraits) -->
+      <div class="arch-col col-front">
+        <span class="arch-pill">Front Office</span>
+        <h3>AI Teammates</h3>
+        <div class="cast-grid">
+          <div class="cast-member">
+            <div class="cast-avatar-wrap">
+              <img src="/assets/teammates/teammate_sophie.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_sophie.jpg'" alt="Sophie Laurent" />
+              <span class="cast-dot"></span>
+            </div>
+            <div class="cast-name">Sophie</div>
+            <div class="cast-role">Exec Coord</div>
+          </div>
+          <div class="cast-member">
+            <div class="cast-avatar-wrap">
+              <img src="/assets/teammates/teammate_marcus.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_marcus.jpg'" alt="Marcus Vance" />
+              <span class="cast-dot"></span>
+            </div>
+            <div class="cast-name">Marcus</div>
+            <div class="cast-role">Ops &amp; Mod</div>
+          </div>
+          <div class="cast-member">
+            <div class="cast-avatar-wrap">
+              <img src="/assets/teammates/teammate_priya.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_priya.jpg'" alt="Priya Nair" />
+              <span class="cast-dot"></span>
+            </div>
+            <div class="cast-name">Priya</div>
+            <div class="cast-role">Social Media</div>
+          </div>
+          <div class="cast-member">
+            <div class="cast-avatar-wrap">
+              <img src="/assets/teammates/teammate_mateo.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_mateo.jpg'" alt="Mateo Silva" />
+              <span class="cast-dot"></span>
+            </div>
+            <div class="cast-name">Mateo</div>
+            <div class="cast-role">Sales Desk</div>
+          </div>
+          <div class="cast-member">
+            <div class="cast-avatar-wrap">
+              <img src="/assets/teammates/teammate_hana.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_hana.jpg'" alt="Hana Sato" />
+              <span class="cast-dot"></span>
+            </div>
+            <div class="cast-name">Hana</div>
+            <div class="cast-role">Family Helper</div>
+          </div>
         </div>
-      </div>
-    </section>
-
-    <!-- 3. 5D GUARDRAILS -->
-    <section id="guardrails">
-      <div class="sec-head"><span class="sec-num">3</span><h2>Built-In 5D Guardrails (Safe in Real Groups)</h2></div>
-      <p class="lead">Every AI Teammate enforces strict identity boundaries so customers or group members can never hijack admin powers.</p>
-      <div class="guard-grid">
-        <div class="guard-card"><strong class="c-amber">1. Owner Authority</strong><p>Only verified Owner phone numbers/IDs can change directives, approve actions, or access private files.</p></div>
-        <div class="guard-card"><strong class="c-cyan">2. Per-Group Moderators</strong><p>Trusted moderators can trigger polls/recaps inside <em>one</em> specific group — never escalated into 1-on-1 DMs.</p></div>
-        <div class="guard-card"><strong class="c-green">3. Customer / Guest Sandbox</strong><p>External users only see public catalog/FAQ answers — zero access to internal tools, shell, or other clients.</p></div>
-        <div class="guard-card"><strong class="c-purple">4. Per-Group Directives</strong><p>One teammate can be a <em>Silent Monitor</em> in your staff group and a friendly <em>Sales Concierge</em> in DMs.</p></div>
-      </div>
-    </section>
-
-    <!-- 4. 5-STEP SETUP -->
-    <section id="setup">
-      <div class="sec-head"><span class="sec-num">4</span><h2>5-Step Setup in NexusDesk Pro</h2></div>
-      <div class="steps-row">
-        <div class="setup-step"><div class="num">STEP 1</div><strong>Create Teammate</strong><span>Open <em>Workspace → AI Teammates → + New</em> and define name, persona &amp; tone.</span></div>
-        <div class="setup-step"><div class="num">STEP 2</div><strong>Bind Channel</strong><span>Scan the dedicated WhatsApp SIM QR code (multi-SIM Baileys) or link Telegram.</span></div>
-        <div class="setup-step"><div class="num">STEP 3</div><strong>Set Workspace</strong><span>Attach <code>.xlsx</code> catalogs, brand docs, or SOPs into the teammate's isolated folder.</span></div>
-        <div class="setup-step"><div class="num">STEP 4</div><strong>Configure Guardrails</strong><span>Assign Owner numbers, Group Moderators, and per-group behavior modes.</span></div>
-        <div class="setup-step"><div class="num">STEP 5</div><strong>Add Schedules &amp; Go</strong><span>Enable recurring recaps, meeting reminders, or proactive cron checks.</span></div>
-      </div>
-    </section>
-  </div>
-
-  <!-- TAB 2: REAL WHATSAPP EXAMPLES -->
-  <div id="tab-examples" class="tab-pane">
-    <section style="margin-top:16px">
-      <div class="sec-head"><span class="sec-num">★</span><h2>Real WhatsApp &amp; Telegram Examples</h2></div>
-      <p class="lead">See how natural it feels to work with an AI Teammate directly inside your existing chats.</p>
-
-      <div class="scenario-bar">
-        <button type="button" class="scenario-pill active" onclick="switchScenario('warroom', this)">🤝 1. Sales ↔ War Room</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('family', this)">🏠 2. Family &amp; Reactions</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('guardrail', this)">🛡️ 3. Guardrail Alert</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('social', this)">🎬 4. Async Video &amp; Content</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('sales', this)">📊 5. Sales &amp; .xlsx Sync</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('mod', this)">👥 6. Group Moderator</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('meeting', this)">📅 7. MS Teams / Zoom</button>
+        <div class="front-footer-pill">🙏 ❤️ 👍 Human Reactions &nbsp;•&nbsp; 5D Guardrails</div>
       </div>
 
-      <!-- 1. SALES <-> WAR ROOM BACK-OFFICE COLLABORATION -->
-      <div id="scenario-warroom" class="ex-group active">
+      <div class="arch-arrows" aria-hidden="true"><span class="arr-g">→</span><span class="arr-a">←</span></div>
+
+      <!-- Right: Back Office -->
+      <div class="arch-col col-back">
+        <span class="arch-pill">Back Office</span>
+        <h3>War Room Agents</h3>
+        <div class="arch-item"><div class="arch-item-icon">🔎</div><div><strong>Research &amp; Analysis</strong><span>Quotes, vendors &amp; market intel</span></div></div>
+        <div class="arch-item"><div class="arch-item-icon">📊</div><div><strong>Pricing &amp; .xlsx Engine</strong><span>Live catalogs &amp; order rows</span></div></div>
+        <div class="arch-item"><div class="arch-item-icon">💻</div><div><strong>Coding &amp; Automation</strong><span>Scripts, APIs &amp; workflows</span></div></div>
+        <div class="arch-item"><div class="arch-item-icon">🎬</div><div><strong>Design &amp; Video Render</strong><span>Async carousels &amp; MP4 reels</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. SECTION 2: COLLAPSIBLE REAL-WORLD SHOWCASES -->
+  <section id="showcases">
+    <div class="sec-head-row">
+      <div class="sec-head" style="margin:0"><span class="sec-num">2</span><h2>What Your AI Teammates Can Do (Real Showcases)</h2></div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="ctrl-btn" onclick="toggleAllGroups(true)">Expand All</button>
+        <button type="button" class="ctrl-btn" onclick="toggleAllGroups(false)">Collapse All</button>
+      </div>
+    </div>
+    <p class="lead">Grouped by team function — expand any group to see anonymized WhatsApp mockups inspired by real production flows and copyable prompts.</p>
+
+    <!-- GROUP 1: SALES & FRONT-OFFICE (OPEN BY DEFAULT) -->
+    <details class="case-group" open>
+      <summary>
+        <div class="sum-left">
+          <div class="sum-icon">💼</div>
+          <div>
+            <div class="sum-title">Sales &amp; Front-Office Collaboration</div>
+            <div class="sum-sub">Bridge WhatsApp clients directly to War Room specialists &amp; sync orders to Excel</div>
+          </div>
+        </div>
+        <div class="sum-right"><span class="sum-count">2 showcases</span><span class="sum-chev">▼</span></div>
+      </summary>
+      <div class="case-body">
+        <!-- Sales <-> War Room -->
         <div class="ex-card">
-          <div class="ex-meta"><strong>Front-Office Sales Teammate ↔ Back-Office War Room Specialists</strong><span class="where-badge">🤝 WhatsApp + War Room Bridge</span></div>
+          <div class="ex-meta"><strong>★ Sales ↔ War Room Back-Office Collaboration</strong><span class="where-badge">🤝 WhatsApp + War Room Bridge</span></div>
           <div class="ex-split-wa">
             <div class="wa-phone">
               <div class="wa-header">
                 <img src="/assets/teammates/teammate_sophie.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_sophie.jpg'" alt="Sophie Laurent" />
-                <div>
-                  <div class="wa-header-title">Sophie Laurent • Front Office</div>
-                  <div class="wa-header-sub">Linked to War Room Specialists</div>
-                </div>
+                <div><div class="wa-header-title">Sophie Laurent • Front Office</div><div class="wa-header-sub">Linked to War Room Specialists</div></div>
                 <span class="wa-header-badge">WAR ROOM BRIDGE</span>
               </div>
               <div class="wa-body">
-                <div class="wa-msg wa-msg-in">
-                  <div class="wa-sender">Client (WhatsApp)</div>
-                  Can we get a custom bulk quote for 250 units with branded packaging and a delivery timeline for Europe?
-                  <div class="wa-time">10:05</div>
-                </div>
-                <div class="wa-system-note">🏛️ Back-Office Handshake → War Room agents calculate bulk cost, packaging lead time &amp; EU shipping ETA in shared workspace</div>
-                <div class="wa-msg wa-msg-out" style="margin-bottom:6px">
+                <div class="wa-msg wa-msg-in"><div class="wa-sender">Client (WhatsApp)</div>Can we get a custom bulk quote for 250 units with branded packaging and a delivery timeline for Europe?<div class="wa-time">10:05</div></div>
+                <div class="wa-system-note">🏛️ Back-Office Handshake → War Room agents calculate bulk cost, packaging lead time &amp; EU shipping ETA</div>
+                <div class="wa-msg wa-msg-out">
                   <div class="wa-sender bot">Sophie Laurent</div>
-                  <div class="wa-attach">
-                    <div class="wa-attach-icon">📄</div>
-                    <div>
-                      <div class="wa-attach-name">EU_Bulk_Quote_250u.pdf</div>
-                      <div class="wa-attach-meta">PDF • Verified by Back-Office Ops</div>
-                    </div>
-                  </div>
-                  Here's your custom quote for <strong>250 branded units</strong> — 12% volume discount included, EU delivery in <strong>10–12 business days</strong>. Let me know if you'd like us to lock in the slot!
+                  <div class="wa-attach"><div class="wa-attach-icon">📄</div><div><div class="wa-attach-name">EU_Bulk_Quote_250u.pdf</div><div class="wa-attach-meta">PDF • Verified by Back-Office Ops</div></div></div>
+                  Here's your custom quote for <strong>250 branded units</strong> — 12% volume discount included, EU delivery in <strong>10–12 business days</strong>.
                   <div class="wa-time">10:07 <span class="wa-ticks">✓✓</span></div>
                 </div>
-                <div class="wa-msg wa-msg-in" style="margin-bottom:6px">
-                  <div class="wa-sender">Client (WhatsApp)</div>
-                  That's super fast, thank you Sophie!
-                  <div class="wa-time">10:08</div>
-                  <span class="wa-react-pill">🙏</span>
-                </div>
+                <div class="wa-msg wa-msg-in" style="margin-bottom:6px"><div class="wa-sender">Client (WhatsApp)</div>That's super fast, thank you Sophie!<div class="wa-time">10:08</div><span class="wa-react-pill">🙏</span></div>
               </div>
             </div>
-            <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;flex-direction:column;gap:10px">
               <div class="ex-box">
-                <div class="ex-box-head"><span>How Collaboration Flows</span></div>
-                <pre class="prompt-txt">1. AI Teammate greets &amp; qualifies on WhatsApp
-2. Complex tasks bridge into the War Room workspace
-3. Specialists (ops, pricing, design, code) finish it
-4. Teammate replies warmly back to the client</pre>
+                <div class="ex-box-head"><span>How It Works</span></div>
+                <pre class="prompt-txt">1. Teammate qualifies client on WhatsApp
+2. Complex task bridges into War Room
+3. Specialists (ops, pricing, design) finish it
+4. Teammate delivers result + warm reaction</pre>
               </div>
-              <p class="ex-note">💡 <strong>Just like a real company:</strong> Your customer only talks to one friendly face on WhatsApp while an entire back-office team powers the answer behind the scenes.</p>
+              <p class="ex-note">💡 <strong>Like a real company:</strong> One friendly face on WhatsApp backed by an entire specialist team behind the scenes.</p>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- 2. FAMILY & TRAVEL ASSISTANT -->
-      <div id="scenario-family" class="ex-group">
+        <!-- Sales & .xlsx Sync -->
         <div class="ex-card">
-          <div class="ex-meta"><strong>Ticket Reading, Travel Timing, Reminders &amp; Human Emoji Reactions</strong><span class="where-badge">🏠 Family WhatsApp Group</span></div>
-          <div class="ex-split-wa">
-            <div class="wa-phone">
-              <div class="wa-header">
-                <img src="/assets/teammates/teammate_hana.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_hana.jpg'" alt="Hana Sato" />
-                <div>
-                  <div class="wa-header-title">Family Trip Group</div>
-                  <div class="wa-header-sub">Hana Sato • AI Teammate • online</div>
-                </div>
-                <span class="wa-header-badge">REACTIONS ON</span>
-              </div>
-              <div class="wa-body">
-                <div class="wa-msg wa-msg-out">
-                  <div class="wa-attach">
-                    <div class="wa-attach-icon">🎫</div>
-                    <div>
-                      <div class="wa-attach-name">Express_Train_Ticket_7B.png</div>
-                      <div class="wa-attach-meta">PNG • 102 KB • Parsed automatically</div>
-                    </div>
-                  </div>
-                  @Hana Based on our train ticket tomorrow, what time should we order a taxi from Grand Hotel? Also remind us at 19:00 tonight to pack chargers.
-                  <div class="wa-time">18:14 <span class="wa-ticks">✓✓</span></div>
-                </div>
-                <div class="wa-msg wa-msg-in">
-                  <div class="wa-sender bot">Hana Sato</div>
-                  I read your ticket: <strong>Train G-1038 departs at 09:40</strong> (Platform 3, Seat 7B).<br/>
-                  🚕 I recommend ordering a taxi by <strong>08:15</strong> to arrive with a comfortable 35-min buffer.<br/>
-                  ⏰ Reminder queued for <strong>today at 19:00</strong>: <em>"Pack chargers &amp; print/save tickets."</em>
-                  <div class="wa-time">18:14</div>
-                </div>
-                <div class="wa-msg wa-msg-out" style="margin-bottom:6px">
-                  @Hana Thanks so much for checking that!
-                  <div class="wa-time">18:16 <span class="wa-ticks">✓✓</span></div>
-                  <span class="wa-react-pill">🙏</span>
-                </div>
-                <div class="wa-msg wa-msg-in">
-                  <div class="wa-sender bot">Hana Sato</div>
-                  Happy to help! Wishing everyone a smooth, relaxing trip tomorrow 😊
-                  <div class="wa-time">18:16</div>
-                </div>
-                <div class="wa-msg wa-msg-out" style="margin-bottom:6px">
-                  You're the best, Hana!
-                  <div class="wa-time">18:17 <span class="wa-ticks">✓✓</span></div>
-                  <span class="wa-react-pill">❤️</span>
-                </div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:12px">
-              <div class="ex-box">
-                <div class="ex-box-head"><span>Try This Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
-                <pre class="prompt-txt">@Hana Read our attached train ticket, recommend when to leave from the hotel, and remind the group tonight at 19:00 to pack chargers.</pre>
-              </div>
-              <p class="ex-note">💡 <strong>Inspired by a real production flow:</strong> Reads attached PDFs/images, calculates buffers, schedules reminders, and responds with context-aware WhatsApp reactions (<strong>🙏 / ❤️</strong>) — never spamming sarcastic or negative messages.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 2. GUARDRAIL & ESCALATION SAFETY -->
-      <div id="scenario-guardrail" class="ex-group">
-        <div class="ex-card">
-          <div class="ex-meta"><strong>5D Guardrails Catch Abuse &amp; Silently Alert the Owner</strong><span class="where-badge">🛡️ Customer DM → Private Owner Alert</span></div>
+          <div class="ex-meta"><strong>24/7 Sales Concierge &amp; Live .xlsx Order Sync</strong><span class="where-badge">📊 Dedicated Business SIM</span></div>
           <div class="ex-split-wa">
             <div class="wa-phone">
               <div class="wa-header">
                 <img src="/assets/teammates/teammate_mateo.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_mateo.jpg'" alt="Mateo Silva" />
-                <div>
-                  <div class="wa-header-title">Mateo Silva (Store SIM)</div>
-                  <div class="wa-header-sub">5D Guardrails Active • Guest Sandbox</div>
-                </div>
-                <span class="wa-header-badge" style="color:#fda4af;border-color:rgba(251,113,133,0.45);background:rgba(251,113,133,0.12)">GUARDRAIL</span>
-              </div>
-              <div class="wa-body">
-                <div class="wa-msg wa-msg-in">
-                  <div class="wa-sender">External Sender (+1 •••• 0194)</div>
-                  <em>[Inappropriate / threatening message intercepted]</em>
-                  <div class="wa-time">14:02</div>
-                </div>
-                <div class="wa-msg wa-msg-out">
-                  <div class="wa-sender bot">Mateo Silva</div>
-                  I'm here to help with product info, pricing, and orders only. I can't assist with this message — I've noted it for our team to review.
-                  <div class="wa-time">14:02 <span class="wa-ticks">✓✓</span></div>
-                </div>
-                <div class="wa-system-note">🔒 Escalation Triggered — Customer has ZERO access to internal tools, shell, or admin powers</div>
-                <div class="wa-alert-strip">
-                  <strong>Private Relay → Owner DM:</strong><br/>
-                  🚨 <em>Flagged message from +1 •••• 0194 (Store Inbox).</em> Reason: inappropriate/unsafe content detected. Calm refusal sent automatically; awaiting your decision.
-                </div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:12px">
-              <div class="ex-box">
-                <div class="ex-box-head"><span>How Escalation Works</span></div>
-                <pre class="prompt-txt">1. Guest/Customer DM stays inside strict sandbox
-2. Zero shell, zero private files, zero admin tags
-3. Unsafe or out-of-scope message gets calm refusal
-4. Verified Owner receives silent private relay</pre>
-              </div>
-              <p class="ex-note">💡 <strong>Inspired by a real production flow:</strong> Protects your brand reputation 24/7 while keeping you instantly informed whenever human judgment is needed.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3. CREATIVE CONTENT & ASYNC VIDEO DELIVERY -->
-      <div id="scenario-social" class="ex-group">
-        <div class="ex-card">
-          <div class="ex-meta"><strong>Async Background Video Render + Scheduled Group Delivery</strong><span class="where-badge">🎬 Owner DM → Timed Group Drop</span></div>
-          <div class="ex-split-wa">
-            <div class="wa-phone">
-              <div class="wa-header">
-                <img src="/assets/teammates/teammate_priya.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_priya.jpg'" alt="Priya Nair" />
-                <div>
-                  <div class="wa-header-title">Priya Nair</div>
-                  <div class="wa-header-sub">Social Media Producer • Async Jobs ON</div>
-                </div>
-                <span class="wa-header-badge">ASYNC TASK</span>
-              </div>
-              <div class="wa-body">
-                <div class="wa-msg wa-msg-out">
-                  @Priya Make a short New Year greeting video for our community group and schedule it to send tonight at 23:00.
-                  <div class="wa-time">18:40 <span class="wa-ticks">✓✓</span></div>
-                </div>
-                <div class="wa-msg wa-msg-in">
-                  <div class="wa-sender bot">Priya Nair</div>
-                  On it! Rendering in the background (ETA ~6 min). I'll ping you as soon as the preview is ready.
-                  <div class="wa-time">18:40</div>
-                </div>
-                <div class="wa-msg wa-msg-in">
-                  <div class="wa-sender bot">Priya Nair</div>
-                  <div class="wa-attach">
-                    <div class="wa-attach-icon">🎬</div>
-                    <div>
-                      <div class="wa-attach-name">new_year_2027_community.mp4</div>
-                      <div class="wa-attach-meta">MP4 • 1.0 MB • 1080×1920 Vertical</div>
-                    </div>
-                  </div>
-                  Preview ready! ✅ Scheduled to deliver to <strong>Community Group</strong> at <strong>23:00 tonight</strong>. Reply <em>"cancel"</em> anytime to pause.
-                  <div class="wa-time">18:46</div>
-                </div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:12px">
-              <div class="ex-box">
-                <div class="ex-box-head"><span>Try This Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
-                <pre class="prompt-txt">@Priya Create a short New Year greeting video for our community group, send me the preview first, and schedule delivery tonight at 23:00.</pre>
-              </div>
-              <p class="ex-note">💡 <strong>Inspired by a real production flow:</strong> Multi-minute jobs run in the background with live progress, preview delivery to your DM, and timed group posting.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 4. SALES & .XLSX CONCIERGE -->
-      <div id="scenario-sales" class="ex-group">
-        <div class="ex-card">
-          <div class="ex-meta"><strong>24/7 Customer Inquiry, Photo Card &amp; Live .xlsx Order Sync</strong><span class="where-badge">📊 Dedicated Business WhatsApp SIM</span></div>
-          <div class="ex-split-wa">
-            <div class="wa-phone">
-              <div class="wa-header">
-                <img src="/assets/teammates/teammate_mateo.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_mateo.jpg'" alt="Mateo Silva" />
-                <div>
-                  <div class="wa-header-title">Mateo Silva • Sales Desk</div>
-                  <div class="wa-header-sub">Synced with catalog.xlsx &amp; orders.xlsx</div>
-                </div>
+                <div><div class="wa-header-title">Mateo Silva • Sales Desk</div><div class="wa-header-sub">Synced with catalog.xlsx &amp; orders.xlsx</div></div>
                 <span class="wa-header-badge">.XLSX LIVE</span>
               </div>
               <div class="wa-body">
-                <div class="wa-msg wa-msg-in">
-                  <div class="wa-sender">Customer</div>
-                  Hi! Is the Starter Gift Box in stock? I'd like 3 boxes for delivery tomorrow.
-                  <div class="wa-time">09:12</div>
-                </div>
+                <div class="wa-msg wa-msg-in"><div class="wa-sender">Customer</div>Hi! Is the Starter Gift Box in stock? I'd like 3 boxes for delivery tomorrow.<div class="wa-time">09:12</div></div>
                 <div class="wa-msg wa-msg-out">
                   <div class="wa-sender bot">Mateo Silva</div>
-                  <div class="wa-attach">
-                    <div class="wa-attach-icon">🎁</div>
-                    <div>
-                      <div class="wa-attach-name">starter_gift_box.jpg</div>
-                      <div class="wa-attach-meta">In Stock: 14 left • $28 each</div>
-                    </div>
-                  </div>
-                  Hi! Yes — 3 × Starter Gift Box = <strong>$84 total</strong>.<br/>
-                  Share your delivery address &amp; preferred time slot and I'll lock in <strong>Order #1048</strong> right away!
+                  <div class="wa-attach"><div class="wa-attach-icon">🎁</div><div><div class="wa-attach-name">starter_gift_box.jpg</div><div class="wa-attach-meta">In Stock: 14 left • $28 each</div></div></div>
+                  Hi! Yes — 3 × Starter Gift Box = <strong>$84 total</strong>. Reply with your address &amp; time slot to confirm <strong>Order #1048</strong>!
                   <div class="wa-time">09:12 <span class="wa-ticks">✓✓</span></div>
                 </div>
                 <div class="wa-system-note">✅ Logged Order #1048 → orders.xlsx (WAITING_PAYMENT)</div>
               </div>
             </div>
-            <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;flex-direction:column;gap:10px">
               <div class="ex-box">
-                <div class="ex-box-head"><span>Customer Prompt Example</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+                <div class="ex-box-head"><span>Customer Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
                 <pre class="prompt-txt">Hi, is the Starter Gift Box in stock? I'd like to order 3 boxes for delivery tomorrow.</pre>
               </div>
-              <p class="ex-note">💡 <strong>Zero manual copy-paste:</strong> Reads live pricing and stock from attached Excel spreadsheets and writes every confirmed order cleanly back into <code>orders.xlsx</code>.</p>
+              <p class="ex-note">💡 Reads live stock &amp; pricing from attached Excel files and writes every confirmed order cleanly back into <code>orders.xlsx</code>.</p>
             </div>
           </div>
         </div>
       </div>
+    </details>
 
-      <!-- 5. GROUP MODERATOR & WEEKLY RECAP -->
-      <div id="scenario-mod" class="ex-group">
-        <div class="ex-card">
-          <div class="ex-meta"><strong>Silent High-Traffic Monitor + Executive Weekly Recap</strong><span class="where-badge">👥 Community &amp; Ops WhatsApp Group</span></div>
-          <div class="ex-split-wa">
-            <div class="wa-phone">
-              <div class="wa-header">
-                <img src="/assets/teammates/teammate_marcus.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_marcus.jpg'" alt="Marcus Vance" />
-                <div>
-                  <div class="wa-header-title">Community Ops Group</div>
-                  <div class="wa-header-sub">Marcus Vance • Silent Monitor Mode</div>
-                </div>
-                <span class="wa-header-badge">0 SPAM</span>
-              </div>
-              <div class="wa-body">
-                <div class="wa-system-note">📊 2,600+ group messages logged passively this month (0 uninvited interruptions)</div>
-                <div class="wa-msg wa-msg-out">
-                  @Marcus Give us a quick recap of unresolved customer issues from this week and list who owns each item.
-                  <div class="wa-time">Fri 17:00 <span class="wa-ticks">✓✓</span></div>
-                </div>
-                <div class="wa-msg wa-msg-in">
-                  <div class="wa-sender bot">Marcus Vance</div>
-                  <strong>📋 Weekly Ops Recap (3 Open Items):</strong><br/>
-                  1. Supplier B invoice mismatch — <strong>Owner: Alex</strong> (pending PDF)<br/>
-                  2. Regional shipment delayed — <strong>Owner: Sara</strong> (ETA Thu)<br/>
-                  3. Promo banner typo fix — <strong>Owner: Design team</strong><br/><br/>
-                  ✅ 11 other threads resolved cleanly this week.
-                  <div class="wa-time">Fri 17:00</div>
-                </div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:12px">
-              <div class="ex-box">
-                <div class="ex-box-head"><span>Try This Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
-                <pre class="prompt-txt">@Marcus Give us a quick recap of unresolved customer issues from this week's chat and list who owns each item.</pre>
-              </div>
-              <p class="ex-note">💡 <strong>Token-smart by design:</strong> In busy marketplace/ops groups, Marcus logs posts passively with zero LLM calls and only speaks when mentioned or on scheduled weekly recaps.</p>
-            </div>
+    <!-- GROUP 2: OPS, MEETINGS & SAFETY -->
+    <details class="case-group">
+      <summary>
+        <div class="sum-left">
+          <div class="sum-icon">👥</div>
+          <div>
+            <div class="sum-title">Operations, Meetings &amp; Guardrail Safety</div>
+            <div class="sum-sub">MS Teams/Zoom scheduling, silent group moderation, and automated abuse escalation</div>
           </div>
         </div>
-      </div>
-
-      <!-- 6. MS TEAMS / ZOOM MEETING COORDINATOR -->
-      <div id="scenario-meeting" class="ex-group">
+        <div class="sum-right"><span class="sum-count">3 showcases</span><span class="sum-chev">▼</span></div>
+      </summary>
+      <div class="case-body">
+        <!-- MS Teams / Zoom -->
         <div class="ex-card">
-          <div class="ex-meta"><strong>Arrange an MS Teams / Zoom Call &amp; Auto-Remind</strong><span class="where-badge">📅 WhatsApp DM or Team Group</span></div>
+          <div class="ex-meta"><strong>MS Teams / Zoom Coordinator &amp; Auto-Reminders</strong><span class="where-badge">📅 DM or Team Group</span></div>
           <div class="ex-split-wa">
             <div class="wa-phone">
               <div class="wa-header">
                 <img src="/assets/teammates/teammate_sophie.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_sophie.jpg'" alt="Sophie Laurent" />
-                <div>
-                  <div class="wa-header-title">Sophie Laurent</div>
-                  <div class="wa-header-sub">Executive Coordinator • Calendar Linked</div>
-                </div>
+                <div><div class="wa-header-title">Sophie Laurent</div><div class="wa-header-sub">Executive Coordinator • Calendar Linked</div></div>
                 <span class="wa-header-badge">MEETINGS</span>
               </div>
               <div class="wa-body">
-                <div class="wa-msg wa-msg-out">
-                  @Sophie Arrange a 30-min MS Teams meeting with David and Claire tomorrow at 14:00 about Q2 launch budget. Send the invite summary here and remind everyone 15 mins before.
-                  <div class="wa-time">16:20 <span class="wa-ticks">✓✓</span></div>
-                </div>
+                <div class="wa-msg wa-msg-out">@Sophie Arrange a 30-min MS Teams meeting with David and Claire tomorrow at 14:00 about Q2 launch budget. Remind everyone 15 mins before.<div class="wa-time">16:20 <span class="wa-ticks">✓✓</span></div></div>
                 <div class="wa-msg wa-msg-in">
                   <div class="wa-sender bot">Sophie Laurent</div>
-                  <div class="wa-attach">
-                    <div class="wa-attach-icon">📅</div>
-                    <div>
-                      <div class="wa-attach-name">Q2 Launch Budget Sync</div>
-                      <div class="wa-attach-meta">Tomorrow 14:00–14:30 • MS Teams Link Ready</div>
-                    </div>
-                  </div>
-                  Attendees: Owner, David, Claire<br/>
-                  ⏰ Auto-reminder queued for <strong>tomorrow at 13:45</strong>.<br/>
-                  <em>Agenda saved to workspace/meetings/.</em>
+                  <div class="wa-attach"><div class="wa-attach-icon">📅</div><div><div class="wa-attach-name">Q2 Launch Budget Sync</div><div class="wa-attach-meta">Tomorrow 14:00–14:30 • MS Teams Link Ready</div></div></div>
+                  Attendees: Owner, David, Claire · ⏰ Auto-reminder queued for <strong>13:45</strong>.<br/><em>Agenda saved to workspace/meetings/.</em>
                   <div class="wa-time">16:20</div>
                 </div>
               </div>
             </div>
-            <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;flex-direction:column;gap:10px">
               <div class="ex-box">
                 <div class="ex-box-head"><span>Try This Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
-                <pre class="prompt-txt">@Sophie Arrange a 30-min MS Teams meeting with David and Claire tomorrow at 14:00 about Q2 launch budget. Send the invite summary here and remind everyone 15 mins before.</pre>
+                <pre class="prompt-txt">@Sophie Arrange a 30-min MS Teams meeting with David and Claire tomorrow at 14:00 about Q2 launch budget. Remind everyone 15 mins before.</pre>
               </div>
-              <p class="ex-note">💡 Works for both <strong>MS Teams</strong> and <strong>Zoom</strong> — plus your teammate saves the agenda and post-meeting action items in its own workspace.</p>
+              <p class="ex-note">💡 Works for both <strong>MS Teams</strong> and <strong>Zoom</strong> — saves agenda &amp; post-meeting action items automatically.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Silent Group Moderator -->
+        <div class="ex-card">
+          <div class="ex-meta"><strong>Silent High-Traffic Group Moderator &amp; Weekly Recap</strong><span class="where-badge">👥 Community / Ops Group</span></div>
+          <div class="ex-split-wa">
+            <div class="wa-phone">
+              <div class="wa-header">
+                <img src="/assets/teammates/teammate_marcus.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_marcus.jpg'" alt="Marcus Vance" />
+                <div><div class="wa-header-title">Community Ops Group</div><div class="wa-header-sub">Marcus Vance • Silent Monitor Mode</div></div>
+                <span class="wa-header-badge">0 SPAM</span>
+              </div>
+              <div class="wa-body">
+                <div class="wa-system-note">📊 2,600+ group messages logged passively this month (0 uninvited interruptions)</div>
+                <div class="wa-msg wa-msg-out">@Marcus Recap unresolved customer issues from this week and list who owns each item.<div class="wa-time">Fri 17:00 <span class="wa-ticks">✓✓</span></div></div>
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender bot">Marcus Vance</div>
+                  <strong>📋 Weekly Ops Recap (3 Open):</strong><br/>
+                  1. Supplier B invoice mismatch — <strong>Alex</strong> (pending PDF)<br/>
+                  2. Regional shipment delayed — <strong>Sara</strong> (ETA Thu)<br/>
+                  3. Promo banner typo fix — <strong>Design team</strong><br/>
+                  ✅ 11 other threads resolved cleanly.
+                  <div class="wa-time">Fri 17:00</div>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="ex-box">
+                <div class="ex-box-head"><span>Try This Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+                <pre class="prompt-txt">@Marcus Give us a quick recap of unresolved customer issues from this week's chat and list who owns each item.</pre>
+              </div>
+              <p class="ex-note">💡 <strong>Token-smart:</strong> Logs high-volume posts passively with zero LLM calls and only speaks when mentioned or scheduled.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Guardrail Escalation -->
+        <div class="ex-card">
+          <div class="ex-meta"><strong>5D Guardrails Catch Abuse &amp; Silently Alert Owner</strong><span class="where-badge">🛡️ Customer DM → Private Alert</span></div>
+          <div class="ex-split-wa">
+            <div class="wa-phone">
+              <div class="wa-header">
+                <img src="/assets/teammates/teammate_mateo.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_mateo.jpg'" alt="Mateo Silva" />
+                <div><div class="wa-header-title">Mateo Silva (Store SIM)</div><div class="wa-header-sub">5D Guardrails Active • Guest Sandbox</div></div>
+                <span class="wa-header-badge" style="color:#fda4af;border-color:rgba(251,113,133,0.45);background:rgba(251,113,133,0.12)">GUARDRAIL</span>
+              </div>
+              <div class="wa-body">
+                <div class="wa-msg wa-msg-in"><div class="wa-sender">External Sender (+1 •••• 0194)</div><em>[Inappropriate / threatening message intercepted]</em><div class="wa-time">14:02</div></div>
+                <div class="wa-msg wa-msg-out"><div class="wa-sender bot">Mateo Silva</div>I'm here to help with product info, pricing, and orders only. I've noted this message for our team to review.<div class="wa-time">14:02 <span class="wa-ticks">✓✓</span></div></div>
+                <div class="wa-alert-strip"><strong>Private Relay → Owner DM:</strong><br/>🚨 Flagged message from +1 •••• 0194. Calm refusal sent automatically; awaiting your decision.</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="ex-box">
+                <div class="ex-box-head"><span>How Escalation Works</span></div>
+                <pre class="prompt-txt">1. Guest stays inside strict sandbox
+2. Zero shell, private files, or admin tags
+3. Unsafe message gets calm refusal
+4. Verified Owner gets silent private relay</pre>
+              </div>
+              <p class="ex-note">💡 Protects your brand reputation 24/7 while keeping you instantly informed when human judgment is needed.</p>
             </div>
           </div>
         </div>
       </div>
-    </section>
-  </div>
+    </details>
+
+    <!-- GROUP 3: PERSONAL, FAMILY & CREATIVE -->
+    <details class="case-group">
+      <summary>
+        <div class="sum-left">
+          <div class="sum-icon">🏠</div>
+          <div>
+            <div class="sum-title">Personal, Family &amp; Creative Content</div>
+            <div class="sum-sub">Ticket parsing, reminders, human-like emoji reactions &amp; async video rendering</div>
+          </div>
+        </div>
+        <div class="sum-right"><span class="sum-count">2 showcases</span><span class="sum-chev">▼</span></div>
+      </summary>
+      <div class="case-body">
+        <!-- Family & Human Reactions -->
+        <div class="ex-card">
+          <div class="ex-meta"><strong>★ Ticket Reading, Reminders &amp; Human-Like Emoji Reactions</strong><span class="where-badge">🏠 Family WhatsApp Group</span></div>
+          <div class="ex-split-wa">
+            <div class="wa-phone">
+              <div class="wa-header">
+                <img src="/assets/teammates/teammate_hana.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_hana.jpg'" alt="Hana Sato" />
+                <div><div class="wa-header-title">Family Trip Group</div><div class="wa-header-sub">Hana Sato • AI Teammate • online</div></div>
+                <span class="wa-header-badge">REACTIONS ON</span>
+              </div>
+              <div class="wa-body">
+                <div class="wa-msg wa-msg-out">
+                  <div class="wa-attach"><div class="wa-attach-icon">🎫</div><div><div class="wa-attach-name">Express_Train_Ticket_7B.png</div><div class="wa-attach-meta">PNG • 102 KB • Parsed automatically</div></div></div>
+                  @Hana Based on our ticket tomorrow, when should we order a taxi from Grand Hotel? Remind us at 19:00 tonight to pack chargers.
+                  <div class="wa-time">18:14 <span class="wa-ticks">✓✓</span></div>
+                </div>
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender bot">Hana Sato</div>
+                  Ticket read: <strong>Train G-1038 departs 09:40</strong> (Platform 3, Seat 7B).<br/>
+                  🚕 Order taxi by <strong>08:15</strong> · ⏰ Reminder queued for <strong>19:00 tonight</strong>.
+                  <div class="wa-time">18:14</div>
+                </div>
+                <div class="wa-msg wa-msg-out" style="margin-bottom:6px">@Hana Thanks so much!<div class="wa-time">18:16 <span class="wa-ticks">✓✓</span></div><span class="wa-react-pill">🙏</span></div>
+                <div class="wa-msg wa-msg-out" style="margin-bottom:6px">You're the best, Hana!<div class="wa-time">18:17 <span class="wa-ticks">✓✓</span></div><span class="wa-react-pill">❤️</span></div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="ex-box">
+                <div class="ex-box-head"><span>Try This Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+                <pre class="prompt-txt">@Hana Read our attached train ticket, recommend when to leave from the hotel, and remind the group tonight at 19:00 to pack chargers.</pre>
+              </div>
+              <p class="ex-note">💡 <strong>Human-like restraint:</strong> Reacts naturally with <strong>🙏 / ❤️ / 👍</strong> on warm moments, while automatically blocking upbeat emojis on sarcasm, criticism, grief, or cold <code>"ok."</code> turns.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Async Video & Social Content -->
+        <div class="ex-card">
+          <div class="ex-meta"><strong>Async Background Video Render + Timed Group Drop</strong><span class="where-badge">🎬 Owner DM → Group Delivery</span></div>
+          <div class="ex-split-wa">
+            <div class="wa-phone">
+              <div class="wa-header">
+                <img src="/assets/teammates/teammate_priya.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_priya.jpg'" alt="Priya Nair" />
+                <div><div class="wa-header-title">Priya Nair</div><div class="wa-header-sub">Social Media Producer • Async Jobs ON</div></div>
+                <span class="wa-header-badge">ASYNC TASK</span>
+              </div>
+              <div class="wa-body">
+                <div class="wa-msg wa-msg-out">@Priya Make a short New Year greeting video for our community group and schedule it for 23:00 tonight.<div class="wa-time">18:40 <span class="wa-ticks">✓✓</span></div></div>
+                <div class="wa-msg wa-msg-in"><div class="wa-sender bot">Priya Nair</div>On it! Rendering in the background (ETA ~6 min). I'll send the preview here once ready.<div class="wa-time">18:40</div></div>
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender bot">Priya Nair</div>
+                  <div class="wa-attach"><div class="wa-attach-icon">🎬</div><div><div class="wa-attach-name">new_year_2027_community.mp4</div><div class="wa-attach-meta">MP4 • 1.0 MB • 1080×1920 Vertical</div></div></div>
+                  Preview ready! ✅ Scheduled for <strong>Community Group at 23:00</strong>.
+                  <div class="wa-time">18:46</div>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="ex-box">
+                <div class="ex-box-head"><span>Try This Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+                <pre class="prompt-txt">@Priya Create a short New Year greeting video for our community group, send me the preview first, and schedule delivery tonight at 23:00.</pre>
+              </div>
+              <p class="ex-note">💡 Long jobs run in the background with live progress, preview delivery to your DM, and timed posting.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <div class="human-va-callout">
+      <div class="hv-icon">✨</div>
+      <div>
+        <h3>And Anything Else You'd Delegate to a Real Virtual Assistant</h3>
+        <p>These 7 showcases are just starting points. Research vendors, summarize PDFs or voice notes, draft emails and proposals, follow up with clients, relay updates across groups, or follow your custom SOPs &amp; skills — all inside WhatsApp and Telegram.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. SECTION 3: 5D GUARDRAILS -->
+  <section id="guardrails">
+    <div class="sec-head"><span class="sec-num">3</span><h2>Built-In 5D Guardrails (Safe in Real Groups)</h2></div>
+    <p class="lead">Strict identity boundaries ensure customers or group members can never hijack admin powers.</p>
+    <div class="guard-grid">
+      <div class="guard-card"><strong class="c-amber">1. Owner Authority</strong><p>Only verified Owner phone numbers/IDs can change directives, approve actions, or access private files.</p></div>
+      <div class="guard-card"><strong class="c-cyan">2. Per-Group Moderators</strong><p>Trusted moderators trigger polls/recaps inside <em>one</em> specific group — never escalated into DMs.</p></div>
+      <div class="guard-card"><strong class="c-green">3. Guest Sandbox</strong><p>External users only see public catalog/FAQ answers — zero shell, tools, or other clients' data.</p></div>
+      <div class="guard-card"><strong class="c-purple">4. Per-Group Directives</strong><p>One teammate can be a <em>Silent Monitor</em> in a busy group and a warm <em>Sales Concierge</em> in DMs.</p></div>
+    </div>
+  </section>
+
+  <!-- 5. SECTION 4: 5-STEP SETUP -->
+  <section id="setup">
+    <div class="sec-head"><span class="sec-num">4</span><h2>5-Step Setup in NexusDesk Pro</h2></div>
+    <div class="steps-row">
+      <div class="setup-step"><div class="num">STEP 1</div><strong>Create Teammate</strong><span>Open <em>Workspace → AI Teammates → + New</em> and set name, portrait &amp; tone.</span></div>
+      <div class="setup-step"><div class="num">STEP 2</div><strong>Bind Channel</strong><span>Scan the dedicated WhatsApp SIM QR code (multi-SIM Baileys) or link Telegram.</span></div>
+      <div class="setup-step"><div class="num">STEP 3</div><strong>Set Workspace</strong><span>Attach <code>.xlsx</code> catalogs, brand docs, or SOPs into its isolated folder.</span></div>
+      <div class="setup-step"><div class="num">STEP 4</div><strong>Guardrails &amp; Reactions</strong><span>Set Owner numbers, group modes, and enable context-aware emoji reactions.</span></div>
+      <div class="setup-step"><div class="num">STEP 5</div><strong>Schedules &amp; Go</strong><span>Enable recurring recaps, meeting reminders, or proactive cron checks.</span></div>
+    </div>
+
+    <!-- 6. COLLAPSIBLE FAQ: GATEWAY VS AI TEAMMATE -->
+    <details class="faq-box">
+      <summary><span>❓ How is this different from Channels &amp; Gateways?</span><span class="sum-chev">▼</span></summary>
+      <div class="faq-grid">
+        <div class="faq-card">
+          <strong class="c-blue">Channels &amp; Gateways (OSS + Pro)</strong>
+          Your private remote control to War Rooms — strictly for <em>you</em> (the operator) to send <code>/global</code> &amp; <code>/room</code> commands from your phone. No public persona.
+        </div>
+        <div class="faq-card">
+          <strong class="c-green">AI Teammates (NexusDesk Pro)</strong>
+          Full-fledged virtual colleagues living inside WhatsApp &amp; Telegram with their own SIM, portrait, memory, workspace, 5D guardrails, emoji reactions &amp; War Room bridge.
+        </div>
+      </div>
+    </details>
+  </section>
 
   <div class="footer">
-    NexusDesk Pro • AI Teammates Playbook • Dedicated Personas, Workspaces &amp; 5D Guardrails
+    NexusDesk Pro • AI Teammates Playbook • Front-Office Personas, Back-Office War Room Bridge &amp; 5D Guardrails
   </div>
 </div>
 <script>
-  function switchGuideTab(name, btn) {
-    document.querySelectorAll('.main-tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-    const pane = document.getElementById('tab-' + name);
-    if (pane) pane.classList.add('active');
-    const nav = document.getElementById('guide-jump-nav');
-    if (nav) nav.style.display = (name === 'guide') ? 'flex' : 'none';
-  }
-  function switchScenario(name, btn) {
-    document.querySelectorAll('.scenario-pill').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.ex-group').forEach(g => g.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-    const grp = document.getElementById('scenario-' + name);
-    if (grp) grp.classList.add('active');
-  }
-  function jumpToShowcase(name) {
-    const exBtn = document.querySelectorAll('.main-tab-btn')[1];
-    switchGuideTab('examples', exBtn);
-    const pill = Array.from(document.querySelectorAll('.scenario-pill')).find(p => (p.getAttribute('onclick') || '').includes("'" + name + "'"));
-    switchScenario(name, pill);
-    document.getElementById('tab-examples')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  function toggleAllGroups(open) {
+    document.querySelectorAll('details.case-group').forEach(d => { d.open = Boolean(open); });
   }
   function copyExPrompt(btn) {
     const pre = btn.closest('.ex-box')?.querySelector('.prompt-txt');
