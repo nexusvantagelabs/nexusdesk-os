@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NexusDesk — AI Teammates Playbook (Operator Manual)</title>
+<style>
+  :root {
+    --bg: #090c12;
+    --card: #111622;
+    --card-2: #161d2c;
+    --border: rgba(255,255,255,0.09);
+    --text: #eef2f7;
+    --muted: #9aa7bc;
+    --green: #34d399;
+    --cyan: #22d3ee;
+    --blue: #60a5fa;
+    --amber: #fbbf24;
+    --pink: #f472b6;
+    --purple: #a78bfa;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 420px at 14% -5%, rgba(34,211,238,0.11), transparent 60%),
+      radial-gradient(840px 440px at 88% 4%, rgba(52,211,153,0.11), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.56;
+    padding: 0 0 68px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Hero */
+  .hero { padding: 40px 0 22px; text-align: center; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(34,211,238,0.12);
+    border: 1px solid rgba(34,211,238,0.38);
+    color: var(--cyan);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  h1 { font-size: clamp(26px, 4.6vw, 42px); line-height: 1.12; margin: 14px 0 10px; letter-spacing: -0.025em; }
+  h1 span { color: var(--cyan); }
+  .subtitle { max-width: 700px; margin: 0 auto; color: var(--muted); font-size: 15px; }
+  .jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 6px; }
+  .jump a {
+    color: var(--text); text-decoration: none; font-size: 12.5px; font-weight: 600;
+    padding: 7px 13px; border-radius: 999px; background: var(--card); border: 1px solid var(--border);
+    transition: border-color .15s, transform .15s;
+  }
+  .jump a:hover { border-color: var(--cyan); transform: translateY(-1px); }
+
+  /* Sections */
+  section { margin-top: 40px; }
+  .sec-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sec-num {
+    width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(34,211,238,0.14); border: 1px solid rgba(34,211,238,0.35);
+    color: var(--cyan); font-weight: 800; font-size: 13px;
+  }
+  h2 { margin: 0; font-size: 21px; letter-spacing: -0.015em; }
+  .lead { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+
+  /* Panels & Cards */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .card h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 7px; }
+  .card p { margin: 0; font-size: 13px; color: #cbd5e1; }
+  .path-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; font-weight: 700;
+    padding: 4px 10px; border-radius: 8px;
+    background: rgba(34,211,238,0.10); border: 1px solid rgba(34,211,238,0.32); color: #a5f3fc;
+    margin-bottom: 12px;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; padding: 1px 6px; border-radius: 5px;
+    background: rgba(255,255,255,0.07); color: #e2e8f0;
+  }
+
+  /* Screencap Frame */
+  .cap-frame {
+    background: #0b0f17;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.45);
+    margin: 14px 0;
+  }
+  .cap-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 14px;
+    background: rgba(17,22,34,0.92);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 11.5px; color: var(--muted);
+  }
+  .cap-dots { display: flex; align-items: center; gap: 6px; }
+  .cap-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .cap-dot.r { background: #fb7185; }
+  .cap-dot.y { background: #fbbf24; }
+  .cap-dot.g { background: #34d399; }
+  .cap-title { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; color: #e2e8f0; font-size: 11px; }
+  .cap-zoom-hint { font-size: 10.5px; color: var(--cyan); font-weight: 600; }
+  .cap-frame img {
+    width: 100%; height: auto; display: block; cursor: zoom-in;
+    transition: opacity .15s;
+  }
+  .cap-frame img:hover { opacity: 0.94; }
+  .cap-caption {
+    padding: 10px 14px;
+    background: rgba(17,22,34,0.75);
+    border-top: 1px solid rgba(255,255,255,0.07);
+    font-size: 12.5px; color: #cbd5e1;
+  }
+  .cap-caption strong { color: #fff; }
+
+  /* Command & Trigger Tables */
+  .tbl-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--border); background: var(--card); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid rgba(255,255,255,0.07); vertical-align: top; }
+  th { background: rgba(255,255,255,0.03); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 800; }
+  tr:last-child td { border-bottom: none; }
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+  }
+  .t-green { background: rgba(52,211,153,0.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.35); }
+  .t-cyan { background: rgba(34,211,238,0.14); color: #67e8f9; border: 1px solid rgba(34,211,238,0.35); }
+  .t-amber { background: rgba(251,191,36,0.14); color: #fde68a; border: 1px solid rgba(251,191,36,0.35); }
+  .t-purple { background: rgba(167,139,250,0.14); color: #ddd6fe; border: 1px solid rgba(167,139,250,0.35); }
+  .t-rose { background: rgba(251,113,133,0.14); color: #fecdd3; border: 1px solid rgba(251,113,133,0.35); }
+
+  /* Copyable Prompt / Recipe Box */
+  .recipe {
+    background: #0c111b;
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .recipe-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .recipe-head strong { font-size: 14px; color: #fff; }
+  .copy-btn {
+    background: rgba(34,211,238,0.12); border: 1px solid rgba(34,211,238,0.35); color: #a5f3fc;
+    border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+    transition: background .15s;
+  }
+  .copy-btn:hover { background: rgba(34,211,238,0.22); }
+  pre.prompt-txt {
+    margin: 0; padding: 10px 12px; border-radius: 10px;
+    background: #070a10; border: 1px solid rgba(255,255,255,0.07);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; line-height: 1.5; color: #e2e8f0;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .recipe-note { font-size: 12px; color: var(--muted); margin: 0; }
+
+  /* Mini WhatsApp Snippet */
+  .wa-mini {
+    background: #0b141a;
+    border: 1px solid rgba(52,211,153,0.28);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex; flex-direction: column; gap: 7px;
+    font-size: 12.5px;
+  }
+  .wa-mini-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 700; color: #6ee7b7;
+    padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .wa-b {
+    max-width: 92%; padding: 7px 10px; border-radius: 10px; line-height: 1.4; position: relative;
+  }
+  .wa-in { align-self: flex-start; background: #1f2c34; color: #e9edef; border-top-left-radius: 3px; }
+  .wa-out { align-self: flex-end; background: #005c4b; color: #e9edef; border-top-right-radius: 3px; }
+  .wa-sys { align-self: center; font-size: 11px; color: #a5f3fc; background: rgba(34,211,238,0.10); border: 1px solid rgba(34,211,238,0.25); padding: 3px 9px; border-radius: 999px; text-align: center; }
+  .wa-react {
+    position: absolute; bottom: -10px; right: 8px;
+    background: #202c33; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 999px; padding: 1px 6px; font-size: 12px;
+  }
+
+  /* Callout */
+  .callout {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 14px 16px; border-radius: 14px;
+    background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.32);
+    font-size: 13px; color: #e2e8f0; margin-top: 14px;
+  }
+  .callout.c-green { background: rgba(52,211,153,0.08); border-color: rgba(52,211,153,0.32); }
+  .callout.c-cyan { background: rgba(34,211,238,0.08); border-color: rgba(34,211,238,0.32); }
+  .callout-icon { font-size: 20px; flex-shrink: 0; line-height: 1.2; }
+
+  /* Troubleshooting Accordion */
+  details.trouble {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    margin-bottom: 10px; overflow: hidden;
+  }
+  details.trouble summary {
+    list-style: none; cursor: pointer; padding: 13px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-weight: 700; font-size: 13.5px; color: #fff;
+  }
+  details.trouble summary::-webkit-details-marker { display: none; }
+  details.trouble .t-body {
+    padding: 0 16px 14px; border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 11px; font-size: 13px; color: #cbd5e1;
+  }
+  details.trouble .chev { color: var(--muted); font-size: 12px; transition: transform .15s; }
+  details.trouble[open] .chev { transform: rotate(180deg); }
+
+  /* Lightbox */
+  .lb {
+    display: none; position: fixed; inset: 0; z-index: 9999;
+    background: rgba(5,8,14,0.92); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center; padding: 20px; cursor: zoom-out;
+  }
+  .lb.open { display: flex; }
+  .lb img { max-width: 96vw; max-height: 92vh; border-radius: 12px; border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 24px 60px rgba(0,0,0,0.7); }
+
+  .footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 44px; padding-top: 16px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- HERO -->
+  <header class="hero">
+    <div class="badge">📘 NexusDesk Pro • Operator Manual</div>
+    <h1>AI Teammates <span>Playbook</span></h1>
+    <p class="subtitle">
+      The hands-on field guide to configuring, operating, and scaling your WhatsApp &amp; Telegram AI Teammates — with exact NexusDesk OS menus, live commands, 5D Guardrails, emoji reactions, and War Room bridge recipes.
+    </p>
+    <nav class="jump">
+      <a href="#setup">1. Day-1 Setup</a>
+      <a href="#commands">2. Commands &amp; Trigger Modes</a>
+      <a href="#reactions">3. Emoji Reactions &amp; 5D Guardrails</a>
+      <a href="#capabilities">4. Power Recipes</a>
+      <a href="#warroom-bridge">5. War Room Bridge</a>
+      <a href="#tuning">6. Models &amp; Troubleshooting</a>
+    </nav>
+  </header>
+
+  <!-- SECTION 1: DAY-1 SETUP & ONBOARDING -->
+  <section id="setup">
+    <div class="sec-head"><span class="sec-num">1</span><h2>Day-1 Setup &amp; Onboarding Blueprint</h2></div>
+    <p class="lead">Set up a teammate once inside NexusDesk OS (QR pairing, role brief, guardrails). After Day-1, you can send SOPs, catalogs, voice notes, and updates straight from WhatsApp without logging in.</p>
+
+    <div class="path-pill">📍 Menu Path: Workspace → AI Teammates → + New AI Teammate</div>
+
+    <div class="cap-frame">
+      <div class="cap-bar">
+        <div class="cap-dots"><span class="cap-dot r"></span><span class="cap-dot y"></span><span class="cap-dot g"></span><span class="cap-title">NexusDesk OS — Workspace / AI Teammates Hub</span></div>
+        <span class="cap-zoom-hint">🔍 Click image to zoom</span>
+      </div>
+      <img src="/assets/playbook/cap_roster.jpg" onerror="this.onerror=null;this.src='assets/playbook/cap_roster.jpg'" alt="NexusDesk OS AI Teammates Hub showing active SIM sessions, Persona Studio, and Sub-Data Business Workspaces" onclick="openLightbox(this.src)" />
+      <div class="cap-caption">
+        <strong>Your AI Teammates Hub:</strong> Each card is an independent teammate with its own dedicated WhatsApp SIM (<code>Manage SIM Pairing</code>), Persona/CV Studio, and isolated <strong>Sub-Data Business Workspaces</strong> (<code>Open Studio →</code>) for each group or storefront.
+      </div>
+    </div>
+
+    <div class="grid-4" style="margin-top:14px">
+      <div class="card">
+        <h3><span class="tag t-cyan">STEP 1</span> Pick Role Archetype</h3>
+        <p>Click <strong>+ New AI Teammate</strong> and pick a starter preset (<em>Market Analyst</em>, <em>F&amp;B Concierge</em>, <em>Retail &amp; Boutique</em>, <em>Virtual Teammate</em>, <em>Strategic Advisor</em>, or <em>Omni-Helper</em>) to pre-fill tone and guardrails.</p>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-green">STEP 2</span> Engine &amp; Failover</h3>
+        <p>Select the primary <strong>Execution Engine</strong> (<code>Agy</code>, <code>Claude</code>, <code>Codex</code>, <code>Hermes</code>, <code>OpenCode</code>) and enable <strong>Auto-Failover Chain</strong> so quota spikes never leave customers hanging.</p>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-amber">STEP 3</span> Pair Dedicated SIM</h3>
+        <p>Set <strong>Owner(s) WhatsApp</strong> (comma-separated SuperAdmin numbers), save, then click <strong>Manage SIM Pairing</strong> and scan the Baileys QR code with the teammate's dedicated phone/SIM.</p>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-purple">STEP 4</span> Upload CV &amp; Album</h3>
+        <p>Open <strong>Persona &amp; CV Studio</strong> to upload a role brief/CV (<code>.pdf</code>, <code>.docx</code>, <code>.md</code>) and optional persona photo album. Then run 2–3 test prompts in <strong>Live Simulator</strong> before inviting customers.</p>
+      </div>
+    </div>
+
+    <div class="cap-frame" style="margin-top:16px">
+      <div class="cap-bar">
+        <div class="cap-dots"><span class="cap-dot r"></span><span class="cap-dot y"></span><span class="cap-dot g"></span><span class="cap-title">AI Teammates Studio — Identity &amp; Brain Tab</span></div>
+        <span class="cap-zoom-hint">🔍 Click image to zoom</span>
+      </div>
+      <img src="/assets/playbook/cap_identity_brain.jpg" onerror="this.onerror=null;this.src='assets/playbook/cap_identity_brain.jpg'" alt="AI Teammates Studio Identity and Brain configuration modal" onclick="openLightbox(this.src)" />
+      <div class="cap-caption">
+        <strong>Identity &amp; Brain:</strong> Configure role templates, primary engine + live model list, 2-tier Auto-Failover Chain, <strong>Natural Human Closing</strong> (stops robotic "Is there anything else I can help with?" loops), and Owner SuperAdmin numbers.
+      </div>
+    </div>
+
+    <div class="callout c-cyan">
+      <div class="callout-icon">💡</div>
+      <div><strong>NexusDesk UI vs. WhatsApp Onboarding:</strong> Use NexusDesk once for security-critical setup (QR pairing, Owner phones, 5D Guardrails, auto-indexed CV). After that, send new price lists, SOP PDFs, screenshots, or voice instructions directly to your teammate's WhatsApp DM — it saves and learns them in-place.</div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: WHATSAPP COMMANDS & GROUP TRIGGER MODES -->
+  <section id="commands">
+    <div class="sec-head"><span class="sec-num">2</span><h2>WhatsApp Commands &amp; Group Trigger Modes</h2></div>
+    <p class="lead">Control how your teammate listens and responds in busy WhatsApp groups vs. 1-on-1 DMs — including how to make a teammate stay completely silent unless mentioned.</p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:18%">Command / Trigger</th>
+            <th style="width:18%">Who Can Run It</th>
+            <th style="width:36%">What It Does</th>
+            <th style="width:28%">Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>@Name</code> or Quote-Reply</td>
+            <td><span class="tag t-green">Anyone (if allowed)</span></td>
+            <td>Explicitly addresses the teammate in a group chat — works in <em>Smart Intent</em> and <em>@Mention Only</em> modes.</td>
+            <td><code>@Sophie recap today's orders</code></td>
+          </tr>
+          <tr>
+            <td><code>/brain</code></td>
+            <td><span class="tag t-amber">Owner Only</span></td>
+            <td>Hot-switches the teammate's active LLM model or inspects current engine/model status right from WhatsApp.</td>
+            <td><code>/brain status</code> or <code>/brain sonnet</code></td>
+          </tr>
+          <tr>
+            <td><code>#menu</code></td>
+            <td><span class="tag t-cyan">Customer / Owner</span></td>
+            <td>Instantly fetches the active catalog or daily menu from the workspace's synced <code>.xlsx</code> file.</td>
+            <td><code>#menu</code></td>
+          </tr>
+          <tr>
+            <td><code>#global</code></td>
+            <td><span class="tag t-purple">Owner Only</span></td>
+            <td>Escalates a WhatsApp message directly into your NexusDesk <strong>Back-Office War Room</strong> for multi-agent execution.</td>
+            <td><code>#global build Q3 pricing PDF for 250 units</code></td>
+          </tr>
+          <tr>
+            <td><code>Voice Note</code> (Audio)</td>
+            <td><span class="tag t-green">DM / Allowed Group</span></td>
+            <td>Auto-transcribes voice notes (STT) and optionally replies with a spoken voice note (TTS) when enabled in DM Guardrails.</td>
+            <td>Send a 15s voice note: <em>"Remind me at 4 PM to call vendor"</em></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:20px">
+      <div class="path-pill">📍 Menu Path: AI Teammates → Card → Open Studio → 5D Guardrails &amp; Security → 4. Trigger Mode &amp; Customer Privacy</div>
+
+      <div class="cap-frame">
+        <div class="cap-bar">
+          <div class="cap-dots"><span class="cap-dot r"></span><span class="cap-dot y"></span><span class="cap-dot g"></span><span class="cap-title">Sub-Data Workspace Studio — 5D Guardrails &amp; Group Trigger Behavior</span></div>
+          <span class="cap-zoom-hint">🔍 Click image to zoom</span>
+        </div>
+        <img src="/assets/playbook/cap_studio_guardrails.jpg" onerror="this.onerror=null;this.src='assets/playbook/cap_studio_guardrails.jpg'" alt="Sub-Data Workspace Studio 5D Guardrails showing Authority, Operating Hours, Forbidden Topics, and Group Trigger Behavior" onclick="openLightbox(this.src)" />
+        <div class="cap-caption">
+          <strong>Per-Group Control:</strong> One teammate can behave completely differently across groups! Set <strong>Authority &amp; Group Moderators</strong>, <strong>Active Operating Hours</strong>, <strong>Allowed/Forbidden Topics</strong>, and <strong>Group Trigger Behavior</strong> per workspace.
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-top:12px">
+        <div class="card">
+          <h3><span class="tag t-cyan">Smart Intent</span></h3>
+          <p>Replies when a message contains buying intent, catalog questions, or direct inquiries — ignores casual banter.</p>
+          <p style="color:var(--muted);font-size:11.5px"><strong>Best for:</strong> Storefront &amp; customer service groups.</p>
+        </div>
+        <div class="card">
+          <h3><span class="tag t-amber">@Mention Only</span></h3>
+          <p>Stays quiet in normal group chatter; <strong>only replies when tagged</strong> (<code>@Sophie</code>) or quote-replied.</p>
+          <p style="color:var(--muted);font-size:11.5px"><strong>Best for:</strong> High-traffic community/market groups (zero spam, lowest token cost).</p>
+        </div>
+        <div class="card">
+          <h3><span class="tag t-green">Always Active</span></h3>
+          <p>Reads and responds to every message in the group (subject to Operating Hours and Forbidden Topics).</p>
+          <p style="color:var(--muted);font-size:11.5px"><strong>Best for:</strong> Small dedicated 2–4 person Ops or Family groups.</p>
+        </div>
+        <div class="card">
+          <h3><span class="tag t-purple">🤫 Silent Mode</span></h3>
+          <p>Never sends unsolicited replies in the group — silently logs messages, prices, and listings into the workspace for your private DM recaps.</p>
+          <p style="color:var(--muted);font-size:11.5px"><strong>Best for:</strong> Competitor/market intelligence &amp; vendor watchlists.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: EMOJI REACTIONS & 5D GUARDRAILS -->
+  <section id="reactions">
+    <div class="sec-head"><span class="sec-num">3</span><h2>Context-Aware Emoji Reactions &amp; DM Guardrails</h2></div>
+    <p class="lead">Let teammates react naturally with 👍 🙏 ❤️ 😄 🎉 without sounding robotic or burning extra tokens — backed by a strict 3-Gate Social Safety Veto.</p>
+
+    <div class="path-pill">📍 Menu Path: AI Teammates → Edit (✏️) → Routing &amp; Guardrails</div>
+
+    <div class="cap-frame">
+      <div class="cap-bar">
+        <div class="cap-dots"><span class="cap-dot r"></span><span class="cap-dot y"></span><span class="cap-dot g"></span><span class="cap-title">AI Teammates Studio — Routing &amp; Guardrails (Emoji Reactions + 1-on-1 DM Policy)</span></div>
+        <span class="cap-zoom-hint">🔍 Click image to zoom</span>
+      </div>
+      <img src="/assets/playbook/cap_routing_reactions.jpg" onerror="this.onerror=null;this.src='assets/playbook/cap_routing_reactions.jpg'" alt="Routing and Guardrails tab showing Context-Aware WhatsApp Emoji Reactions and 1-on-1 Direct Chat Non-Admin Guardrails" onclick="openLightbox(this.src)" />
+      <div class="cap-caption">
+        <strong>Zero Extra LLM Calls:</strong> Reactions piggyback on the existing reply turn via an invisible <code>&lt;action:react&gt;</code> tag — costing <strong>0 extra LLM calls</strong> and only ~80–120 prompt tokens.
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:14px">
+      <div class="panel">
+        <h3 style="margin:0 0 10px;font-size:15px">🛡️ How the 3-Gate Social Safety Pipeline Works</h3>
+        <ol style="margin:0;padding-left:18px;font-size:13px;color:#cbd5e1;display:flex;flex-direction:column;gap:7px">
+          <li><strong>Gate 1 (Deterministic Filter):</strong> Drops reactions immediately if the group is in <code>Blocked Groups</code>, inside cooldown (default <code>25s</code> DM / <code>90s</code> Group), or outside your chosen <code>Rollout Scope</code>.</li>
+          <li><strong>Gate 2 (Single-Pass Context Judgment):</strong> The teammate evaluates the conversation tone, sender relationship, and recent history in the same LLM turn — and can choose <strong>React-Only</strong> (e.g. just 🙏 on a short <em>"Thanks!"</em> instead of sending a noisy text bubble).</li>
+          <li><strong>Gate 3 (Post-LLM Social Safety Veto):</strong> Hard-blocks upbeat/laughing emojis (😄 🎉 🔥 😍) on sarcasm, criticism, errors, grief, complaints, or cold terse <code>"ok."</code> messages after tension.</li>
+        </ol>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px;font-size:15px">🚀 Recommended Safe Rollout Ladder</h3>
+        <div class="wa-mini">
+          <div class="wa-mini-head"><span>Live Behavior Preview</span><span>REACT-ONLY ON SHORT ACKS</span></div>
+          <div class="wa-b wa-out">Here's the updated catering schedule for Friday — 45 boxes confirmed.</div>
+          <div class="wa-b wa-in" style="margin-bottom:8px">Awesome, thank you so much! 🙌<span class="wa-react">🙏</span></div>
+          <div class="wa-sys">✓ Teammate reacted 🙏 silently instead of sending a redundant "You're welcome!" bubble</div>
+        </div>
+        <p style="margin:10px 0 0;font-size:12.5px;color:var(--muted)">
+          <strong>Rollout order:</strong> Start with <code>Owner / Admin DMs Only</code> (or tick <code>Shadow Mode</code> to log decisions without sending) → graduate to <code>1-on-1 DMs Only</code> → enable <code>Allow in Addressed Groups</code> while listing noisy community groups in <code>Blocked Groups</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: POWER CAPABILITIES & COPY-PASTE RECIPES -->
+  <section id="capabilities">
+    <div class="sec-head"><span class="sec-num">4</span><h2>Power Capabilities &amp; Copy-Paste Prompts</h2></div>
+    <p class="lead">Proven day-to-day workflows you can copy directly into your teammate's WhatsApp DM or Workspace Directive.</p>
+
+    <div class="grid-2">
+      <div class="recipe">
+        <div class="recipe-head">
+          <strong>📊 1. Live .xlsx Catalog &amp; Order Logging</strong>
+          <button type="button" class="copy-btn" onclick="copyPrompt(this)">Copy</button>
+        </div>
+        <pre class="prompt-txt">Here is our updated October catalog.xlsx.
+- Answer customer price &amp; stock questions directly from this sheet.
+- When a buyer confirms items + delivery address, log the row into orders.xlsx and reply with an Order # summary.
+- Escalate any order above $500 or custom discount request to Owner.</pre>
+        <p class="recipe-note">📍 Attach <code>catalog.xlsx</code> via WhatsApp DM or <em>Open Studio → Data Explorer</em>.</p>
+      </div>
+
+      <div class="recipe">
+        <div class="recipe-head">
+          <strong>📅 2. Meeting Arranger (MS Teams / Zoom / Meet)</strong>
+          <button type="button" class="copy-btn" onclick="copyPrompt(this)">Copy</button>
+        </div>
+        <pre class="prompt-txt">Schedule a 30-min MS Teams sync with Sarah (sarah@partner.io) and Alex tomorrow afternoon between 2–5 PM GMT+7.
+Check my calendar for conflicts first, send the invite link to both of us, and remind me 15 minutes before.</pre>
+        <p class="recipe-note">📍 Connect OAuth once under <em>Edit Teammate → Meeting Tools Setup</em>.</p>
+      </div>
+
+      <div class="recipe">
+        <div class="recipe-head">
+          <strong>⏰ 3. Isolated Crons &amp; Recurring Group Polls</strong>
+          <button type="button" class="copy-btn" onclick="copyPrompt(this)">Copy</button>
+        </div>
+        <pre class="prompt-txt">Every Monday at 08:30 AM:
+1. Post a lunch headcount poll in Team Lounge.
+2. At 11:00 AM, tally the votes and DM me the final count per menu item.</pre>
+        <p class="recipe-note">📍 Each teammate runs isolated crons — inspect or pause them from the AI Teammates Hub.</p>
+      </div>
+
+      <div class="recipe">
+        <div class="recipe-head">
+          <strong>🕵️ 4. Silent Group Market Intelligence Recap</strong>
+          <button type="button" class="copy-btn" onclick="copyPrompt(this)">Copy</button>
+        </div>
+        <pre class="prompt-txt">Set Market Watch Group to Silent Mode.
+Every evening at 19:00, DM me a clean bullet summary of:
+- Top 5 new product listings &amp; prices posted today
+- Any urgent buyer requests matching our catalog
+- Notable competitor promos</pre>
+        <p class="recipe-note">📍 Combine <code>🤫 Silent Mode</code> in <em>5D Guardrails</em> with a daily cron recap.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: FRONT-OFFICE <-> BACK-OFFICE WAR ROOM BRIDGE -->
+  <section id="warroom-bridge">
+    <div class="sec-head"><span class="sec-num">5</span><h2>Front-Office ↔ Back-Office War Room Recipes</h2></div>
+    <p class="lead">Your teammate's biggest superpower: it stays warm and fast on WhatsApp while delegating heavy multi-step work to your specialist War Room fleet behind the scenes.</p>
+
+    <div class="grid-3">
+      <div class="recipe">
+        <div class="recipe-head">
+          <strong>💼 Custom Quote + PDF Deck</strong>
+          <button type="button" class="copy-btn" onclick="copyPrompt(this)">Copy</button>
+        </div>
+        <pre class="prompt-txt">#global Prepare a branded 2-page PDF quote for 250 units (12% volume discount, EU shipping ETA 10-12 business days) and send the PDF back to me here on WhatsApp.</pre>
+        <p class="recipe-note">War Room agents calculate margins, generate the PDF, and your teammate hands it to the client cleanly.</p>
+      </div>
+
+      <div class="recipe">
+        <div class="recipe-head">
+          <strong>🛠️ Client Bug → Engineering Triage</strong>
+          <button type="button" class="copy-btn" onclick="copyPrompt(this)">Copy</button>
+        </div>
+        <pre class="prompt-txt">#global A customer reported checkout error 502 on mobile Safari. Have engineering check server logs, summarize root cause &amp; ETA so I can reply warmly to the customer.</pre>
+        <p class="recipe-note">Customers never see raw logs — your teammate translates the engineering fix into friendly prose.</p>
+      </div>
+
+      <div class="recipe">
+        <div class="recipe-head">
+          <strong>🎨 Social Carousel Production</strong>
+          <button type="button" class="copy-btn" onclick="copyPrompt(this)">Copy</button>
+        </div>
+        <pre class="prompt-txt">#global Draft a 5-slide Instagram carousel on "3 Mistakes Buying Artisan Coffee" with captions, render preview slides, and send the zip/images back to WhatsApp for my approval.</pre>
+        <p class="recipe-note">Approve or request tweaks straight from your phone while walking between meetings.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: MODEL SELECTION, TOKEN HYGIENE & TROUBLESHOOTING -->
+  <section id="tuning">
+    <div class="sec-head"><span class="sec-num">6</span><h2>Model Selection, Token Hygiene &amp; Troubleshooting</h2></div>
+    <p class="lead">Match the right brain to each teammate role, keep high-traffic groups cheap, and diagnose common issues in seconds.</p>
+
+    <div class="tbl-wrap" style="margin-bottom:16px">
+      <table>
+        <thead>
+          <tr>
+            <th>Teammate Role</th>
+            <th>Recommended Engine / Tier</th>
+            <th>Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Fast Support / Storefront CS / Family Helper</strong></td>
+            <td><span class="tag t-green">Fast Flash / Helium Low</span></td>
+            <td>Sub-2s replies, natural emoji reactions, low cost per 1,000 customer messages.</td>
+          </tr>
+          <tr>
+            <td><strong>Executive Coordinator / Nuanced Persona / Sales Closer</strong></td>
+            <td><span class="tag t-purple">Claude Sonnet / Gemini Pro</span></td>
+            <td>Strongest persona fidelity, complex multi-party scheduling, and careful negotiation tone.</td>
+          </tr>
+          <tr>
+            <td><strong>High-Volume Silent Group Harvester</strong></td>
+            <td><span class="tag t-cyan">Local Hermes / Fast OpenCode</span></td>
+            <td>Near-zero marginal cost for summarizing hundreds of daily community messages.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout c-green" style="margin-bottom:18px">
+      <div class="callout-icon">⚡</div>
+      <div><strong>3 Golden Rules for Token Hygiene:</strong> (1) Set noisy 100+ member groups to <code>@Mention Only</code> or <code>🤫 Silent Mode</code>; (2) Add high-chatter groups to <strong>Blocked Groups</strong> under Emoji Reactions so you don't pay reaction-check overhead on every banter line; (3) Tune <em>Edit Teammate → Memory &amp; Retention</em> to auto-prune old chat logs after 30 days.</div>
+    </div>
+
+    <details class="trouble">
+      <summary><span>🔧 My teammate didn't reply in a WhatsApp group — what should I check?</span><span class="chev">▼</span></summary>
+      <div class="t-body">
+        1. Open <strong>Workspace → AI Teammates</strong> and verify the card shows <span class="tag t-green">SIM ONLINE</span>.<br/>
+        2. Click <strong>Open Studio → 5D Guardrails &amp; Security</strong> for that group and check <strong>4. Trigger Mode</strong>: if it's set to <code>@Mention Only</code> or <code>🤫 Silent Mode</code>, it will intentionally stay quiet unless tagged (or never reply in Silent Mode).<br/>
+        3. Check <strong>2. Active Operating Hours</strong> — outside those hours, only the polite auto-reply fires.
+      </div>
+    </details>
+
+    <details class="trouble">
+      <summary><span>👍 Why didn't my teammate send an emoji reaction to my "Thank you!"?</span><span class="chev">▼</span></summary>
+      <div class="t-body">
+        1. Open <strong>Edit (✏️) → Routing &amp; Guardrails</strong> and confirm <strong>Enable Reactions</strong> is checked and <strong>Shadow Mode</strong> is <em>unchecked</em>.<br/>
+        2. Check <strong>Rollout Scope</strong>: if you tested in a group, make sure <strong>Allow in Addressed Groups</strong> is checked and the group is not in <strong>Blocked Groups</strong>.<br/>
+        3. Check cooldowns (<code>DM CD</code> default 25s, <code>GRP CD</code> default 90s) — rapid back-to-back messages inside the cooldown window are skipped to feel human.
+      </div>
+    </details>
+
+    <details class="trouble">
+      <summary><span>📱 SIM shows Disconnected or QR expired</span><span class="chev">▼</span></summary>
+      <div class="t-body">
+        Click <strong>Manage SIM Pairing</strong> on the teammate's card to generate a fresh Baileys QR code and re-link via WhatsApp → <em>Linked Devices</em>. All workspaces, `.xlsx` files, memory, and crons remain intact.
+      </div>
+    </details>
+
+    <details class="trouble">
+      <summary><span>📊 Teammate quotes old prices after I updated my spreadsheet</span><span class="chev">▼</span></summary>
+      <div class="t-body">
+        Open <strong>Open Studio → Data Explorer</strong> and verify the new <code>.xlsx</code> replaced the old filename (not uploaded alongside a duplicate like <code>catalog (1).xlsx</code>). You can delete stale files directly inside Data Explorer.
+      </div>
+    </details>
+  </section>
+
+  <div class="footer">
+    NexusDesk Pro • AI Teammates Playbook • Want the visual overview &amp; customer showcases? Switch to <strong>🧑‍💼 Meet AI Teammates</strong> above.
+  </div>
+</div>
+
+<!-- Click-to-zoom Lightbox -->
+<div id="lb" class="lb" onclick="this.classList.remove('open')">
+  <img id="lb-img" src="" alt="Zoomed NexusDesk UI screencap" />
+</div>
+
+<script>
+  function openLightbox(src) {
+    const lb = document.getElementById('lb');
+    const img = document.getElementById('lb-img');
+    if (lb && img) {
+      img.src = src;
+      lb.classList.add('open');
+    }
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.getElementById('lb')?.classList.remove('open');
+  });
+  function copyPrompt(btn) {
+    const pre = btn.closest('.recipe')?.querySelector('.prompt-txt');
+    if (!pre) return;
+    navigator.clipboard?.writeText(pre.textContent || '').then(() => {
+      const orig = btn.textContent;
+      btn.textContent = '✓ Copied';
+      setTimeout(() => { btn.textContent = orig; }, 1400);
+    }).catch(() => {});
+  }
+</script>
+</body>
+</html>

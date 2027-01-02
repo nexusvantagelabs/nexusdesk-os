@@ -36,10 +36,19 @@ PLAYBOOKS_CATALOG: List[Dict[str, Any]] = [
     },
     {
         "id": "ai-teammates",
-        "title": "AI Teammates Playbook",
-        "subtitle": "WhatsApp/Telegram personas, meeting arranger, group moderator, family assistant, content creator & 5D guardrails",
+        "title": "Meet AI Teammates",
+        "subtitle": "Visual overview & live showcases: Front-Office ↔ Back-Office War Room flow, emoji reactions, 5D guardrails & customization",
         "icon": "🧑‍💼",
         "file": "docs/ai-teammates-guide.html",
+        "status": "live",
+        "pro_only": True,
+    },
+    {
+        "id": "ai-teammates-playbook",
+        "title": "AI Teammates Playbook",
+        "subtitle": "Hands-on operator manual: Day-1 onboarding, WhatsApp commands, group trigger modes, .xlsx sync, emoji reactions & War Room recipes",
+        "icon": "📘",
+        "file": "docs/ai-teammates-playbook.html",
         "status": "live",
         "pro_only": True,
     },
@@ -75,6 +84,19 @@ def api_get_teammate_portrait(filename: str):
     fpath = (portraits_dir / safe_name).resolve()
     if not fpath.is_file() or portraits_dir not in fpath.parents:
         raise HTTPException(status_code=404, detail="Portrait not found")
+    return FileResponse(fpath)
+
+
+@router.get("/assets/playbook/{filename}")
+def api_get_playbook_asset(filename: str):
+    """Serve git-tracked AI Teammates Playbook UI screencaps from docs/assets/playbook/."""
+    safe_name = Path(filename).name
+    if not safe_name.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+        raise HTTPException(status_code=404, detail="Playbook asset not found")
+    assets_dir = (BASE_DIR / "docs" / "assets" / "playbook").resolve()
+    fpath = (assets_dir / safe_name).resolve()
+    if not fpath.is_file() or assets_dir not in fpath.parents:
+        raise HTTPException(status_code=404, detail="Playbook asset not found")
     return FileResponse(fpath)
 
 
