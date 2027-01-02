@@ -102,11 +102,11 @@
     {
       "group": "diff",
       "category": "Channels & Operations",
-      "feature": "AI Teammates / Chat Agents (Multi-SIM WhatsApp Studio, .xlsx sync)",
+      "feature": "AI Teammates (Dedicated WhatsApp/Telegram Personas & Workspaces)",
       "oss": "—",
       "pro": "Included",
       "hero": true,
-      "note": "Dedicated always-on personas linked to WhatsApp groups with live spreadsheet sync."
+      "note": "Full-fledged autonomous teammates with own workspace & personas: reminders, scheduler, MS Teams/Zoom meeting arranger, WhatsApp group moderator, family assistant, social media content creator via WhatsApp, & .xlsx order sync."
     },
     {
       "group": "diff",
@@ -681,9 +681,9 @@
       "id": "ai-teammates-pro",
       "category": "workspace",
       "edition": "pro",
-      "title": "AI Teammates & WhatsApp Studio (Pro)",
+      "title": "AI Teammates & WhatsApp/Telegram Studio (Pro)",
       "whereToClick": "Sidebar → Workspace → AI Teammates",
-      "summary": "Run dedicated Baileys multi-SIM WhatsApp business agents with .xlsx catalog/order sync, 5D Guardrails, and per-group roles.",
+      "summary": "Deploy full-fledged, persona-driven AI Teammates accessed directly via WhatsApp or Telegram with their own dedicated workspace, memory, and 5D Guardrails — acting as a reminder & scheduler, MS Teams / Zoom meeting arranger, WhatsApp group moderator, family assistant, social media content creator via WhatsApp, or sales/ops helper with .xlsx sync.",
       "steps": [
         {
           "title": "Pair Dedicated SIMs",
@@ -716,7 +716,14 @@
         "excel",
         "guardrails",
         "5d",
-        "moderator"
+        "moderator",
+        "meeting arranger",
+        "ms teams",
+        "zoom",
+        "family assistant",
+        "reminder",
+        "scheduler",
+        "social media"
       ],
       "sampleQuestions": [
         "How do 5D Guardrails work in AI Teammates?",
