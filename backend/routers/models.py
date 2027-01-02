@@ -173,6 +173,23 @@ def get_model_config(request: Request, instance: Optional[str] = Query(None)):
                         fb_list_val = ov_exact["fallback_models"]
                     if "fallback_model" in ov_exact:
                         fb_model_val = ov_exact["fallback_model"]
+                if display_name.lower() != def_name.lower():
+                    ov_disp = overrides.get(f"{inst_key.lower()}:{display_name.lower()}") or overrides.get(display_name.lower())
+                    if isinstance(ov_disp, dict):
+                        if ov_disp.get("model"):
+                            active_model = ov_disp["model"]
+                        if ov_disp.get("role"):
+                            role_str = ov_disp["role"]
+                        if ov_disp.get("theme"):
+                            theme_val = ov_disp["theme"]
+                        if ov_disp.get("color"):
+                            color_val = ov_disp["color"]
+                        if ov_disp.get("system_prompt") is not None:
+                            prompt_val = ov_disp["system_prompt"]
+                        if "fallback_models" in ov_disp and isinstance(ov_disp["fallback_models"], list):
+                            fb_list_val = ov_disp["fallback_models"]
+                        if "fallback_model" in ov_disp:
+                            fb_model_val = ov_disp["fallback_model"]
 
                 available_agents.append(display_name)
                 agent_configs.append({
@@ -410,6 +427,25 @@ async def update_agent_model(req: AgentModelUpdateRequest, request: Request):
         save_specialist_override("agy", {"model": clean_model})
     elif "codex" in lower_agent:
         save_specialist_override("codex", {"model": clean_model})
+
+    # Also sync cli_agents.json if this agent is registered there
+    try:
+        from routers.agents import load_cli_agents, save_cli_agents
+        cli_items = load_cli_agents(instance_key=None)
+        cli_idx = next(
+            (i for i, a in enumerate(cli_items) if str(a.get("name", "")).lower() == lower_agent or str(a.get("id", "")).lower() == lower_agent),
+            None,
+        )
+        if cli_idx is not None:
+            cli_items[cli_idx] = {
+                **cli_items[cli_idx],
+                "model": clean_model,
+                "fallback_models": clean_fbs,
+                "fallback_model": clean_fbs[0] if clean_fbs else None,
+            }
+            save_cli_agents(cli_items)
+    except Exception:
+        pass
 
     # If this fleet has a Hermes config.yaml and the agent is present in it, update config.yaml as well
     if cfg_file.exists():

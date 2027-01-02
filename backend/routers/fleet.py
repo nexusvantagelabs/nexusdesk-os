@@ -453,6 +453,13 @@ def get_fleet_status():
                         role_str = ov_exact["role"]
                     if ov_exact.get("engine"):
                         eng_id = ov_exact["engine"].lower().strip()
+                if display_name.lower() != def_name.lower():
+                    ov_disp = overrides.get(f"{key.lower()}:{display_name.lower()}") or overrides.get(display_name.lower())
+                    if isinstance(ov_disp, dict):
+                        if ov_disp.get("model"):
+                            active_model = ov_disp["model"]
+                        if ov_disp.get("role"):
+                            role_str = ov_disp["role"]
 
                 agents.append({
                     "name": display_name,

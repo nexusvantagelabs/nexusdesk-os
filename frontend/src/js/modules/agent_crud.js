@@ -346,9 +346,11 @@
             const err = await res.json();
             return alert(`Update error: ${err.detail || 'Failed to update agent'}`);
           }
+          const savedData = await res.json().catch(() => ({}));
+          const targetDesc = savedData.storage === 'cli_agents.json' ? 'CLI registry' : 'NexusDesk';
           const successMsg = updatePayload.new_name
-            ? `Agent '${origName}' renamed to '${name}' and updated in config.yaml!`
-            : `Workstation changes for '${origName}' saved to config.yaml!`;
+            ? `Agent '${origName}' renamed to '${name}' and saved to ${targetDesc}!`
+            : `Workstation changes for '${origName}' saved to ${targetDesc}!`;
           alert(successMsg);
         }
 

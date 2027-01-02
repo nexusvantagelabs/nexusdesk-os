@@ -916,15 +916,34 @@ def get_specialist_overrides() -> Dict[str, Any]:
 def save_specialist_override(agent_name: str, overrides: Dict[str, Any], instance_key: Optional[str] = None):
     data = get_specialist_overrides()
     clean_key = agent_name.lower().strip()
+    inst_clean = instance_key.lower().strip() if instance_key else ""
     existing = data.get(clean_key, {}) if isinstance(data.get(clean_key), dict) else {}
     merged = {**existing, **overrides}
     if instance_key:
         merged["instance"] = instance_key
     data[clean_key] = merged
-    if instance_key:
-        scoped_key = f"{instance_key.lower().strip()}:{clean_key}"
+    if inst_clean:
+        scoped_key = f"{inst_clean}:{clean_key}"
         scoped_existing = data.get(scoped_key, {}) if isinstance(data.get(scoped_key), dict) else {}
         data[scoped_key] = {**scoped_existing, **overrides, "instance": instance_key}
+
+    # Sync any renamed/aliased override entry whose display name matches `clean_key`
+    # (prevents stale e.g. "hkboxer:hkboxer agent" from overwriting a newly saved model for "opencode")
+    for k, v in list(data.items()):
+        if not isinstance(v, dict):
+            continue
+        if str(v.get("name", "")).lower().strip() != clean_key:
+            continue
+        if ":" in k:
+            k_inst, k_base = k.split(":", 1)
+            if inst_clean and k_inst != inst_clean:
+                continue
+            data[k] = {**v, **overrides, "instance": instance_key or v.get("instance", k_inst)}
+            if k_base in data and isinstance(data[k_base], dict) and (not inst_clean or str(data[k_base].get("instance", "")).lower().strip() in ("", inst_clean)):
+                data[k_base] = {**data[k_base], **overrides}
+        elif not inst_clean or str(v.get("instance", "")).lower().strip() in ("", inst_clean):
+            data[k] = {**v, **overrides}
+
     try:
         SPECIALISTS_OVERRIDE_FILE.parent.mkdir(parents=True, exist_ok=True)
         with open(SPECIALISTS_OVERRIDE_FILE, "w", encoding="utf-8") as f:
