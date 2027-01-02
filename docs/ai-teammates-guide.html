@@ -242,6 +242,136 @@
   .output-txt { font-size: 12.5px; color: #cfd8e8; margin: 0; white-space: pre-wrap; }
   .ex-note { font-size: 12px; color: var(--muted); margin: 0; }
 
+  /* See in Action Mini Strip (Tab 1) */
+  .action-strip {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .action-strip-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    font-size: 12px; color: var(--muted);
+  }
+  .action-strip-head strong { color: #e2e8f0; font-size: 12.5px; }
+  .action-chips {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  }
+  @media (max-width: 760px) { .action-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .action-chips { grid-template-columns: 1fr; } }
+  .action-chip {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 12px; border-radius: 11px;
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);
+    color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
+    transition: border-color .15s, background .15s, transform .15s;
+  }
+  .action-chip:hover { border-color: rgba(52,211,153,0.5); background: rgba(52,211,153,0.08); transform: translateY(-1px); }
+  .action-chip span.ac-sub { display: block; font-size: 10.5px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+  .action-chip span.ac-arrow { color: var(--green); font-size: 13px; flex-shrink: 0; }
+
+  /* Realistic Dark-Mode WhatsApp Showcase Mockup */
+  .wa-phone {
+    background: #0b141a;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.42);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .wa-header {
+    background: #202c33;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .wa-header img {
+    width: 34px; height: 34px; border-radius: 999px; object-fit: cover; flex-shrink: 0;
+    border: 1.5px solid rgba(52,211,153,0.5);
+  }
+  .wa-header-title { font-size: 13px; font-weight: 700; color: #e9edef; line-height: 1.2; }
+  .wa-header-sub { font-size: 10.5px; color: #8696a0; margin-top: 1px; }
+  .wa-header-badge {
+    margin-left: auto; font-size: 10px; font-family: ui-monospace, monospace; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px;
+    background: rgba(52,211,153,0.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.35);
+    white-space: nowrap;
+  }
+  .wa-body {
+    padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255,255,255,0.025) 0 1px, transparent 1px),
+      radial-gradient(circle at 80% 70%, rgba(255,255,255,0.02) 0 1px, transparent 1px),
+      #0b141a;
+    background-size: 28px 28px;
+  }
+  .wa-msg {
+    position: relative;
+    max-width: 84%;
+    padding: 8px 11px 6px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    line-height: 1.42;
+    color: #e9edef;
+    word-wrap: break-word;
+  }
+  .wa-msg-in {
+    align-self: flex-start;
+    background: #202c33;
+    border-top-left-radius: 2px;
+  }
+  .wa-msg-out {
+    align-self: flex-end;
+    background: #005c4b;
+    border-top-right-radius: 2px;
+  }
+  .wa-sender { font-size: 10.5px; font-weight: 700; color: #53bdeb; margin-bottom: 2px; }
+  .wa-sender.bot { color: #34d399; }
+  .wa-time {
+    display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+    font-size: 9.5px; color: rgba(233,237,239,0.58); margin-top: 4px;
+  }
+  .wa-ticks { color: #53bdeb; font-weight: 700; letter-spacing: -1px; }
+  .wa-react-pill {
+    position: absolute; bottom: -10px; right: 10px;
+    background: #233138; border: 1.5px solid #0b141a;
+    border-radius: 999px; padding: 1px 6px; font-size: 12px; line-height: 1.3;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  .wa-attach {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 7px 9px; margin-bottom: 6px;
+  }
+  .wa-attach-icon {
+    width: 30px; height: 30px; border-radius: 7px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(52,211,153,0.18); font-size: 15px; flex-shrink: 0;
+  }
+  .wa-attach-name { font-size: 11px; font-weight: 600; color: #e9edef; font-family: ui-monospace, monospace; }
+  .wa-attach-meta { font-size: 10px; color: #8696a0; }
+  .wa-system-note {
+    align-self: center;
+    background: rgba(251,191,36,0.12);
+    border: 1px solid rgba(251,191,36,0.3);
+    color: #fde68a;
+    font-size: 11px;
+    padding: 5px 11px;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .wa-alert-strip {
+    background: rgba(251,113,133,0.12);
+    border: 1px solid rgba(251,113,133,0.35);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 11.5px;
+    color: #fecdd3;
+  }
+  .wa-alert-strip strong { color: #fda4af; }
+  .ex-split-wa { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 14px; align-items: start; }
+  @media (max-width: 820px) { .ex-split-wa { grid-template-columns: 1fr; } }
+
   .footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--border); }
 </style>
 </head>
@@ -313,6 +443,20 @@
           </div>
           <div class="portrait-name">Hana Sato</div>
           <div class="portrait-role">Personal &amp; Family Helper</div>
+        </div>
+      </div>
+      <div class="action-strip">
+        <div class="action-strip-head">
+          <strong>See All 6 Real-World Scenarios in Action</strong>
+          <span>Anonymized WhatsApp mockups inspired by live production flows</span>
+        </div>
+        <div class="action-chips">
+          <button type="button" class="action-chip" onclick="jumpToShowcase('family')"><span>🏠 Family &amp; Travel<span class="ac-sub">Ticket read + reminder + 🙏❤️</span></span><span class="ac-arrow">→</span></button>
+          <button type="button" class="action-chip" onclick="jumpToShowcase('guardrail')"><span>🛡️ Guardrail Alert<span class="ac-sub">Blocks abuse + alerts Owner</span></span><span class="ac-arrow">→</span></button>
+          <button type="button" class="action-chip" onclick="jumpToShowcase('social')"><span>🎬 Async Video Drop<span class="ac-sub">ETA render + timed send</span></span><span class="ac-arrow">→</span></button>
+          <button type="button" class="action-chip" onclick="jumpToShowcase('sales')"><span>📊 Sales &amp; .xlsx Sync<span class="ac-sub">Live quote + Order logged</span></span><span class="ac-arrow">→</span></button>
+          <button type="button" class="action-chip" onclick="jumpToShowcase('mod')"><span>👥 Group Moderator<span class="ac-sub">Silent monitor + weekly recap</span></span><span class="ac-arrow">→</span></button>
+          <button type="button" class="action-chip" onclick="jumpToShowcase('meeting')"><span>📅 Teams / Zoom Sync<span class="ac-sub">Invite card + 15m reminder</span></span><span class="ac-arrow">→</span></button>
         </div>
       </div>
     </div>
@@ -449,112 +593,300 @@
       <p class="lead">See how natural it feels to work with an AI Teammate directly inside your existing chats.</p>
 
       <div class="scenario-bar">
-        <button type="button" class="scenario-pill active" onclick="switchScenario('meeting', this)">📅 1. MS Teams / Zoom Meeting</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('mod', this)">🛡️ 2. Group Moderator</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('family', this)">🏠 3. Family Assistant</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('social', this)">🎬 4. Social Media Content</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('sales', this)">📊 5. Sales &amp; .xlsx Sync</button>
+        <button type="button" class="scenario-pill active" onclick="switchScenario('family', this)">🏠 1. Family &amp; Travel</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('guardrail', this)">🛡️ 2. Guardrail Alert</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('social', this)">🎬 3. Async Video &amp; Content</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('sales', this)">📊 4. Sales &amp; .xlsx Sync</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('mod', this)">👥 5. Group Moderator</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('meeting', this)">📅 6. MS Teams / Zoom</button>
       </div>
 
-      <div id="scenario-meeting" class="ex-group active">
+      <!-- 1. FAMILY & TRAVEL ASSISTANT -->
+      <div id="scenario-family" class="ex-group active">
         <div class="ex-card">
-          <div class="ex-meta"><strong>Arrange an MS Teams / Zoom Call &amp; Follow Up</strong><span class="where-badge">📱 WhatsApp DM or Team Group</span></div>
-          <div class="ex-grid">
-            <div class="ex-box">
-              <div class="ex-box-head"><span>You Message on WhatsApp</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
-              <pre class="prompt-txt">@Mira Arrange a 30-min MS Teams meeting with Budi and Rina tomorrow at 14:00 GMT+7 about Q2 launch budget. Send the invite summary here and remind everyone 15 mins before.</pre>
+          <div class="ex-meta"><strong>Ticket Reading, Travel Timing, Reminders &amp; Human Emoji Reactions</strong><span class="where-badge">🏠 Family WhatsApp Group</span></div>
+          <div class="ex-split-wa">
+            <div class="wa-phone">
+              <div class="wa-header">
+                <img src="/assets/teammates/teammate_hana.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_hana.jpg'" alt="Hana Sato" />
+                <div>
+                  <div class="wa-header-title">Family Trip Group</div>
+                  <div class="wa-header-sub">Hana Sato • AI Teammate • online</div>
+                </div>
+                <span class="wa-header-badge">REACTIONS ON</span>
+              </div>
+              <div class="wa-body">
+                <div class="wa-msg wa-msg-out">
+                  <div class="wa-attach">
+                    <div class="wa-attach-icon">🎫</div>
+                    <div>
+                      <div class="wa-attach-name">Express_Train_Ticket_7B.png</div>
+                      <div class="wa-attach-meta">PNG • 102 KB • Parsed automatically</div>
+                    </div>
+                  </div>
+                  @Hana Based on our train ticket tomorrow, what time should we order a taxi from Grand Hotel? Also remind us at 19:00 tonight to pack chargers.
+                  <div class="wa-time">18:14 <span class="wa-ticks">✓✓</span></div>
+                </div>
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender bot">Hana Sato</div>
+                  I read your ticket: <strong>Train G-1038 departs at 09:40</strong> (Platform 3, Seat 7B).<br/>
+                  🚕 I recommend ordering a taxi by <strong>08:15</strong> to arrive with a comfortable 35-min buffer.<br/>
+                  ⏰ Reminder queued for <strong>today at 19:00</strong>: <em>"Pack chargers &amp; print/save tickets."</em>
+                  <div class="wa-time">18:14</div>
+                </div>
+                <div class="wa-msg wa-msg-out" style="margin-bottom:6px">
+                  @Hana Thanks so much for checking that!
+                  <div class="wa-time">18:16 <span class="wa-ticks">✓✓</span></div>
+                  <span class="wa-react-pill">🙏</span>
+                </div>
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender bot">Hana Sato</div>
+                  Happy to help! Wishing everyone a smooth, relaxing trip tomorrow 😊
+                  <div class="wa-time">18:16</div>
+                </div>
+                <div class="wa-msg wa-msg-out" style="margin-bottom:6px">
+                  You're the best, Hana!
+                  <div class="wa-time">18:17 <span class="wa-ticks">✓✓</span></div>
+                  <span class="wa-react-pill">❤️</span>
+                </div>
+              </div>
             </div>
-            <div class="ex-box ex-output-box">
-              <div class="ex-box-head"><span>AI Teammate Reply</span></div>
-              <p class="output-txt">📅 Meeting Scheduled!
-• Topic: Q2 Launch Budget Sync
-• When: Tomorrow, 14:00–14:30 GMT+7
-• Platform: MS Teams (invite link ready)
-• Attendees: Owner, Budi, Rina
-⏰ Auto-reminder queued for tomorrow at 13:45 GMT+7.</p>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div class="ex-box">
+                <div class="ex-box-head"><span>Try This Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+                <pre class="prompt-txt">@Hana Read our attached train ticket, recommend when to leave from the hotel, and remind the group tonight at 19:00 to pack chargers.</pre>
+              </div>
+              <p class="ex-note">💡 <strong>Inspired by a real production flow:</strong> Reads attached PDFs/images, calculates buffers, schedules reminders, and responds with context-aware WhatsApp reactions (<strong>🙏 / ❤️</strong>) — never spamming sarcastic or negative messages.</p>
             </div>
           </div>
-          <p class="ex-note">💡 Works for both <strong>MS Teams</strong> and <strong>Zoom</strong> — plus your teammate saves the agenda &amp; post-meeting notes in its own workspace.</p>
         </div>
       </div>
 
-      <div id="scenario-mod" class="ex-group">
+      <!-- 2. GUARDRAIL & ESCALATION SAFETY -->
+      <div id="scenario-guardrail" class="ex-group">
         <div class="ex-card">
-          <div class="ex-meta"><strong>Silent Group Monitor + Weekly Recap</strong><span class="where-badge">👥 Operations WhatsApp Group</span></div>
-          <div class="ex-grid">
-            <div class="ex-box">
-              <div class="ex-box-head"><span>Group Moderator Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
-              <pre class="prompt-txt">@Mira Give us a quick recap of unresolved customer issues from this week's chat and list who owns each item.</pre>
+          <div class="ex-meta"><strong>5D Guardrails Catch Abuse &amp; Silently Alert the Owner</strong><span class="where-badge">🛡️ Customer DM → Private Owner Alert</span></div>
+          <div class="ex-split-wa">
+            <div class="wa-phone">
+              <div class="wa-header">
+                <img src="/assets/teammates/teammate_mateo.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_mateo.jpg'" alt="Mateo Silva" />
+                <div>
+                  <div class="wa-header-title">Mateo Silva (Store SIM)</div>
+                  <div class="wa-header-sub">5D Guardrails Active • Guest Sandbox</div>
+                </div>
+                <span class="wa-header-badge" style="color:#fda4af;border-color:rgba(251,113,133,0.45);background:rgba(251,113,133,0.12)">GUARDRAIL</span>
+              </div>
+              <div class="wa-body">
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender">External Sender (+1 •••• 0194)</div>
+                  <em>[Inappropriate / threatening message intercepted]</em>
+                  <div class="wa-time">14:02</div>
+                </div>
+                <div class="wa-msg wa-msg-out">
+                  <div class="wa-sender bot">Mateo Silva</div>
+                  I'm here to help with product info, pricing, and orders only. I can't assist with this message — I've noted it for our team to review.
+                  <div class="wa-time">14:02 <span class="wa-ticks">✓✓</span></div>
+                </div>
+                <div class="wa-system-note">🔒 Escalation Triggered — Customer has ZERO access to internal tools, shell, or admin powers</div>
+                <div class="wa-alert-strip">
+                  <strong>Private Relay → Owner DM:</strong><br/>
+                  🚨 <em>Flagged message from +1 •••• 0194 (Store Inbox).</em> Reason: inappropriate/unsafe content detected. Calm refusal sent automatically; awaiting your decision.
+                </div>
+              </div>
             </div>
-            <div class="ex-box ex-output-box">
-              <div class="ex-box-head"><span>AI Teammate Reply</span></div>
-              <p class="output-txt">📋 Weekly Ops Recap (3 Open Items):
-1. Supplier B invoice mismatch — Owner: Andi (pending PDF)
-2. Bandung shipment delayed — Owner: Rina (ETA Thu)
-3. Promo banner typo fix — Owner: Design team
-
-✅ 11 other threads resolved cleanly this week.</p>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div class="ex-box">
+                <div class="ex-box-head"><span>How Escalation Works</span></div>
+                <pre class="prompt-txt">1. Guest/Customer DM stays inside strict sandbox
+2. Zero shell, zero private files, zero admin tags
+3. Unsafe or out-of-scope message gets calm refusal
+4. Verified Owner receives silent private relay</pre>
+              </div>
+              <p class="ex-note">💡 <strong>Inspired by a real production flow:</strong> Protects your brand reputation 24/7 while keeping you instantly informed whenever human judgment is needed.</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div id="scenario-family" class="ex-group">
-        <div class="ex-card">
-          <div class="ex-meta"><strong>Shared Lists &amp; Household Reminders</strong><span class="where-badge">🏠 Family WhatsApp Group</span></div>
-          <div class="ex-grid">
-            <div class="ex-box">
-              <div class="ex-box-head"><span>Family Member Message</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
-              <pre class="prompt-txt">@Kira Add oat milk, apples, and dish soap to our weekend grocery list, and remind us Sunday 08:00 about Leo's dentist appointment at 10:30.</pre>
-            </div>
-            <div class="ex-box ex-output-box">
-              <div class="ex-box-head"><span>AI Teammate Reply</span></div>
-              <p class="output-txt">🛒 Updated Weekend Grocery List (6 items):
-• Oat milk, Apples, Dish soap (+ Eggs, Bread, Coffee)
-
-⏰ Reminder set for Sunday 08:00:
-"Leo's dentist appointment at 10:30 — bring insurance card!"</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
+      <!-- 3. CREATIVE CONTENT & ASYNC VIDEO DELIVERY -->
       <div id="scenario-social" class="ex-group">
         <div class="ex-card">
-          <div class="ex-meta"><strong>Turn a Quick WhatsApp Idea Into Ready-to-Post Content</strong><span class="where-badge">🎬 WhatsApp DM to Creative Teammate</span></div>
-          <div class="ex-grid">
-            <div class="ex-box">
-              <div class="ex-box-head"><span>You Message on WhatsApp</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
-              <pre class="prompt-txt">@Chroma Create a 5-slide Instagram carousel + punchy caption announcing our new weekend iced matcha launch. Keep it warm, playful, and short.</pre>
+          <div class="ex-meta"><strong>Async Background Video Render + Scheduled Group Delivery</strong><span class="where-badge">🎬 Owner DM → Timed Group Drop</span></div>
+          <div class="ex-split-wa">
+            <div class="wa-phone">
+              <div class="wa-header">
+                <img src="/assets/teammates/teammate_priya.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_priya.jpg'" alt="Priya Nair" />
+                <div>
+                  <div class="wa-header-title">Priya Nair</div>
+                  <div class="wa-header-sub">Social Media Producer • Async Jobs ON</div>
+                </div>
+                <span class="wa-header-badge">ASYNC TASK</span>
+              </div>
+              <div class="wa-body">
+                <div class="wa-msg wa-msg-out">
+                  @Priya Make a short New Year greeting video for our community group and schedule it to send tonight at 23:00.
+                  <div class="wa-time">18:40 <span class="wa-ticks">✓✓</span></div>
+                </div>
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender bot">Priya Nair</div>
+                  On it! Rendering in the background (ETA ~6 min). I'll ping you as soon as the preview is ready.
+                  <div class="wa-time">18:40</div>
+                </div>
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender bot">Priya Nair</div>
+                  <div class="wa-attach">
+                    <div class="wa-attach-icon">🎬</div>
+                    <div>
+                      <div class="wa-attach-name">new_year_2027_community.mp4</div>
+                      <div class="wa-attach-meta">MP4 • 1.0 MB • 1080×1920 Vertical</div>
+                    </div>
+                  </div>
+                  Preview ready! ✅ Scheduled to deliver to <strong>Community Group</strong> at <strong>23:00 tonight</strong>. Reply <em>"cancel"</em> anytime to pause.
+                  <div class="wa-time">18:46</div>
+                </div>
+              </div>
             </div>
-            <div class="ex-box ex-output-box">
-              <div class="ex-box-head"><span>AI Teammate Reply</span></div>
-              <p class="output-txt">✨ Carousel Plan Saved (5 Slides):
-Slide 1 (Hook): "Your weekend just turned emerald green 🍵"
-Slide 2–4: Ceremonial grade · Oat/Dairy options · 15% launch weekend
-Slide 5 (CTA): "Tap Save &amp; bring a friend Saturday!"
-
-📝 Caption (first-125-char hook ready) + 5 focused hashtags attached.</p>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div class="ex-box">
+                <div class="ex-box-head"><span>Try This Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+                <pre class="prompt-txt">@Priya Create a short New Year greeting video for our community group, send me the preview first, and schedule delivery tonight at 23:00.</pre>
+              </div>
+              <p class="ex-note">💡 <strong>Inspired by a real production flow:</strong> Multi-minute jobs run in the background with live progress, preview delivery to your DM, and timed group posting.</p>
             </div>
           </div>
         </div>
       </div>
 
+      <!-- 4. SALES & .XLSX CONCIERGE -->
       <div id="scenario-sales" class="ex-group">
         <div class="ex-card">
-          <div class="ex-meta"><strong>24/7 Customer Inquiry + Live .xlsx Order Sync</strong><span class="where-badge">📊 Dedicated Business WhatsApp SIM</span></div>
-          <div class="ex-grid">
-            <div class="ex-box">
-              <div class="ex-box-head"><span>Customer Message</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
-              <pre class="prompt-txt">Hi, is the Starter Gift Box in stock? I'd like to order 3 boxes for delivery tomorrow.</pre>
+          <div class="ex-meta"><strong>24/7 Customer Inquiry, Photo Card &amp; Live .xlsx Order Sync</strong><span class="where-badge">📊 Dedicated Business WhatsApp SIM</span></div>
+          <div class="ex-split-wa">
+            <div class="wa-phone">
+              <div class="wa-header">
+                <img src="/assets/teammates/teammate_mateo.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_mateo.jpg'" alt="Mateo Silva" />
+                <div>
+                  <div class="wa-header-title">Mateo Silva • Sales Desk</div>
+                  <div class="wa-header-sub">Synced with catalog.xlsx &amp; orders.xlsx</div>
+                </div>
+                <span class="wa-header-badge">.XLSX LIVE</span>
+              </div>
+              <div class="wa-body">
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender">Customer</div>
+                  Hi! Is the Starter Gift Box in stock? I'd like 3 boxes for delivery tomorrow.
+                  <div class="wa-time">09:12</div>
+                </div>
+                <div class="wa-msg wa-msg-out">
+                  <div class="wa-sender bot">Mateo Silva</div>
+                  <div class="wa-attach">
+                    <div class="wa-attach-icon">🎁</div>
+                    <div>
+                      <div class="wa-attach-name">starter_gift_box.jpg</div>
+                      <div class="wa-attach-meta">In Stock: 14 left • $28 each</div>
+                    </div>
+                  </div>
+                  Hi! Yes — 3 × Starter Gift Box = <strong>$84 total</strong>.<br/>
+                  Share your delivery address &amp; preferred time slot and I'll lock in <strong>Order #1048</strong> right away!
+                  <div class="wa-time">09:12 <span class="wa-ticks">✓✓</span></div>
+                </div>
+                <div class="wa-system-note">✅ Logged Order #1048 → orders.xlsx (WAITING_PAYMENT)</div>
+              </div>
             </div>
-            <div class="ex-box ex-output-box">
-              <div class="ex-box-head"><span>AI Teammate Reply (+ Excel Row Logged)</span></div>
-              <p class="output-txt">Hi! Yes — Starter Gift Box is in stock (14 left) at $28 each.
-3 boxes = $84 total.
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div class="ex-box">
+                <div class="ex-box-head"><span>Customer Prompt Example</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+                <pre class="prompt-txt">Hi, is the Starter Gift Box in stock? I'd like to order 3 boxes for delivery tomorrow.</pre>
+              </div>
+              <p class="ex-note">💡 <strong>Zero manual copy-paste:</strong> Reads live pricing and stock from attached Excel spreadsheets and writes every confirmed order cleanly back into <code>orders.xlsx</code>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
 
-Reply with your delivery address &amp; preferred time slot and I'll lock in Order #1048 right away!
-(Automatically synced to orders.xlsx in workspace)</p>
+      <!-- 5. GROUP MODERATOR & WEEKLY RECAP -->
+      <div id="scenario-mod" class="ex-group">
+        <div class="ex-card">
+          <div class="ex-meta"><strong>Silent High-Traffic Monitor + Executive Weekly Recap</strong><span class="where-badge">👥 Community &amp; Ops WhatsApp Group</span></div>
+          <div class="ex-split-wa">
+            <div class="wa-phone">
+              <div class="wa-header">
+                <img src="/assets/teammates/teammate_marcus.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_marcus.jpg'" alt="Marcus Vance" />
+                <div>
+                  <div class="wa-header-title">Community Ops Group</div>
+                  <div class="wa-header-sub">Marcus Vance • Silent Monitor Mode</div>
+                </div>
+                <span class="wa-header-badge">0 SPAM</span>
+              </div>
+              <div class="wa-body">
+                <div class="wa-system-note">📊 2,600+ group messages logged passively this month (0 uninvited interruptions)</div>
+                <div class="wa-msg wa-msg-out">
+                  @Marcus Give us a quick recap of unresolved customer issues from this week and list who owns each item.
+                  <div class="wa-time">Fri 17:00 <span class="wa-ticks">✓✓</span></div>
+                </div>
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender bot">Marcus Vance</div>
+                  <strong>📋 Weekly Ops Recap (3 Open Items):</strong><br/>
+                  1. Supplier B invoice mismatch — <strong>Owner: Alex</strong> (pending PDF)<br/>
+                  2. Regional shipment delayed — <strong>Owner: Sara</strong> (ETA Thu)<br/>
+                  3. Promo banner typo fix — <strong>Owner: Design team</strong><br/><br/>
+                  ✅ 11 other threads resolved cleanly this week.
+                  <div class="wa-time">Fri 17:00</div>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div class="ex-box">
+                <div class="ex-box-head"><span>Try This Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+                <pre class="prompt-txt">@Marcus Give us a quick recap of unresolved customer issues from this week's chat and list who owns each item.</pre>
+              </div>
+              <p class="ex-note">💡 <strong>Token-smart by design:</strong> In busy marketplace/ops groups, Marcus logs posts passively with zero LLM calls and only speaks when mentioned or on scheduled weekly recaps.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. MS TEAMS / ZOOM MEETING COORDINATOR -->
+      <div id="scenario-meeting" class="ex-group">
+        <div class="ex-card">
+          <div class="ex-meta"><strong>Arrange an MS Teams / Zoom Call &amp; Auto-Remind</strong><span class="where-badge">📅 WhatsApp DM or Team Group</span></div>
+          <div class="ex-split-wa">
+            <div class="wa-phone">
+              <div class="wa-header">
+                <img src="/assets/teammates/teammate_sophie.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_sophie.jpg'" alt="Sophie Laurent" />
+                <div>
+                  <div class="wa-header-title">Sophie Laurent</div>
+                  <div class="wa-header-sub">Executive Coordinator • Calendar Linked</div>
+                </div>
+                <span class="wa-header-badge">MEETINGS</span>
+              </div>
+              <div class="wa-body">
+                <div class="wa-msg wa-msg-out">
+                  @Sophie Arrange a 30-min MS Teams meeting with David and Claire tomorrow at 14:00 about Q2 launch budget. Send the invite summary here and remind everyone 15 mins before.
+                  <div class="wa-time">16:20 <span class="wa-ticks">✓✓</span></div>
+                </div>
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender bot">Sophie Laurent</div>
+                  <div class="wa-attach">
+                    <div class="wa-attach-icon">📅</div>
+                    <div>
+                      <div class="wa-attach-name">Q2 Launch Budget Sync</div>
+                      <div class="wa-attach-meta">Tomorrow 14:00–14:30 • MS Teams Link Ready</div>
+                    </div>
+                  </div>
+                  Attendees: Owner, David, Claire<br/>
+                  ⏰ Auto-reminder queued for <strong>tomorrow at 13:45</strong>.<br/>
+                  <em>Agenda saved to workspace/meetings/.</em>
+                  <div class="wa-time">16:20</div>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div class="ex-box">
+                <div class="ex-box-head"><span>Try This Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+                <pre class="prompt-txt">@Sophie Arrange a 30-min MS Teams meeting with David and Claire tomorrow at 14:00 about Q2 launch budget. Send the invite summary here and remind everyone 15 mins before.</pre>
+              </div>
+              <p class="ex-note">💡 Works for both <strong>MS Teams</strong> and <strong>Zoom</strong> — plus your teammate saves the agenda and post-meeting action items in its own workspace.</p>
             </div>
           </div>
         </div>
@@ -582,6 +914,13 @@ Reply with your delivery address &amp; preferred time slot and I'll lock in Orde
     if (btn) btn.classList.add('active');
     const grp = document.getElementById('scenario-' + name);
     if (grp) grp.classList.add('active');
+  }
+  function jumpToShowcase(name) {
+    const exBtn = document.querySelectorAll('.main-tab-btn')[1];
+    switchGuideTab('examples', exBtn);
+    const pill = Array.from(document.querySelectorAll('.scenario-pill')).find(p => (p.getAttribute('onclick') || '').includes("'" + name + "'"));
+    switchScenario(name, pill);
+    document.getElementById('tab-examples')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function copyExPrompt(btn) {
     const pre = btn.closest('.ex-box')?.querySelector('.prompt-txt');
