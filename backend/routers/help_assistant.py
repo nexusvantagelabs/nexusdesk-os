@@ -65,6 +65,19 @@ def api_list_help_playbooks():
     return {"edition": ed, "playbooks": items}
 
 
+@router.get("/assets/teammates/{filename}")
+def api_get_teammate_portrait(filename: str):
+    """Serve git-tracked Playbook teammate portraits directly from docs/assets/teammates/."""
+    safe_name = Path(filename).name
+    if not safe_name.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+        raise HTTPException(status_code=404, detail="Portrait not found")
+    portraits_dir = (BASE_DIR / "docs" / "assets" / "teammates").resolve()
+    fpath = (portraits_dir / safe_name).resolve()
+    if not fpath.is_file() or portraits_dir not in fpath.parents:
+        raise HTTPException(status_code=404, detail="Portrait not found")
+    return FileResponse(fpath)
+
+
 @router.get("/api/help/playbooks/{playbook_id}")
 def api_get_help_playbook(playbook_id: str):
     pb = next((p for p in PLAYBOOKS_CATALOG if p["id"] == playbook_id), None)
