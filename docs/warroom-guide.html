@@ -495,7 +495,8 @@
       <a href="#steps">2. Every Tool Explained</a>
       <a href="#modes">3. Turns vs Swarm vs Lead</a>
       <a href="#cases">4. Real Examples</a>
-      <a href="#cheat">5. Cheat Sheet</a>
+      <a href="#presets">5. Room Presets &amp; Worktrees</a>
+      <a href="#cheat">6. Cheat Sheet</a>
     </nav>
   </header>
 
@@ -857,10 +858,63 @@
     </div>
   </section>
 
-  <!-- 5. CHEAT SHEET TABLE -->
-  <section id="cheat">
+  <!-- 5. DOMAIN WORKFLOW PRESETS & ISOLATED WORKTREES -->
+  <section id="presets">
     <div class="sec-head">
       <span class="sec-num">5</span>
+      <h2>Creating a Room: Workflow Presets &amp; Isolated Worktrees</h2>
+    </div>
+    <p class="lead">When you click <strong>+ New War Room</strong>, these two settings shape how your agents collaborate and protect your files.</p>
+
+    <div class="steps" style="margin-bottom:14px">
+      <div class="step-card">
+        <div class="step-top"><div class="step-icon">🌐</div><span class="cmd-pill c-cyan">Default</span></div>
+        <h3>General Conference</h3>
+        <p>Balanced multi-agent discussion, brainstorming, planning, and everyday problem solving.</p>
+        <div class="analogy"><strong>Pick when:</strong> You're exploring an idea or running a mixed Q&amp;A.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top"><div class="step-icon">⚡</div><span class="cmd-pill c-amber">Auto-Worktrees ON</span></div>
+        <h3>Collaborative Coding Sprint</h3>
+        <p>Structured software workflow: architecture &amp; planning, parallel coding, and adversarial QA review.</p>
+        <div class="analogy"><strong>Pick when:</strong> Building or refactoring an app with 2+ coding agents.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top"><div class="step-icon">🔬</div><span class="cmd-pill c-blue">Data &amp; Tables</span></div>
+        <h3>Deep Research &amp; Data Synthesis</h3>
+        <p>Focuses agents on source checking, CSV/table synthesis, comparison reports, and devil's-advocate review.</p>
+        <div class="analogy"><strong>Pick when:</strong> Market research, hardware comparisons, or multi-source audits.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top"><div class="step-icon">🛡️</div><span class="cmd-pill c-rose">Blue vs Red</span></div>
+        <h3>SRE &amp; Security Red-Teaming</h3>
+        <p>One side drafts configs/fixes while the other hunts for bugs, race conditions, misconfigs, and privilege leaks.</p>
+        <div class="analogy"><strong>Pick when:</strong> Hardening a VPS, reviewing auth rules, or auditing deployments.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top"><div class="step-icon">📊</div><span class="cmd-pill c-green">Strategy &amp; Decks</span></div>
+        <h3>Executive Board &amp; Pitch Deck</h3>
+        <p>Steers agents toward concise executive summaries, financial tradeoffs, and polished HTML/PDF/slide deliverables.</p>
+        <div class="analogy"><strong>Pick when:</strong> Writing proposals, business plans, or investor decks.</div>
+      </div>
+
+      <div class="step-card" style="border-color:rgba(251,191,36,0.38);background:linear-gradient(180deg,rgba(251,191,36,0.07),rgba(17,22,34,0.95))">
+        <div class="step-top"><div class="step-icon">🌿</div><span class="cmd-pill c-amber">Checkbox Option</span></div>
+        <h3>Isolated Agent Worktrees</h3>
+        <p>Gives <strong>each agent its own private sandbox subfolder</strong> instead of editing the same files at the same time — preventing agents from overwriting each other's work.</p>
+        <div class="analogy"><strong>Turn ON</strong> for parallel coding sprints. <strong>Leave OFF</strong> when agents should build directly on one shared file or report together.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. CHEAT SHEET TABLE -->
+  <section id="cheat">
+    <div class="sec-head">
+      <span class="sec-num">6</span>
       <h2>10-Second Cheat Sheet</h2>
     </div>
     <div class="panel svg-scroll">
