@@ -1144,6 +1144,8 @@
         _updaterRestartTimer = null;
       }
       _setUpdaterStep(3, 'idle');
+      const s3 = document.getElementById('upd-step-3');
+      if (s3) s3.textContent = '3. Restart (cancelled)';
       const badge = document.getElementById('updater-status-badge');
       if (badge) badge.textContent = '✓ Updated (Auto-restart cancelled)';
       const ctrl = document.getElementById('updater-restart-controls');
@@ -1177,6 +1179,8 @@
         _updaterRestartTimer = null;
       }
       _setUpdaterStep(3, 'done');
+      const s3d = document.getElementById('upd-step-3');
+      if (s3d) s3d.textContent = '3. Restarting…';
       _setUpdaterStep(4, 'active');
       const badge = document.getElementById('updater-status-badge');
       if (badge) badge.textContent = 'Restarting NexusDesk…';
@@ -1204,6 +1208,8 @@
       _setUpdaterStep(1, 'active');
       _setUpdaterStep(2, 'idle');
       _setUpdaterStep(3, 'idle');
+      const s3r = document.getElementById('upd-step-3');
+      if (s3r) s3r.textContent = '3. Restart (30s)';
       _setUpdaterStep(4, 'idle');
       if (badge) badge.textContent = 'Pulling & rebuilding…';
 
@@ -1245,9 +1251,12 @@
         }
         _updaterRestartTimer = setInterval(() => {
           sec -= 1;
+          const rem = Math.max(sec, 0);
           const cd = document.getElementById('updater-countdown');
-          if (cd) cd.textContent = String(Math.max(sec, 0));
-          if (badge) badge.textContent = `✓ Updated! Restarting in ${Math.max(sec, 0)}s…`;
+          if (cd) cd.textContent = String(rem);
+          const s3t = document.getElementById('upd-step-3');
+          if (s3t) s3t.textContent = `3. Restart (${rem}s)`;
+          if (badge) badge.textContent = `✓ Updated! Restarting in ${rem}s…`;
           if (sec <= 0) {
             triggerNexusDeskRestartNow();
           }
