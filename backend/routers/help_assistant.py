@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from core.config import BASE_DIR, get_edition_info
+from core.config import BASE_DIR, get_edition_capabilities
 from services.help_assistant import (
     ask_help_assistant,
     get_help_config,
@@ -48,7 +48,7 @@ PLAYBOOKS_CATALOG: List[Dict[str, Any]] = [
 
 @router.get("/api/help/playbooks")
 def api_list_help_playbooks():
-    ed = (get_edition_info() or {}).get("edition", "oss")
+    ed = (get_edition_capabilities() or {}).get("edition", "oss")
     items = []
     for pb in PLAYBOOKS_CATALOG:
         fpath = BASE_DIR / pb["file"]
