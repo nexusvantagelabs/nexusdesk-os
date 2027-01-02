@@ -267,7 +267,7 @@ async function openSpawnNativeAgentModal() {
   document.getElementById('native-agent-color').value = '#06b6d4';
   document.getElementById('native-api-key').value = '';
   document.getElementById('native-max-context').value = '128000';
-  document.getElementById('native-max-steps').value = '30';
+  document.getElementById('native-max-steps').value = '150';
   document.getElementById('native-temperature').value = '0.2';
   document.getElementById('native-system-prompt').value = '';
   document.getElementById('native-allow-subagents').checked = false;
@@ -324,7 +324,7 @@ async function openEditNativeAgentModal(agentIdOrName) {
   }
 
   document.getElementById('native-max-context').value = ag.max_context_tokens || 128000;
-  document.getElementById('native-max-steps').value = ag.max_steps || 30;
+  document.getElementById('native-max-steps').value = ag.max_steps || 150;
   document.getElementById('native-temperature').value = ag.temperature ?? 0.2;
   document.getElementById('native-system-prompt').value = ag.system_prompt || '';
 
@@ -463,7 +463,7 @@ async function submitNativeAgentForm() {
     system_prompt: document.getElementById('native-system-prompt').value.trim(),
     allowed_tools: allowedTools,
     max_context_tokens: parseInt(document.getElementById('native-max-context').value, 10) || 128000,
-    max_steps: parseInt(document.getElementById('native-max-steps').value, 10) || 30,
+    max_steps: parseInt(document.getElementById('native-max-steps').value, 10) || 150,
     temperature: parseFloat(document.getElementById('native-temperature').value) || 0.2,
     color: document.getElementById('native-agent-color').value || '#06b6d4',
     voice_id: document.getElementById('native-agent-voice').value || 'en-US-GuyNeural',
@@ -486,15 +486,20 @@ async function submitNativeAgentForm() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return showNativeProbeMessage(false, `❌ ${data.detail || 'Failed to save native agent'}`);
+      const msg = data.detail || 'Failed to save native agent';
+      if (res.status === 403 && typeof window.showProUpgradeNudge === 'function') {
+        window.showProUpgradeNudge(msg);
+      }
+      return showNativeProbeMessage(false, `❌ ${msg}`);
     }
     closeNativeAgentModal();
     await loadNativeAgentsRegistry();
     if (typeof loadModelsConfig === 'function') await loadModelsConfig();
     if (typeof loadWarRoomParticipants === 'function') await loadWarRoomParticipants();
     if (typeof invalidateIsoBuffer === 'function') invalidateIsoBuffer();
+    if (typeof window.invalidateRosterAllFleetsCache === 'function') window.invalidateRosterAllFleetsCache(true);
     if (typeof renderFleetRoster === 'function') renderFleetRoster();
     const notices = (data.notices || []).length ? `\n\nNotes:\n- ${data.notices.join('\n- ')}` : '';
     alert(`⚡ Native Agent '${data.agent.name}' (@${data.agent.id} • ${data.agent.model}) is now live on AgentFloor, 1-on-1 Chat & War Rooms!${notices}`);
@@ -518,6 +523,7 @@ async function deleteCurrentNativeAgent() {
     if (typeof loadModelsConfig === 'function') await loadModelsConfig();
     if (typeof loadWarRoomParticipants === 'function') await loadWarRoomParticipants();
     if (typeof invalidateIsoBuffer === 'function') invalidateIsoBuffer();
+    if (typeof window.invalidateRosterAllFleetsCache === 'function') window.invalidateRosterAllFleetsCache(true);
     if (typeof renderFleetRoster === 'function') renderFleetRoster();
   } catch (e) {
     alert(`Delete error: ${e}`);

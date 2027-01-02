@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NexusDesk AI Teammates — Visual Playbook</title>
+<style>
+  :root {
+    --bg: #090c12;
+    --card: #111622;
+    --card-2: #161d2c;
+    --border: rgba(255,255,255,0.09);
+    --text: #eef2f7;
+    --muted: #9aa7bc;
+    --green: #34d399;
+    --cyan: #22d3ee;
+    --blue: #60a5fa;
+    --amber: #fbbf24;
+    --pink: #f472b6;
+    --purple: #a78bfa;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 420px at 15% -5%, rgba(251,191,36,0.11), transparent 60%),
+      radial-gradient(800px 420px at 88% 5%, rgba(52,211,153,0.11), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.55;
+    padding: 0 0 64px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  .hero { padding: 44px 0 24px; text-align: center; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(251,191,36,0.12);
+    border: 1px solid rgba(251,191,36,0.38);
+    color: var(--amber);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  h1 { font-size: clamp(26px, 4.8vw, 44px); line-height: 1.12; margin: 14px 0 12px; letter-spacing: -0.025em; }
+  h1 span { color: var(--green); }
+  .subtitle { max-width: 700px; margin: 0 auto; color: var(--muted); font-size: 15.5px; }
+
+  .main-tabs {
+    display: flex; justify-content: center; gap: 8px; margin: 22px auto 6px;
+    padding: 5px; border-radius: 14px; background: var(--card); border: 1px solid var(--border);
+    width: fit-content;
+  }
+  .main-tab-btn {
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 14px; font-weight: 700; padding: 9px 18px; border-radius: 10px;
+    cursor: pointer; transition: background .15s, color .15s;
+  }
+  .main-tab-btn:hover { color: var(--text); }
+  .main-tab-btn.active {
+    background: linear-gradient(135deg, rgba(52,211,153,0.22), rgba(251,191,36,0.18));
+    color: #fff; border: 1px solid rgba(52,211,153,0.45);
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px 0 8px; }
+  .jump a {
+    color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600;
+    padding: 7px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--border);
+    transition: border-color .15s, transform .15s;
+  }
+  .jump a:hover { border-color: var(--green); transform: translateY(-1px); }
+
+  section { margin-top: 36px; }
+  .sec-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .sec-num {
+    width: 30px; height: 30px; border-radius: 9px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.35);
+    color: var(--green); font-weight: 800; font-size: 13px;
+  }
+  h2 { margin: 0; font-size: 22px; letter-spacing: -0.015em; }
+  .lead { color: var(--muted); margin: 0 0 16px; font-size: 14.5px; }
+
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+  .svg-scroll { overflow-x: auto; }
+
+  .roles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+  .role-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .role-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .role-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 20px;
+    border: 1px solid rgba(255,255,255,0.12); background: var(--card-2);
+  }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 8px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+  }
+  .role-card h3 { margin: 2px 0 0; font-size: 16px; }
+  .role-card p { margin: 0; font-size: 13.5px; color: #d1dae8; }
+  .analogy {
+    margin-top: auto; padding: 8px 10px; border-radius: 10px;
+    background: rgba(255,255,255,0.035); border-left: 3px solid var(--green);
+    font-size: 12px; color: var(--muted);
+  }
+  .analogy strong { color: var(--text); }
+
+  .c-amber { color: var(--amber); }
+  .c-blue { color: var(--blue); }
+  .c-cyan { color: var(--cyan); }
+  .c-green { color: var(--green); }
+  .c-pink { color: var(--pink); }
+  .c-purple { color: var(--purple); }
+
+  .guard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .guard-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    font-size: 13px;
+  }
+  .guard-card strong { display: block; margin-bottom: 4px; font-size: 14px; }
+  .guard-card p { margin: 0; color: var(--muted); font-size: 12.5px; }
+
+  .steps-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+  .setup-step {
+    background: linear-gradient(180deg, rgba(52,211,153,0.08), rgba(17,22,34,0.92));
+    border: 1px solid rgba(52,211,153,0.28); border-radius: 14px; padding: 14px; font-size: 13px;
+  }
+  .setup-step .num { font-family: monospace; font-size: 11px; font-weight: 800; color: var(--green); margin-bottom: 4px; }
+  .setup-step strong { display: block; color: #fff; margin-bottom: 4px; }
+  .setup-step span { color: var(--muted); font-size: 12.5px; }
+
+  /* Examples Tab */
+  .scenario-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 18px; }
+  .scenario-pill {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .scenario-pill.active { color: #fff; border-color: var(--green); background: rgba(52,211,153,0.15); }
+  .ex-group { display: none; flex-direction: column; gap: 14px; }
+  .ex-group.active { display: flex; }
+  .ex-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .ex-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .where-badge {
+    font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 8px;
+    background: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.38); color: #6ee7b7;
+  }
+  .ex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 760px) { .ex-grid { grid-template-columns: 1fr; } }
+  .ex-box {
+    background: #0c1018; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 12px 13px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .ex-output-box { border-color: rgba(52,211,153,0.28); background: rgba(16,37,30,0.4); }
+  .ex-box-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+  }
+  .copy-btn {
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text);
+    font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--green); color: var(--green); }
+  .prompt-txt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: #e6f4ff; white-space: pre-wrap; margin: 0; }
+  .output-txt { font-size: 12.5px; color: #cfd8e8; margin: 0; white-space: pre-wrap; }
+  .ex-note { font-size: 12px; color: var(--muted); margin: 0; }
+
+  .footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="badge">🤖 NexusDesk Pro • AI Teammates Playbook</div>
+    <h1>Hire Always-On <span>AI Teammates</span> Inside WhatsApp &amp; Telegram</h1>
+    <p class="subtitle">
+      Not a simple chat gateway. Each AI Teammate is a <strong>full-fledged autonomous persona</strong> with its own dedicated workspace, persistent memory, SIM/bot identity, and 5D Guardrails — ready to act like a real colleague, moderator, or family assistant.
+    </p>
+    <div class="main-tabs" role="tablist">
+      <button type="button" class="main-tab-btn active" onclick="switchGuideTab('guide', this)">🧭 Visual Guide</button>
+      <button type="button" class="main-tab-btn" onclick="switchGuideTab('examples', this)">💬 Real WhatsApp Examples</button>
+    </div>
+    <nav class="jump" id="guide-jump-nav">
+      <a href="#difference">1. Gateway vs AI Teammate</a>
+      <a href="#roles">2. 6 Real-World Roles</a>
+      <a href="#guardrails">3. 5D Guardrails</a>
+      <a href="#setup">4. 5-Step Setup</a>
+    </nav>
+  </header>
+
+  <div id="tab-guide" class="tab-pane active">
+
+    <!-- 1. DIFFERENCE INFOGRAPHIC -->
+    <section id="difference">
+      <div class="sec-head"><span class="sec-num">1</span><h2>Channels &amp; Gateways vs. AI Teammates</h2></div>
+      <p class="lead">People often mix these two up. Here is the clean difference in one picture:</p>
+      <div class="panel svg-scroll">
+        <svg viewBox="0 0 980 215" width="100%" style="min-width:720px;display:block" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+            </marker>
+          </defs>
+          <!-- Left Card: Gateway -->
+          <rect x="10" y="12" width="455" height="190" rx="16" fill="#121826" stroke="#38bdf8" stroke-width="1.8"/>
+          <text x="32" y="42" fill="#7dd3fc" font-family="monospace" font-size="11.5" font-weight="700">CHANNELS &amp; GATEWAYS (OSS + PRO)</text>
+          <text x="32" y="66" fill="#fff" font-size="17" font-weight="700">Your Remote Control to War Rooms</text>
+          <rect x="32" y="86" width="115" height="44" rx="10" fill="#1b2436" stroke="#38bdf8" stroke-width="1.2"/>
+          <text x="89" y="112" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">📱 Your Phone</text>
+          <line x1="150" y1="108" x2="188" y2="108" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+          <rect x="192" y="86" width="108" height="44" rx="10" fill="#1b2436" stroke="#64748b" stroke-width="1.2"/>
+          <text x="246" y="112" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="600">🔀 Router</text>
+          <line x1="303" y1="108" x2="338" y2="108" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+          <rect x="342" y="86" width="106" height="44" rx="10" fill="#1b2436" stroke="#34d399" stroke-width="1.2"/>
+          <text x="395" y="112" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="600">🏛️ War Room</text>
+          <text x="32" y="158" fill="#9aa7bc" font-size="12">• Strictly for YOU (the operator) to control rooms remotely.</text>
+          <text x="32" y="178" fill="#9aa7bc" font-size="12">• Routes /global &amp; /room commands — no public persona.</text>
+
+          <!-- Right Card: AI Teammates -->
+          <rect x="495" y="12" width="475" height="190" rx="16" fill="#10211c" stroke="#34d399" stroke-width="2.2"/>
+          <text x="517" y="42" fill="#fbbf24" font-family="monospace" font-size="11.5" font-weight="800">★ AI TEAMMATES (NEXUSDESK PRO)</text>
+          <text x="517" y="66" fill="#fff" font-size="17" font-weight="700">Full-Fledged Teammate on WhatsApp / Telegram</text>
+          <rect x="517" y="86" width="128" height="44" rx="10" fill="#132a24" stroke="#34d399" stroke-width="1.4"/>
+          <text x="581" y="106" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">👥 Team / Family</text>
+          <text x="581" y="121" text-anchor="middle" fill="#6ee7b7" font-size="10">or Customers</text>
+          <line x1="648" y1="108" x2="682" y2="108" stroke="#34d399" stroke-width="2.2" marker-end="url(#arr)"/>
+          <rect x="686" y="80" width="264" height="56" rx="12" fill="#14322a" stroke="#fbbf24" stroke-width="1.6"/>
+          <text x="818" y="103" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="800">🤖 Dedicated AI Persona + SIM</text>
+          <text x="818" y="122" text-anchor="middle" fill="#d1fae5" font-size="10.5">Own Workspace · Memory · 5D Guardrails · Tools</text>
+          <text x="517" y="158" fill="#cbd5e1" font-size="12">• Lives inside WhatsApp groups &amp; DMs like a real team member.</text>
+          <text x="517" y="178" fill="#cbd5e1" font-size="12">• Runs schedules, meetings, moderation, content &amp; .xlsx sync.</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 2. 6 REAL-WORLD ROLES -->
+    <section id="roles">
+      <div class="sec-head"><span class="sec-num">2</span><h2>What Your AI Teammates Can Do</h2></div>
+      <p class="lead">Give each AI Teammate a custom name, tone, workspace folder, and set of skills.</p>
+      <div class="roles-grid">
+        <div class="role-card">
+          <div class="role-top"><div class="role-icon">⏰</div><span class="pill c-cyan">REMINDER &amp; SCHEDULER</span></div>
+          <h3>Personal &amp; Team Scheduler</h3>
+          <p>Tracks deadlines, recurring chores, bill dates, and follow-ups — pinging the right person or group right on time.</p>
+          <div class="analogy"><strong>Example:</strong> "Remind the ops group every Friday at 16:00 to submit weekly stock counts."</div>
+        </div>
+
+        <div class="role-card">
+          <div class="role-top"><div class="role-icon">📅</div><span class="pill c-blue">MEETING ARRANGER</span></div>
+          <h3>MS Teams &amp; Zoom Coordinator</h3>
+          <p>Checks attendee slots, drafts agendas, generates or shares <strong>MS Teams / Zoom</strong> meeting links, sends reminders, and posts action-item recaps.</p>
+          <div class="analogy"><strong>Example:</strong> "Arrange a 30-min Zoom sync with Budi &amp; Rina tomorrow afternoon and send the link."</div>
+        </div>
+
+        <div class="role-card">
+          <div class="role-top"><div class="role-icon">🛡️</div><span class="pill c-green">GROUP MODERATOR</span></div>
+          <h3>WhatsApp Group Moderator</h3>
+          <p>Sits quietly in busy groups, answers repeated FAQs, tracks unresolved questions, enforces group norms, and posts daily/weekly summaries.</p>
+          <div class="analogy"><strong>Example:</strong> Silent Monitor during the day + automated Sunday 20:00 Executive Recap.</div>
+        </div>
+
+        <div class="role-card">
+          <div class="role-top"><div class="role-icon">🏠</div><span class="pill c-amber">FAMILY ASSISTANT</span></div>
+          <h3>Always-On Family Helper</h3>
+          <p>Manages shared grocery lists, kids' school schedules, doctor appointments, trip itineraries, and household reminders right in the family WhatsApp group.</p>
+          <div class="analogy"><strong>Example:</strong> "Add milk &amp; eggs to the shopping list and remind us of soccer practice Saturday 07:30."</div>
+        </div>
+
+        <div class="role-card">
+          <div class="role-top"><div class="role-icon">🎬</div><span class="pill c-pink">CONTENT CREATOR</span></div>
+          <h3>Social Media Creator via WhatsApp</h3>
+          <p>Message a rough idea, voice note, or product photo on WhatsApp — your teammate drafts hooks, Instagram captions, carousel slides, or video scripts in its workspace.</p>
+          <div class="analogy"><strong>Example:</strong> Send a store photo → receive 3 caption variations + hashtag set in 15 seconds.</div>
+        </div>
+
+        <div class="role-card">
+          <div class="role-top"><div class="role-icon">📊</div><span class="pill c-purple">SALES &amp; .XLSX SYNC</span></div>
+          <h3>Catalog, Orders &amp; Ops Concierge</h3>
+          <p>Reads live pricing from attached <code>.xlsx</code> spreadsheets, answers customer inquiries 24/7 on a dedicated WhatsApp SIM, and logs confirmed orders straight back to Excel.</p>
+          <div class="analogy"><strong>Example:</strong> Customer asks stock/price → instant quote + order row logged cleanly.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 5D GUARDRAILS -->
+    <section id="guardrails">
+      <div class="sec-head"><span class="sec-num">3</span><h2>Built-In 5D Guardrails (Safe in Real Groups)</h2></div>
+      <p class="lead">Every AI Teammate enforces strict identity boundaries so customers or group members can never hijack admin powers.</p>
+      <div class="guard-grid">
+        <div class="guard-card"><strong class="c-amber">1. Owner Authority</strong><p>Only verified Owner phone numbers/IDs can change directives, approve actions, or access private files.</p></div>
+        <div class="guard-card"><strong class="c-cyan">2. Per-Group Moderators</strong><p>Trusted moderators can trigger polls/recaps inside <em>one</em> specific group — never escalated into 1-on-1 DMs.</p></div>
+        <div class="guard-card"><strong class="c-green">3. Customer / Guest Sandbox</strong><p>External users only see public catalog/FAQ answers — zero access to internal tools, shell, or other clients.</p></div>
+        <div class="guard-card"><strong class="c-purple">4. Per-Group Directives</strong><p>One teammate can be a <em>Silent Monitor</em> in your staff group and a friendly <em>Sales Concierge</em> in DMs.</p></div>
+      </div>
+    </section>
+
+    <!-- 4. 5-STEP SETUP -->
+    <section id="setup">
+      <div class="sec-head"><span class="sec-num">4</span><h2>5-Step Setup in NexusDesk Pro</h2></div>
+      <div class="steps-row">
+        <div class="setup-step"><div class="num">STEP 1</div><strong>Create Teammate</strong><span>Open <em>Workspace → AI Teammates → + New</em> and define name, persona &amp; tone.</span></div>
+        <div class="setup-step"><div class="num">STEP 2</div><strong>Bind Channel</strong><span>Scan the dedicated WhatsApp SIM QR code (multi-SIM Baileys) or link Telegram.</span></div>
+        <div class="setup-step"><div class="num">STEP 3</div><strong>Set Workspace</strong><span>Attach <code>.xlsx</code> catalogs, brand docs, or SOPs into the teammate's isolated folder.</span></div>
+        <div class="setup-step"><div class="num">STEP 4</div><strong>Configure Guardrails</strong><span>Assign Owner numbers, Group Moderators, and per-group behavior modes.</span></div>
+        <div class="setup-step"><div class="num">STEP 5</div><strong>Add Schedules &amp; Go</strong><span>Enable recurring recaps, meeting reminders, or proactive cron checks.</span></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TAB 2: REAL WHATSAPP EXAMPLES -->
+  <div id="tab-examples" class="tab-pane">
+    <section style="margin-top:16px">
+      <div class="sec-head"><span class="sec-num">★</span><h2>Real WhatsApp &amp; Telegram Examples</h2></div>
+      <p class="lead">See how natural it feels to work with an AI Teammate directly inside your existing chats.</p>
+
+      <div class="scenario-bar">
+        <button type="button" class="scenario-pill active" onclick="switchScenario('meeting', this)">📅 1. MS Teams / Zoom Meeting</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('mod', this)">🛡️ 2. Group Moderator</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('family', this)">🏠 3. Family Assistant</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('social', this)">🎬 4. Social Media Content</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('sales', this)">📊 5. Sales &amp; .xlsx Sync</button>
+      </div>
+
+      <div id="scenario-meeting" class="ex-group active">
+        <div class="ex-card">
+          <div class="ex-meta"><strong>Arrange an MS Teams / Zoom Call &amp; Follow Up</strong><span class="where-badge">📱 WhatsApp DM or Team Group</span></div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>You Message on WhatsApp</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">@Mira Arrange a 30-min MS Teams meeting with Budi and Rina tomorrow at 14:00 GMT+7 about Q2 launch budget. Send the invite summary here and remind everyone 15 mins before.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>AI Teammate Reply</span></div>
+              <p class="output-txt">📅 Meeting Scheduled!
+• Topic: Q2 Launch Budget Sync
+• When: Tomorrow, 14:00–14:30 GMT+7
+• Platform: MS Teams (invite link ready)
+• Attendees: Owner, Budi, Rina
+⏰ Auto-reminder queued for tomorrow at 13:45 GMT+7.</p>
+            </div>
+          </div>
+          <p class="ex-note">💡 Works for both <strong>MS Teams</strong> and <strong>Zoom</strong> — plus your teammate saves the agenda &amp; post-meeting notes in its own workspace.</p>
+        </div>
+      </div>
+
+      <div id="scenario-mod" class="ex-group">
+        <div class="ex-card">
+          <div class="ex-meta"><strong>Silent Group Monitor + Weekly Recap</strong><span class="where-badge">👥 Operations WhatsApp Group</span></div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Group Moderator Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">@Mira Give us a quick recap of unresolved customer issues from this week's chat and list who owns each item.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>AI Teammate Reply</span></div>
+              <p class="output-txt">📋 Weekly Ops Recap (3 Open Items):
+1. Supplier B invoice mismatch — Owner: Andi (pending PDF)
+2. Bandung shipment delayed — Owner: Rina (ETA Thu)
+3. Promo banner typo fix — Owner: Design team
+
+✅ 11 other threads resolved cleanly this week.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="scenario-family" class="ex-group">
+        <div class="ex-card">
+          <div class="ex-meta"><strong>Shared Lists &amp; Household Reminders</strong><span class="where-badge">🏠 Family WhatsApp Group</span></div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Family Member Message</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">@Kira Add oat milk, apples, and dish soap to our weekend grocery list, and remind us Sunday 08:00 about Leo's dentist appointment at 10:30.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>AI Teammate Reply</span></div>
+              <p class="output-txt">🛒 Updated Weekend Grocery List (6 items):
+• Oat milk, Apples, Dish soap (+ Eggs, Bread, Coffee)
+
+⏰ Reminder set for Sunday 08:00:
+"Leo's dentist appointment at 10:30 — bring insurance card!"</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="scenario-social" class="ex-group">
+        <div class="ex-card">
+          <div class="ex-meta"><strong>Turn a Quick WhatsApp Idea Into Ready-to-Post Content</strong><span class="where-badge">🎬 WhatsApp DM to Creative Teammate</span></div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>You Message on WhatsApp</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">@Chroma Create a 5-slide Instagram carousel + punchy caption announcing our new weekend iced matcha launch. Keep it warm, playful, and short.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>AI Teammate Reply</span></div>
+              <p class="output-txt">✨ Carousel Plan Saved (5 Slides):
+Slide 1 (Hook): "Your weekend just turned emerald green 🍵"
+Slide 2–4: Ceremonial grade · Oat/Dairy options · 15% launch weekend
+Slide 5 (CTA): "Tap Save &amp; bring a friend Saturday!"
+
+📝 Caption (first-125-char hook ready) + 5 focused hashtags attached.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="scenario-sales" class="ex-group">
+        <div class="ex-card">
+          <div class="ex-meta"><strong>24/7 Customer Inquiry + Live .xlsx Order Sync</strong><span class="where-badge">📊 Dedicated Business WhatsApp SIM</span></div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Customer Message</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">Hi, is the Starter Gift Box in stock? I'd like to order 3 boxes for delivery tomorrow.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>AI Teammate Reply (+ Excel Row Logged)</span></div>
+              <p class="output-txt">Hi! Yes — Starter Gift Box is in stock (14 left) at $28 each.
+3 boxes = $84 total.
+
+Reply with your delivery address &amp; preferred time slot and I'll lock in Order #1048 right away!
+(Automatically synced to orders.xlsx in workspace)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="footer">
+    NexusDesk Pro • AI Teammates Playbook • Dedicated Personas, Workspaces &amp; 5D Guardrails
+  </div>
+</div>
+<script>
+  function switchGuideTab(name, btn) {
+    document.querySelectorAll('.main-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const pane = document.getElementById('tab-' + name);
+    if (pane) pane.classList.add('active');
+    const nav = document.getElementById('guide-jump-nav');
+    if (nav) nav.style.display = (name === 'guide') ? 'flex' : 'none';
+  }
+  function switchScenario(name, btn) {
+    document.querySelectorAll('.scenario-pill').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.ex-group').forEach(g => g.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const grp = document.getElementById('scenario-' + name);
+    if (grp) grp.classList.add('active');
+  }
+  function copyExPrompt(btn) {
+    const pre = btn.closest('.ex-box')?.querySelector('.prompt-txt');
+    if (!pre) return;
+    navigator.clipboard?.writeText(pre.textContent || '').then(() => {
+      const orig = btn.textContent;
+      btn.textContent = '✓ Copied';
+      setTimeout(() => { btn.textContent = orig; }, 1400);
+    }).catch(() => {});
+  }
+</script>
+</body>
+</html>

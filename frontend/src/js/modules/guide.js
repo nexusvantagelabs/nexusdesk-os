@@ -239,12 +239,15 @@ function openFeatureGuide(preferredView) {
 }
 
 let _guidePlaybooks = [];
+let _guidePlaybooksEdition = '';
 let _guideActivePlaybookId = '';
 
 async function loadGuidePlaybooks() {
   const selector = document.getElementById('guide-playbooks-selector');
   const iframe = document.getElementById('guide-playbook-iframe');
   const openLink = document.getElementById('guide-playbook-open-link');
+  const teaser = document.getElementById('guide-playbook-pro-teaser');
+  const teaserTxt = document.getElementById('guide-playbook-pro-teaser-text');
   if (!selector) return;
 
   if (!_guidePlaybooks.length) {
@@ -252,6 +255,7 @@ async function loadGuidePlaybooks() {
       const res = await fetch('/api/help/playbooks');
       const data = await res.json().catch(() => ({}));
       _guidePlaybooks = Array.isArray(data.playbooks) ? data.playbooks : [];
+      _guidePlaybooksEdition = String(data.edition || (_guideKb && _guideKb.edition) || '').toLowerCase();
     } catch (_) {
       _guidePlaybooks = [];
     }
@@ -266,16 +270,31 @@ async function loadGuidePlaybooks() {
     _guideActivePlaybookId = _guidePlaybooks[0].id;
   }
 
+  const isOss = (_guidePlaybooksEdition || String((_guideKb && _guideKb.edition) || '')).toLowerCase() !== 'pro';
+
   selector.innerHTML = _guidePlaybooks.map(pb => {
     const active = pb.id === _guideActivePlaybookId;
+    const isProTeaser = isOss && Boolean(pb.pro_only);
     const cls = active
-      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 font-semibold'
+      ? (isProTeaser
+        ? 'bg-amber-500/15 text-amber-200 border-amber-400/50 font-semibold'
+        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 font-semibold')
       : 'bg-white/[0.03] text-slate-300 border-white/[0.08] hover:border-white/[0.2] hover:text-white';
-    return `<button type="button" onclick="selectGuidePlaybook('${_escGuide(pb.id)}')" class="px-3 py-1 rounded-lg border text-xs transition cursor-pointer inline-flex items-center gap-1.5 ${cls}" title="${_escGuide(pb.subtitle || '')}"><span>${_escGuide(pb.icon || '📘')}</span><span>${_escGuide(pb.title)}</span></button>`;
+    const proPill = isProTeaser
+      ? '<span class="px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-400/45 text-amber-300 text-[9px] font-mono font-bold">PRO</span>'
+      : '';
+    return `<button type="button" onclick="selectGuidePlaybook('${_escGuide(pb.id)}')" class="px-3 py-1 rounded-lg border text-xs transition cursor-pointer inline-flex items-center gap-1.5 ${cls}" title="${_escGuide(pb.subtitle || '')}"><span>${_escGuide(pb.icon || '📘')}</span><span>${_escGuide(pb.title)}</span>${proPill}</button>`;
   }).join('');
 
   const cur = _guidePlaybooks.find(p => p.id === _guideActivePlaybookId);
   if (cur) {
+    if (teaser) {
+      const showTeaser = isOss && Boolean(cur.pro_only);
+      teaser.classList.toggle('hidden', !showTeaser);
+      if (showTeaser && teaserTxt) {
+        teaserTxt.innerHTML = `<strong>${_escGuide(cur.title.replace(/\s*Playbook$/i, ''))}</strong> is a <strong>NexusDesk Pro</strong> feature — not included in your current OSS edition. Preview how it works below.`;
+      }
+    }
     const token = (typeof NEXUSDESK_TOKEN !== 'undefined' && NEXUSDESK_TOKEN) ? NEXUSDESK_TOKEN : '';
     const fullUrl = token ? `${cur.url}${cur.url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}` : cur.url;
     if (iframe && iframe.getAttribute('data-loaded-id') !== cur.id) {

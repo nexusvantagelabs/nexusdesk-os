@@ -1065,8 +1065,22 @@ window.executeInviteAgent = async function(btnEl, agentName) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ room_id: targetRoom, agent_name: agentName })
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || 'Failed to add agent');
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = data.detail || 'Failed to add agent';
+      if (res.status === 403 && typeof window.showProUpgradeNudge === 'function') {
+        window.showProUpgradeNudge(msg);
+      } else if (typeof showToast === 'function') {
+        showToast(msg, 'error', 5000);
+      } else {
+        alert('Error adding agent: ' + msg);
+      }
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerText = '🤖 Add +';
+      }
+      return;
+    }
 
     // Immediately re-render modal with fresh participant data
     await renderManageAgentsModal();

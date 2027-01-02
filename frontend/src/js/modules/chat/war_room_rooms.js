@@ -80,7 +80,33 @@ async function fetchGlobalConferencePool(forceRefresh = false) {
   return globalConferencePool.length > 0 ? globalConferencePool : getEffectiveWarRoomParticipants();
 }
 
+window.showProUpgradeNudge = function(message) {
+  let bar = document.getElementById('nexusdesk-pro-limit-nudge');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'nexusdesk-pro-limit-nudge';
+    bar.className = 'fixed bottom-5 right-5 z-[210] max-w-md px-4 py-3 rounded-xl bg-[#141720]/95 border border-amber-400/55 shadow-2xl flex items-center gap-3 text-xs backdrop-blur-md';
+    document.body.appendChild(bar);
+  }
+  const safeMsg = String(message || 'OSS Edition limit reached. Upgrade to NexusDesk Pro for unlimited scale.')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  bar.innerHTML = `
+    <div class="min-w-0 flex-1 space-y-0.5">
+      <div class="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-300">★ OSS Limit Reached</div>
+      <div class="text-slate-200 leading-snug">${safeMsg}</div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="document.getElementById('nexusdesk-pro-limit-nudge')?.classList.add('hidden'); if(typeof closeCreateWarRoomModal==='function') closeCreateWarRoomModal(); if(typeof closeNativeAgentModal==='function') closeNativeAgentModal(); if(typeof closeManageAgentsModal==='function') closeManageAgentsModal(); if(typeof switchMainTab==='function') switchMainTab('system-pro');" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold cursor-pointer transition whitespace-nowrap">Go Pro →</button>
+      <button type="button" onclick="document.getElementById('nexusdesk-pro-limit-nudge')?.classList.add('hidden')" class="px-1.5 py-1 text-slate-400 hover:text-white cursor-pointer text-xs">✕</button>
+    </div>`;
+  bar.classList.remove('hidden');
+  if (window._proNudgeTimer) clearTimeout(window._proNudgeTimer);
+  window._proNudgeTimer = setTimeout(() => { bar.classList.add('hidden'); }, 9000);
+};
+
 async function createNewWarRoomTabPrompt() {
+  const lim = document.getElementById('create-warroom-limit-banner');
+  if (lim) lim.classList.add('hidden');
   closeNewRoomModal();
   const modal = document.getElementById('modal-create-warroom');
   if (!modal) {
@@ -288,8 +314,18 @@ async function executeCreateWarRoomRequest(cleanName, cleanTopic, participantsLi
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.room) {
       const errMsg = data.detail || data.message || `Failed to create War Room (HTTP ${res.status}).`;
-      if (typeof showToast === 'function') showToast(errMsg, res.status === 403 ? 'warning' : 'error', 6000);
-      else alert(errMsg);
+      const limBanner = document.getElementById('create-warroom-limit-banner');
+      const limText = document.getElementById('create-warroom-limit-text');
+      if (res.status === 403 && limBanner && limText) {
+        limText.textContent = errMsg;
+        limBanner.classList.remove('hidden');
+      } else if (res.status === 403 && typeof window.showProUpgradeNudge === 'function') {
+        window.showProUpgradeNudge(errMsg);
+      } else if (typeof showToast === 'function') {
+        showToast(errMsg, 'error', 6000);
+      } else {
+        alert(errMsg);
+      }
       return false;
     }
     const createdRoom = data.room;

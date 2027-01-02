@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from core.config import BASE_DIR
+from core.config import BASE_DIR, get_edition_info
 from services.help_assistant import (
     ask_help_assistant,
     get_help_config,
@@ -24,21 +24,31 @@ from services.help_assistant import (
 router = APIRouter(tags=["help_assistant"])
 
 # Registry of standalone interactive HTML playbooks served inside Help & Playbook -> Playbooks tab.
-# Add future in-depth guides (e.g. AI Teammates) here.
 PLAYBOOKS_CATALOG: List[Dict[str, Any]] = [
     {
         "id": "warroom",
         "title": "War Room Playbook",
-        "subtitle": "Visual flow, all 11 slash commands, branches, dispatch & copy-paste prompt examples",
+        "subtitle": "Visual flow, all 11 slash commands, branches, dispatch, Parallel Rounds & prompt examples",
         "icon": "🏛️",
         "file": "docs/warroom-guide.html",
         "status": "live",
+        "pro_only": False,
+    },
+    {
+        "id": "ai-teammates",
+        "title": "AI Teammates Playbook",
+        "subtitle": "WhatsApp/Telegram personas, meeting arranger, group moderator, family assistant, content creator & 5D guardrails",
+        "icon": "🤖",
+        "file": "docs/ai-teammates-guide.html",
+        "status": "live",
+        "pro_only": True,
     },
 ]
 
 
 @router.get("/api/help/playbooks")
 def api_list_help_playbooks():
+    ed = (get_edition_info() or {}).get("edition", "oss")
     items = []
     for pb in PLAYBOOKS_CATALOG:
         fpath = BASE_DIR / pb["file"]
@@ -50,8 +60,9 @@ def api_list_help_playbooks():
                 "icon": pb["icon"],
                 "url": f"/api/help/playbooks/{pb['id']}",
                 "status": pb["status"],
+                "pro_only": bool(pb.get("pro_only", False)),
             })
-    return {"playbooks": items}
+    return {"edition": ed, "playbooks": items}
 
 
 @router.get("/api/help/playbooks/{playbook_id}")

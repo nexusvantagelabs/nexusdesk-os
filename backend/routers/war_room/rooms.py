@@ -223,19 +223,12 @@ async def create_war_room_branch(parent_room_id: str, req: WarRoomBranchCreateRe
             detail=f"An open branch named '{name}' already exists under this War Room ({dup_branch.get('id')}).",
         )
 
-    if NEXUSDESK_MAX_CUSTOM_WAR_ROOMS > 0:
-        custom_count = sum(1 for r in rooms if r.get("id") != "general" and not r.get("is_default"))
-        if custom_count >= NEXUSDESK_MAX_CUSTOM_WAR_ROOMS:
-            raise HTTPException(
-                status_code=403,
-                detail=f"OSS Edition limit reached: maximum {NEXUSDESK_MAX_CUSTOM_WAR_ROOMS} custom War Rooms (plus #general).",
-            )
-
+    # Note: 1-level sub-room branches belong to their parent room and do NOT consume top-level OSS room slots.
     branch_id = f"branch_{uuid.uuid4().hex[:8]}"
     inherited_participants = list(
         req.participants
         or parent_room.get("participants")
-        or ["solaris", "claude", "agy"]
+        or [p["name"] for p in (get_all_conference_participants() or [])[:3]]
     )
     if NEXUSDESK_MAX_WAR_ROOM_AGENTS > 0 and len(inherited_participants) > NEXUSDESK_MAX_WAR_ROOM_AGENTS:
         inherited_participants = inherited_participants[:NEXUSDESK_MAX_WAR_ROOM_AGENTS]
@@ -380,7 +373,7 @@ async def invite_agent_to_room(req: WarRoomInviteRequest):
 
     cur_parts = matched.get("participants")
     if cur_parts is None:
-        cur_parts = ["solaris", "claude", "agy"]
+        cur_parts = [x["name"] for x in (all_part or [])[:3]]
 
     if p["name"].lower() not in [x.lower() for x in cur_parts]:
         if NEXUSDESK_MAX_WAR_ROOM_AGENTS > 0 and len(cur_parts) >= NEXUSDESK_MAX_WAR_ROOM_AGENTS:
@@ -418,7 +411,7 @@ async def remove_agent_from_room(req: WarRoomRemoveAgentRequest):
 
     cur_parts = matched.get("participants")
     if cur_parts is None:
-        cur_parts = ["solaris", "claude", "agy"]
+        cur_parts = [x["name"] for x in (all_part or [])[:3]]
 
     agent_target = req.agent_name.strip()
     filtered = [x for x in cur_parts if x.lower() != agent_target.lower()]
