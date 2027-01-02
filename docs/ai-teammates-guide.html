@@ -372,6 +372,36 @@
   .ex-split-wa { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 14px; align-items: start; }
   @media (max-width: 820px) { .ex-split-wa { grid-template-columns: 1fr; } }
 
+  /* Two Superpowers Highlight Grid */
+  .superpowers-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .superpowers-grid { grid-template-columns: 1fr; } }
+  .superpower-card {
+    background: linear-gradient(135deg, rgba(16,37,30,0.65), rgba(17,22,34,0.92));
+    border: 1px solid rgba(52,211,153,0.35);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex; align-items: flex-start; gap: 13px;
+    cursor: pointer; transition: border-color .16s, transform .16s;
+  }
+  .superpower-card:hover { border-color: var(--amber); transform: translateY(-2px); }
+  .superpower-card.sp-pink {
+    background: linear-gradient(135deg, rgba(46,20,42,0.55), rgba(17,22,34,0.92));
+    border-color: rgba(244,114,182,0.38);
+  }
+  .sp-icon {
+    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 21px;
+    background: rgba(52,211,153,0.16); border: 1px solid rgba(52,211,153,0.4);
+  }
+  .superpower-card.sp-pink .sp-icon { background: rgba(244,114,182,0.16); border-color: rgba(244,114,182,0.4); }
+  .sp-tag { font-size: 10px; font-family: ui-monospace, monospace; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--green); }
+  .superpower-card.sp-pink .sp-tag { color: var(--pink); }
+  .superpower-card h4 { margin: 2px 0 4px; font-size: 15px; color: #fff; }
+  .superpower-card p { margin: 0; font-size: 12.5px; color: #cbd5e1; line-height: 1.48; }
+
   .footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--border); }
 </style>
 </head>
@@ -447,16 +477,35 @@
       </div>
       <div class="action-strip">
         <div class="action-strip-head">
-          <strong>See All 6 Real-World Scenarios in Action</strong>
+          <strong>See All Real-World Scenarios in Action</strong>
           <span>Anonymized WhatsApp mockups inspired by live production flows</span>
         </div>
         <div class="action-chips">
-          <button type="button" class="action-chip" onclick="jumpToShowcase('family')"><span>🏠 Family &amp; Travel<span class="ac-sub">Ticket read + reminder + 🙏❤️</span></span><span class="ac-arrow">→</span></button>
+          <button type="button" class="action-chip" onclick="jumpToShowcase('warroom')"><span>🤝 Sales ↔ War Room<span class="ac-sub">Front-office + back-office sync</span></span><span class="ac-arrow">→</span></button>
+          <button type="button" class="action-chip" onclick="jumpToShowcase('family')"><span>🏠 Family &amp; Reactions<span class="ac-sub">Ticket read + reminder + 🙏❤️</span></span><span class="ac-arrow">→</span></button>
           <button type="button" class="action-chip" onclick="jumpToShowcase('guardrail')"><span>🛡️ Guardrail Alert<span class="ac-sub">Blocks abuse + alerts Owner</span></span><span class="ac-arrow">→</span></button>
           <button type="button" class="action-chip" onclick="jumpToShowcase('social')"><span>🎬 Async Video Drop<span class="ac-sub">ETA render + timed send</span></span><span class="ac-arrow">→</span></button>
           <button type="button" class="action-chip" onclick="jumpToShowcase('sales')"><span>📊 Sales &amp; .xlsx Sync<span class="ac-sub">Live quote + Order logged</span></span><span class="ac-arrow">→</span></button>
-          <button type="button" class="action-chip" onclick="jumpToShowcase('mod')"><span>👥 Group Moderator<span class="ac-sub">Silent monitor + weekly recap</span></span><span class="ac-arrow">→</span></button>
           <button type="button" class="action-chip" onclick="jumpToShowcase('meeting')"><span>📅 Teams / Zoom Sync<span class="ac-sub">Invite card + 15m reminder</span></span><span class="ac-arrow">→</span></button>
+        </div>
+      </div>
+
+      <div class="superpowers-grid">
+        <div class="superpower-card" onclick="jumpToShowcase('warroom')">
+          <div class="sp-icon">🤝</div>
+          <div>
+            <div class="sp-tag">★ Superpower 1 • Front ↔ Back Office</div>
+            <h4>Collaborates Directly with War Room Agents</h4>
+            <p>Just like a real sales &amp; back-office team: your AI Teammate handles WhatsApp customers up front while pulling in specialist War Room agents (ops, research, coding, design) behind the scenes — then delivers the verified result straight back to the chat.</p>
+          </div>
+        </div>
+        <div class="superpower-card sp-pink" onclick="jumpToShowcase('family')">
+          <div class="sp-icon">❤️</div>
+          <div>
+            <div class="sp-tag">★ Superpower 2 • Human Touch</div>
+            <h4>Context-Aware Emoji Reactions</h4>
+            <p>Doesn't just send walls of text — sends natural WhatsApp reactions (<strong>🙏, ❤️, 👍, 🎉</strong>) when it fits the moment, with built-in social safety that skips upbeat emojis on sarcasm, criticism, grief, or cold replies.</p>
+          </div>
         </div>
       </div>
     </div>
@@ -593,16 +642,72 @@
       <p class="lead">See how natural it feels to work with an AI Teammate directly inside your existing chats.</p>
 
       <div class="scenario-bar">
-        <button type="button" class="scenario-pill active" onclick="switchScenario('family', this)">🏠 1. Family &amp; Travel</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('guardrail', this)">🛡️ 2. Guardrail Alert</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('social', this)">🎬 3. Async Video &amp; Content</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('sales', this)">📊 4. Sales &amp; .xlsx Sync</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('mod', this)">👥 5. Group Moderator</button>
-        <button type="button" class="scenario-pill" onclick="switchScenario('meeting', this)">📅 6. MS Teams / Zoom</button>
+        <button type="button" class="scenario-pill active" onclick="switchScenario('warroom', this)">🤝 1. Sales ↔ War Room</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('family', this)">🏠 2. Family &amp; Reactions</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('guardrail', this)">🛡️ 3. Guardrail Alert</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('social', this)">🎬 4. Async Video &amp; Content</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('sales', this)">📊 5. Sales &amp; .xlsx Sync</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('mod', this)">👥 6. Group Moderator</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('meeting', this)">📅 7. MS Teams / Zoom</button>
       </div>
 
-      <!-- 1. FAMILY & TRAVEL ASSISTANT -->
-      <div id="scenario-family" class="ex-group active">
+      <!-- 1. SALES <-> WAR ROOM BACK-OFFICE COLLABORATION -->
+      <div id="scenario-warroom" class="ex-group active">
+        <div class="ex-card">
+          <div class="ex-meta"><strong>Front-Office Sales Teammate ↔ Back-Office War Room Specialists</strong><span class="where-badge">🤝 WhatsApp + War Room Bridge</span></div>
+          <div class="ex-split-wa">
+            <div class="wa-phone">
+              <div class="wa-header">
+                <img src="/assets/teammates/teammate_sophie.jpg" onerror="this.onerror=null;this.src='assets/teammates/teammate_sophie.jpg'" alt="Sophie Laurent" />
+                <div>
+                  <div class="wa-header-title">Sophie Laurent • Front Office</div>
+                  <div class="wa-header-sub">Linked to War Room Specialists</div>
+                </div>
+                <span class="wa-header-badge">WAR ROOM BRIDGE</span>
+              </div>
+              <div class="wa-body">
+                <div class="wa-msg wa-msg-in">
+                  <div class="wa-sender">Client (WhatsApp)</div>
+                  Can we get a custom bulk quote for 250 units with branded packaging and a delivery timeline for Europe?
+                  <div class="wa-time">10:05</div>
+                </div>
+                <div class="wa-system-note">🏛️ Back-Office Handshake → War Room agents calculate bulk cost, packaging lead time &amp; EU shipping ETA in shared workspace</div>
+                <div class="wa-msg wa-msg-out" style="margin-bottom:6px">
+                  <div class="wa-sender bot">Sophie Laurent</div>
+                  <div class="wa-attach">
+                    <div class="wa-attach-icon">📄</div>
+                    <div>
+                      <div class="wa-attach-name">EU_Bulk_Quote_250u.pdf</div>
+                      <div class="wa-attach-meta">PDF • Verified by Back-Office Ops</div>
+                    </div>
+                  </div>
+                  Here's your custom quote for <strong>250 branded units</strong> — 12% volume discount included, EU delivery in <strong>10–12 business days</strong>. Let me know if you'd like us to lock in the slot!
+                  <div class="wa-time">10:07 <span class="wa-ticks">✓✓</span></div>
+                </div>
+                <div class="wa-msg wa-msg-in" style="margin-bottom:6px">
+                  <div class="wa-sender">Client (WhatsApp)</div>
+                  That's super fast, thank you Sophie!
+                  <div class="wa-time">10:08</div>
+                  <span class="wa-react-pill">🙏</span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div class="ex-box">
+                <div class="ex-box-head"><span>How Collaboration Flows</span></div>
+                <pre class="prompt-txt">1. AI Teammate greets &amp; qualifies on WhatsApp
+2. Complex tasks bridge into the War Room workspace
+3. Specialists (ops, pricing, design, code) finish it
+4. Teammate replies warmly back to the client</pre>
+              </div>
+              <p class="ex-note">💡 <strong>Just like a real company:</strong> Your customer only talks to one friendly face on WhatsApp while an entire back-office team powers the answer behind the scenes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. FAMILY & TRAVEL ASSISTANT -->
+      <div id="scenario-family" class="ex-group">
         <div class="ex-card">
           <div class="ex-meta"><strong>Ticket Reading, Travel Timing, Reminders &amp; Human Emoji Reactions</strong><span class="where-badge">🏠 Family WhatsApp Group</span></div>
           <div class="ex-split-wa">
