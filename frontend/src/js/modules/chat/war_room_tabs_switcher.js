@@ -372,19 +372,21 @@ function buildRailRowHtml(tab) {
   }
 
   return `
-    <div class="rail-room-row group ${isCurrent ? 'is-active' : ''}" onclick="activateConsoleTab('${safeTabId}'); closeWarRoomMobileDrawer();" title="${escRoomHtml(displayName)}${meta.archived ? ' (Archived)' : ''}">
+    <div class="rail-room-row group ${isCurrent ? 'is-active' : ''}"
+         onclick="handleWarRoomRowClick('${safeTabId}', event)"
+         oncontextmenu="openWarRoomRowMenu('${safeTabId}', '${safeRid}', event)"
+         onpointerdown="startWarRoomLongPress('${safeTabId}', '${safeRid}', event)"
+         onpointerup="cancelBranchLongPress()"
+         onpointerleave="cancelBranchLongPress()"
+         onpointercancel="cancelBranchLongPress()"
+         title="${escRoomHtml(displayName)}${meta.archived ? ' (Archived)' : ' (Right-click, long-press, or click … for options)'}">
       <span class="w-2 h-2 rounded-full shrink-0 ${dotClass}" title="${escRoomHtml(dotTitle)}"></span>
       <span class="flex-1 min-w-0 truncate">${escRoomHtml(displayName)}</span>
       ${badgeHtml}
       <div class="rail-row-actions flex items-center gap-0.5 shrink-0">
-        <button type="button" onclick="toggleWarRoomPin('${safeRid}', event)" class="p-1 rounded hover:bg-white/[0.08] ${meta.pinned ? 'text-amber-300' : 'text-slate-400 hover:text-amber-300'} transition cursor-pointer" title="${meta.pinned ? 'Unpin room' : 'Pin room'}">
-          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="${meta.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+        <button type="button" onclick="openWarRoomRowMenu('${safeTabId}', '${safeRid}', event)" class="p-1 rounded hover:bg-white/[0.1] ${meta.pinned ? 'text-amber-300' : 'text-slate-400 hover:text-white'} transition cursor-pointer" title="War Room actions (Pin, Branch, Rename, Archive, Delete)">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
         </button>
-        ${!isGeneral ? `
-          <button type="button" onclick="toggleWarRoomArchive('${safeRid}', event)" class="p-1 rounded hover:bg-white/[0.08] text-slate-400 hover:text-slate-200 transition cursor-pointer" title="${meta.archived ? 'Restore from Archive' : 'Archive room'}">
-            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
-          </button>
-        ` : ''}
       </div>
     </div>`;
 }
@@ -596,11 +598,19 @@ function renderWarRoomRail() {
 
     return `
       <div class="rail-room-row rail-branch-row group ${isCurrent ? 'is-active' : ''} ${isMerged && !isCurrent ? 'opacity-75' : ''}"
-           onclick="activateConsoleTab('${safeTabId}'); closeWarRoomMobileDrawer();"
-           title="${escRoomHtml(displayName)}${isMerged ? ' (Merged)' : ' (Branch)'}">
+           onclick="handleBranchRowClick('${safeTabId}', event)"
+           oncontextmenu="openBranchRowMenu('${safeTabId}', '${escRoomHtml(rid)}', event)"
+           onpointerdown="startBranchLongPress('${safeTabId}', '${escRoomHtml(rid)}', event)"
+           onpointerup="cancelBranchLongPress()"
+           onpointerleave="cancelBranchLongPress()"
+           onpointercancel="cancelBranchLongPress()"
+           title="${escRoomHtml(displayName)}${isMerged ? ' (Merged)' : ' (Branch — long-press or click … for options)'}">
         <svg class="w-3 h-3 text-cyan-400/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
         <span class="flex-1 min-w-0 truncate">${escRoomHtml(displayName)}</span>
         ${statusBadge}
+        <button type="button" onclick="openBranchRowMenu('${safeTabId}', '${escRoomHtml(rid)}', event)" class="rail-row-actions p-1 rounded hover:bg-white/[0.1] text-slate-400 hover:text-white transition cursor-pointer shrink-0" title="Branch actions (Merge, Rename, Archive, Delete)">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        </button>
       </div>`;
   };
 
@@ -1429,6 +1439,7 @@ function activateConsoleTab(tabId) {
     loadWarRoomMessages(activeWarRoomId);
     loadWarRoomSandboxStats(activeWarRoomId);
     if (typeof loadWarRoomMissionState === 'function') loadWarRoomMissionState(activeWarRoomId);
+    if (typeof loadWarRoomDispatches === 'function') loadWarRoomDispatches(activeWarRoomId);
     if (typeof refreshActiveWarRoomInspectorTab === 'function') refreshActiveWarRoomInspectorTab(activeWarRoomId);
     // BL-WAR-32: Synchronize reasoning status banner for the newly activated war room
     syncSpeakerBannerVisibility();
@@ -1499,6 +1510,7 @@ function switchConsoleMode(mode, syncTab = true) {
       loadWarRoomMessages(activeWarRoomId);
       loadWarRoomSandboxStats(activeWarRoomId);
       if (typeof loadWarRoomMissionState === 'function') loadWarRoomMissionState(activeWarRoomId);
+    if (typeof loadWarRoomDispatches === 'function') loadWarRoomDispatches(activeWarRoomId);
     }
 
     // Animate canvas agents walking into Room 2
@@ -1538,3 +1550,172 @@ function switchConsoleMode(mode, syncTab = true) {
   }
   renderConsoleTabs();
 }
+
+// ==============================================================
+// --- Branch Row Quick Menu (... button, Right-Click, Long-Press) ---
+// ==============================================================
+let _branchLongPressTimer = null;
+let _branchLongPressFired = false;
+
+window.startBranchLongPress = function(tabId, roomId, event) {
+  if (event && event.button && event.button !== 0) return;
+  _branchLongPressFired = false;
+  cancelBranchLongPress();
+  const cx = event ? (event.clientX || (event.touches && event.touches[0] && event.touches[0].clientX) || 160) : 160;
+  const cy = event ? (event.clientY || (event.touches && event.touches[0] && event.touches[0].clientY) || 200) : 200;
+  _branchLongPressTimer = setTimeout(() => {
+    _branchLongPressFired = true;
+    openBranchRowMenu(tabId, roomId, { clientX: cx, clientY: cy, preventDefault() {}, stopPropagation() {} });
+  }, 500);
+};
+
+window.cancelBranchLongPress = function() {
+  if (_branchLongPressTimer) {
+    clearTimeout(_branchLongPressTimer);
+    _branchLongPressTimer = null;
+  }
+};
+
+window.handleBranchRowClick = function(tabId, event) {
+  if (_branchLongPressFired) {
+    _branchLongPressFired = false;
+    if (event) { event.preventDefault(); event.stopPropagation(); }
+    return;
+  }
+  activateConsoleTab(tabId);
+  closeWarRoomMobileDrawer();
+};
+
+function _ensureBranchRowMenu() {
+  let menu = document.getElementById('warroom-branch-context-menu');
+  if (!menu) {
+    menu = document.createElement('div');
+    menu.id = 'warroom-branch-context-menu';
+    menu.className = 'hidden fixed z-[90] w-48 py-1.5 rounded-xl bg-[#11151e] border border-white/[0.12] shadow-2xl font-sans text-xs backdrop-blur-md';
+    document.body.appendChild(menu);
+  }
+  return menu;
+}
+
+window.closeBranchRowMenu = function() {
+  const menu = document.getElementById('warroom-branch-context-menu');
+  if (menu) menu.classList.add('hidden');
+};
+
+window.openBranchRowMenu = function(tabId, roomId, event) {
+  if (event) {
+    if (typeof event.preventDefault === 'function') event.preventDefault();
+    if (typeof event.stopPropagation === 'function') event.stopPropagation();
+  }
+  cancelBranchLongPress();
+  const menu = _ensureBranchRowMenu();
+  const meta = getRoomMeta(roomId);
+  const safeTabId = escRoomHtml(tabId);
+  const safeRid = escRoomHtml(roomId);
+
+  menu.innerHTML = `
+    <button type="button" onclick="closeBranchRowMenu(); activateConsoleTab('${safeTabId}'); setTimeout(() => { if(typeof openMergeBranchModal==='function') openMergeBranchModal(); }, 120);" class="w-full text-left px-3 py-1.5 text-emerald-300 hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer transition">
+      <span>🔀</span><span>Merge → Parent</span>
+    </button>
+    <button type="button" onclick="closeBranchRowMenu(); activateConsoleTab('${safeTabId}'); setTimeout(() => { if(typeof startRoomPillRename==='function') startRoomPillRename(); }, 120);" class="w-full text-left px-3 py-1.5 text-slate-200 hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer transition">
+      <span>✏️</span><span>Rename Branch</span>
+    </button>
+    <button type="button" onclick="closeBranchRowMenu(); toggleWarRoomArchive('${safeRid}');" class="w-full text-left px-3 py-1.5 text-slate-200 hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer transition">
+      <span>🗄️</span><span>${meta.archived ? 'Restore Branch' : 'Archive Branch'}</span>
+    </button>
+    <div class="border-t border-white/[0.07] my-1"></div>
+    <button type="button" onclick="closeBranchRowMenu(); openDeleteWarRoomModal('${safeTabId}');" class="w-full text-left px-3 py-1.5 text-rose-400 hover:bg-rose-950/60 flex items-center gap-2 cursor-pointer transition font-medium">
+      <span>🗑️</span><span>Delete Branch</span>
+    </button>`;
+
+  menu.classList.remove('hidden');
+  const rect = event && event.currentTarget && typeof event.currentTarget.getBoundingClientRect === 'function'
+    ? event.currentTarget.getBoundingClientRect()
+    : null;
+  let x = (event && event.clientX) ? event.clientX : (rect ? rect.right : 200);
+  let y = (event && event.clientY) ? event.clientY : (rect ? rect.bottom : 200);
+  const mw = 196;
+  const mh = 156;
+  if (x + mw > window.innerWidth - 8) x = Math.max(8, window.innerWidth - mw - 8);
+  if (y + mh > window.innerHeight - 8) y = Math.max(8, window.innerHeight - mh - 8);
+  menu.style.left = `${x}px`;
+  menu.style.top = `${y}px`;
+};
+
+window.startWarRoomLongPress = function(tabId, roomId, event) {
+  if (event && event.button && event.button !== 0) return;
+  _branchLongPressFired = false;
+  cancelBranchLongPress();
+  const cx = event ? (event.clientX || (event.touches && event.touches[0] && event.touches[0].clientX) || 160) : 160;
+  const cy = event ? (event.clientY || (event.touches && event.touches[0] && event.touches[0].clientY) || 200) : 200;
+  _branchLongPressTimer = setTimeout(() => {
+    _branchLongPressFired = true;
+    openWarRoomRowMenu(tabId, roomId, { clientX: cx, clientY: cy, preventDefault() {}, stopPropagation() {} });
+  }, 500);
+};
+
+window.handleWarRoomRowClick = function(tabId, event) {
+  if (_branchLongPressFired) {
+    _branchLongPressFired = false;
+    if (event) { event.preventDefault(); event.stopPropagation(); }
+    return;
+  }
+  activateConsoleTab(tabId);
+  closeWarRoomMobileDrawer();
+};
+
+window.openWarRoomRowMenu = function(tabId, roomId, event) {
+  if (event) {
+    if (typeof event.preventDefault === 'function') event.preventDefault();
+    if (typeof event.stopPropagation === 'function') event.stopPropagation();
+  }
+  cancelBranchLongPress();
+  const menu = _ensureBranchRowMenu();
+  const rid = roomId || 'general';
+  const isGeneral = rid === 'general';
+  const meta = getRoomMeta(rid);
+  const safeTabId = escRoomHtml(tabId);
+  const safeRid = escRoomHtml(rid);
+
+  menu.innerHTML = `
+    <button type="button" onclick="closeBranchRowMenu(); toggleWarRoomPin('${safeRid}');" class="w-full text-left px-3 py-1.5 ${meta.pinned ? 'text-amber-300' : 'text-slate-200'} hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer transition">
+      <span>📌</span><span>${meta.pinned ? 'Unpin Room' : 'Pin Room'}</span>
+    </button>
+    <button type="button" onclick="closeBranchRowMenu(); activateConsoleTab('${safeTabId}'); setTimeout(() => { if(typeof openCreateBranchModal==='function') openCreateBranchModal(null); }, 120);" class="w-full text-left px-3 py-1.5 text-cyan-300 hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer transition">
+      <span>🌿</span><span>Create Branch</span>
+    </button>
+    ${!isGeneral ? `
+      <button type="button" onclick="closeBranchRowMenu(); activateConsoleTab('${safeTabId}'); setTimeout(() => { if(typeof startRoomPillRename==='function') startRoomPillRename(); }, 120);" class="w-full text-left px-3 py-1.5 text-slate-200 hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer transition">
+        <span>✏️</span><span>Rename Room</span>
+      </button>
+      <button type="button" onclick="closeBranchRowMenu(); toggleWarRoomArchive('${safeRid}');" class="w-full text-left px-3 py-1.5 text-slate-200 hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer transition">
+        <span>🗄️</span><span>${meta.archived ? 'Restore Room' : 'Archive Room'}</span>
+      </button>
+      <div class="border-t border-white/[0.07] my-1"></div>
+      <button type="button" onclick="closeBranchRowMenu(); openDeleteWarRoomModal('${safeTabId}');" class="w-full text-left px-3 py-1.5 text-rose-400 hover:bg-rose-950/60 flex items-center gap-2 cursor-pointer transition font-medium">
+        <span>🗑️</span><span>Delete Room</span>
+      </button>
+    ` : ''}`;
+
+  menu.classList.remove('hidden');
+  const rect = event && event.currentTarget && typeof event.currentTarget.getBoundingClientRect === 'function'
+    ? event.currentTarget.getBoundingClientRect()
+    : null;
+  let x = (event && event.clientX) ? event.clientX : (rect ? rect.right : 200);
+  let y = (event && event.clientY) ? event.clientY : (rect ? rect.bottom : 200);
+  const mw = 196;
+  const mh = isGeneral ? 84 : 196;
+  if (x + mw > window.innerWidth - 8) x = Math.max(8, window.innerWidth - mw - 8);
+  if (y + mh > window.innerHeight - 8) y = Math.max(8, window.innerHeight - mh - 8);
+  menu.style.left = `${x}px`;
+  menu.style.top = `${y}px`;
+};
+
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('warroom-branch-context-menu');
+  if (!menu || menu.classList.contains('hidden')) return;
+  if (!menu.contains(e.target)) closeBranchRowMenu();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeBranchRowMenu();
+});

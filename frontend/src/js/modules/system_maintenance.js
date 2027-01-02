@@ -1,4 +1,42 @@
     // ==============================================================
+    // --- Global Toast Helper (OSS + Pro fallback) ---
+    // ==============================================================
+    if (typeof window.showToast !== 'function') {
+      window.showToast = function(message, typeOrDuration = 'success', duration = 3500) {
+        let type = 'success';
+        let ms = 3500;
+        if (typeof typeOrDuration === 'number' && Number.isFinite(typeOrDuration) && typeOrDuration > 0) {
+          ms = typeOrDuration;
+        } else if (typeof typeOrDuration === 'string' && typeOrDuration.trim()) {
+          type = typeOrDuration.trim().toLowerCase();
+          ms = (typeof duration === 'number' && Number.isFinite(duration) && duration > 0)
+            ? duration
+            : ((type === 'error' || type === 'warning') ? 4500 : 3500);
+        }
+        const palette = {
+          error: 'border-rose-500/80 text-rose-200',
+          warning: 'border-amber-500/80 text-amber-200',
+          info: 'border-cyan-500/80 text-cyan-200',
+          success: 'border-emerald-500/80 text-emerald-300',
+        };
+        const toneCls = palette[type] || palette.success;
+        let container = document.getElementById('nexusdesk-global-toast');
+        if (!container) {
+          container = document.createElement('div');
+          container.id = 'nexusdesk-global-toast';
+          document.body.appendChild(container);
+        }
+        container.className = `fixed bottom-5 right-5 z-[200] max-w-md px-4 py-2.5 rounded-xl bg-slate-900/95 border ${toneCls} text-xs font-mono font-semibold shadow-2xl transition-all duration-200 flex items-center gap-2 pointer-events-none`;
+        container.innerText = message;
+        container.classList.remove('hidden', 'opacity-0');
+        if (window._nexusToastTimer) clearTimeout(window._nexusToastTimer);
+        window._nexusToastTimer = setTimeout(() => {
+          container.classList.add('hidden');
+        }, ms);
+      };
+    }
+
+    // ==============================================================
     // --- BL-SYS-01 / BL-SYS-57: Storage & Archival + Outbound Gateways ---
     // ==============================================================
     function sysEsc(s) {

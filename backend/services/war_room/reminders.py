@@ -68,6 +68,58 @@ def cancel_room_reminder(room_id: str, reminder_id: str = "all") -> int:
         save_room_reminders(room_id, all_rems)
     return cancelled_count
 
+
+def update_room_reminder(
+    room_id: str,
+    reminder_id: str,
+    updates: Dict[str, Any],
+) -> Optional[Dict[str, Any]]:
+    """Updates text, trigger timing, or target agent on a pending War Room reminder."""
+    all_rems = get_room_reminders(room_id, active_only=False)
+    target = next(
+        (r for r in all_rems if r.get("id") == reminder_id and r.get("status") == "pending"),
+        None,
+    )
+    if not target:
+        return None
+
+    new_text = updates.get("text")
+    if isinstance(new_text, str) and new_text.strip():
+        target["text"] = new_text.strip()
+
+    if "target_agent" in updates:
+        raw_target = updates.get("target_agent")
+        target["target_agent"] = (raw_target or "").strip() or None
+
+    trig = (updates.get("trigger_type") or target.get("trigger_type") or "relative_time").strip()
+    target["trigger_type"] = trig
+    now_ts = time.time()
+
+    if trig == "next_hop":
+        target["fire_at"] = None
+        target["label"] = updates.get("label") or "Next Hop"
+    elif trig == "after_agent":
+        target["fire_at"] = None
+        ag_name = target.get("target_agent")
+        target["label"] = updates.get("label") or (f"After @{ag_name} turn" if ag_name else "After Agent turn")
+    else:
+        delay_mins = updates.get("delay_minutes")
+        if delay_mins is not None:
+            mins = max(float(delay_mins), 0.5)
+            target["fire_at"] = now_ts + (mins * 60.0)
+            mins_lbl = int(mins) if float(mins).is_integer() else round(mins, 1)
+            target["label"] = updates.get("label") or f"In {mins_lbl}m"
+        elif updates.get("fire_at") is not None:
+            target["fire_at"] = float(updates["fire_at"])
+            if updates.get("label"):
+                target["label"] = updates["label"]
+
+    if not target.get("created_by"):
+        target["created_by"] = "operator"
+    target["updated_at"] = now_ts
+    save_room_reminders(room_id, all_rems)
+    return target
+
 def parse_natural_reminder_directive(
     text: str,
     participants: List[Dict[str, Any]],

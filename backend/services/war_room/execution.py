@@ -422,13 +422,61 @@ def score_directive_async_complexity(text: str) -> Tuple[int, List[str]]:
     return score, reasons
 
 
-def snapshot_war_room_deliverables(room_id: str) -> Dict[str, Tuple[float, int, int]]:
+def _quick_file_sha1(path: Path, size: int) -> str:
+    """Fast SHA-1 content fingerprint (full file up to 25 MB, head+tail+size for larger binaries)."""
+    import hashlib
+    try:
+        h = hashlib.sha1()
+        with path.open("rb") as fh:
+            if size <= 25 * 1024 * 1024:
+                while True:
+                    chunk = fh.read(65536)
+                    if not chunk:
+                        break
+                    h.update(chunk)
+            else:
+                h.update(fh.read(65536))
+                fh.seek(max(0, size - 65536))
+                h.update(fh.read(65536))
+                h.update(str(size).encode("ascii"))
+        return h.hexdigest()
+    except OSError:
+        return ""
+
+
+def user_requested_existing_deliverables(directive: str) -> bool:
+    """
+    Returns True only when the operator's prompt explicitly asks to show, open,
+    link, resend, or reference an existing deliverable file.
+    """
+    txt = (directive or "").strip()
+    if not txt:
+        return False
+    # Explicit filename with common deliverable extension mentioned by the user
+    if re.search(
+        r"\b[a-zA-Z0-9_\-\.]+\.(?:html|htm|pdf|pptx|ppt|docx|doc|xlsx|xls|csv|zip|md|json|png|jpg|jpeg|webp|svg|mp4|webm|mp3|wav|m4a)\b",
+        txt,
+        re.IGNORECASE,
+    ):
+        return True
+    # Explicit ask to show/resend/link existing deliverables
+    if re.search(
+        r"\b(?:show|display|open|link|send|give|attach|view|preview|download|share|re-?send|re-?attach|list|where\s+is)\b.{0,40}\b(?:deliverable|file|files|screenshot|image|video|audio|report|deck|artifact|output)s?\b",
+        txt,
+        re.IGNORECASE,
+    ):
+        return True
+    return False
+
+
+def snapshot_war_room_deliverables(room_id: str) -> Dict[str, Tuple[float, int, int, str]]:
     """
     Captures a lightweight snapshot of `{sandbox}/deliverables` files as
-    `{abs_path: (mtime, size, uid)}` so War Room turns can attach newly created
-    or updated deliverable files reliably.
+    `{abs_path: (mtime, size, uid, sha1)}` so War Room turns only attach
+    genuinely newly created or content-modified deliverable files (ignoring
+    unchanged files whose mtime was bumped by bulk cp/rsync/build scripts).
     """
-    snap: Dict[str, Tuple[float, int, int]] = {}
+    snap: Dict[str, Tuple[float, int, int, str]] = {}
     try:
         deliv_dir = get_room_sandbox_path(room_id or "general") / "deliverables"
         if not deliv_dir.exists() or not deliv_dir.is_dir():
@@ -440,7 +488,7 @@ def snapshot_war_room_deliverables(room_id: str) -> Dict[str, Tuple[float, int, 
                 continue
             try:
                 st = p.stat()
-                snap[str(p)] = (st.st_mtime, st.st_size, st.st_uid)
+                snap[str(p)] = (st.st_mtime, st.st_size, st.st_uid, _quick_file_sha1(p, st.st_size))
             except OSError:
                 continue
     except Exception:
@@ -481,8 +529,8 @@ def _reply_mentions_file_tokens(abs_path: str, haystack: str) -> bool:
 
 
 def diff_war_room_deliverables(
-    before: Dict[str, Tuple[float, int, int]],
-    after: Dict[str, Tuple[float, int, int]],
+    before: Dict[str, Tuple[float, int, int, str]],
+    after: Dict[str, Tuple[float, int, int, str]],
     *,
     reply_text: str = "",
     target_hint: str = "",
@@ -490,15 +538,26 @@ def diff_war_room_deliverables(
     wave_uids: Optional[List[Optional[int]]] = None,
 ) -> List[str]:
     """
-    Returns sorted absolute paths inside `deliverables/` created or modified
-    between `before` and `after`. For concurrent waves (`len(wave_uids) > 1`),
-    disambiguates shared-folder writes by unique Linux UID or reply token match.
+    Returns sorted absolute paths inside `deliverables/` genuinely created or
+    content-modified between `before` and `after`. Identical-content files whose
+    mtime was merely bumped by `cp -r` / `rsync` are ignored.
     """
     changed: List[Tuple[str, int]] = []
-    for path_str, (mtime, size, uid) in (after or {}).items():
+    for path_str, after_meta in (after or {}).items():
+        mtime, size, uid = after_meta[0], after_meta[1], after_meta[2]
+        sha1 = after_meta[3] if len(after_meta) > 3 else ""
         prev = (before or {}).get(path_str)
-        if prev is None or mtime > (prev[0] + 0.15) or size != prev[1]:
+        if prev is None:
             changed.append((path_str, uid))
+            continue
+        prev_mtime, prev_size = prev[0], prev[1]
+        prev_sha1 = prev[3] if len(prev) > 3 else ""
+        if size != prev_size:
+            changed.append((path_str, uid))
+        elif mtime > (prev_mtime + 0.15):
+            # Only treat as modified if content hash actually differs (or hashing unavailable)
+            if not sha1 or not prev_sha1 or sha1 != prev_sha1:
+                changed.append((path_str, uid))
 
     if not changed:
         return []
@@ -757,16 +816,18 @@ async def execute_agent_war_room_turn(
                     f"custom_hook={'ACTIVE' if recap_meta.get('has_custom_hook') else 'default'}, group=`{grp_name}`, group_broadcast={bcast_flag})"
                 )
             if lw_lines:
+                ex_aid = str(linked_cfg[0].get("agent_id") or "agent_02").strip().lower()
+                ex_sid = str(linked_cfg[0].get("scope_id") or "lapak_umkm_cgs").strip()
                 linked_workspaces_block = (
                     "\n[LINKED CHAT AGENT WORKSPACES & LIVE COLLECTORS]:\n"
                     + "\n".join(lw_lines)
                     + "\n  * Always read the Active Ledger Mirror path above directly in Python (always points to the live pruned current month).\n"
                     "  * To update the Chat Agent's extractor/rollover rules or `custom_recap_hook.py` directly from this War Room, emit:\n"
-                    "    `<chat_agent_recap_config>{\"agent_id\": \"agy\", \"scope_id\": \"lapak_umkm_cgs\", \"rules\": {\"capture_mode\": \"commerce_only\", \"extra_keywords\": [...], \"seasonal_keywords\": [...], \"min_recurring_posts\": 2}, \"hook_code\": \"def transform_entry(entry, context): ...\"}</chat_agent_recap_config>`\n"
+                    f"    `<chat_agent_recap_config>{{\"agent_id\": \"{ex_aid}\", \"scope_id\": \"{ex_sid}\", \"rules\": {{\"capture_mode\": \"commerce_only\", \"extra_keywords\": [...], \"seasonal_keywords\": [...], \"min_recurring_posts\": 2}}, \"hook_code\": \"def transform_entry(entry, context): ...\"}}</chat_agent_recap_config>`\n"
                     "  * To publish finished deliverables (clean overwrite, no drafts/symlinks) into the Chat Agent workspace, emit:\n"
-                    "    `<chat_agent_publish>{\"agent_id\": \"agy\", \"scope_id\": \"lapak_umkm_cgs\", \"files\": [{\"src\": \"deliverables/katalog_umkm_cgs_active.html\", \"dest\": \"katalog_umkm_cgs_active.html\"}]}</chat_agent_publish>`\n"
+                    f"    `<chat_agent_publish>{{\"agent_id\": \"{ex_aid}\", \"scope_id\": \"{ex_sid}\", \"files\": [{{\"src\": \"deliverables/katalog_umkm_cgs_active.html\", \"dest\": \"katalog_umkm_cgs_active.html\"}}]}}</chat_agent_publish>`\n"
                     "  * If `group_broadcast=ENABLED`, to make the Chat Agent send published catalog + intro video to its bound WhatsApp group, emit:\n"
-                    "    `<chat_agent_whatsapp>{\"agent_id\": \"agy\", \"scope_id\": \"lapak_umkm_cgs\", \"to\": \"bound_group\", \"files\": [\"katalog_umkm_cgs_active.html\", \"deliverables/panduan_katalog_umkm_cgs_ponsel.mp4\"], \"message\": \"Katalog UMKM CGS terbaru sudah diperbarui!\"}</chat_agent_whatsapp>`\n\n"
+                    f"    `<chat_agent_whatsapp>{{\"agent_id\": \"{ex_aid}\", \"scope_id\": \"{ex_sid}\", \"to\": \"bound_group\", \"files\": [\"katalog_umkm_cgs_active.html\", \"deliverables/panduan_katalog_umkm_cgs_ponsel.mp4\"], \"message\": \"Katalog UMKM CGS terbaru sudah diperbarui!\"}}</chat_agent_whatsapp>`\n\n"
                 )
     except Exception:
         linked_workspaces_block = ""
@@ -802,8 +863,12 @@ async def execute_agent_war_room_turn(
 
     shared_skills_block = ""
     try:
-        from services.chat_agents import format_shared_skills_for_prompt
-        sk_text = format_shared_skills_for_prompt({"shared_skills": {"mode": "all"}})
+        from services.extensions import format_shared_skills_for_prompt
+        sk_text = format_shared_skills_for_prompt(
+            {"shared_skills": {"mode": "all"}},
+            surface="war_room",
+            query=directive_text,
+        )
         if sk_text:
             shared_skills_block = f"{sk_text}\n\n"
     except Exception:
@@ -848,6 +913,10 @@ async def execute_agent_war_room_turn(
         f"  * When inside a top-level War Room (NOT already inside a sub-room branch) and a focused side-investigation, deep audit, scraping task, or risky refactor would clutter the main conversation or conflict with main deliverables, you may **propose** a 1-level Sub-Room Branch for operator approval by emitting:\n"
         f"    `<propose_branch>{{\"name\": \"short-branch-slug\", \"topic\": \"Focused goal for the isolated sub-room\", \"agents\": [\"Claude\", \"Agy\"], \"reason\": \"Why isolating this keeps the main War Room clean\"}}</propose_branch>`\n"
         f"  * This renders a 1-click **Approve & Create Branch** card for @user (it never auto-spawns a branch without operator approval).\n"
+        f"- NEXT-STEP ADVISOR CARD (BL-WAR-66 — OPTIONAL, CONCISE):\n"
+        f"  * When concluding a planning turn or when @user asks what to do next, you may emit ONE compact `<suggest_next>` block so NexusDesk renders a 1-click action card:\n"
+        f"    `<suggest_next>{{\"action\": \"apply_mode|goal|dispatch|branch|merge\", \"mode\": \"sequential|orchestrate_parallel|parallel|goal\", \"lead\": \"Claude\", \"turns\": 1, \"label\": \"Start Step 1 (Coach screen)\", \"prompt\": \"@Claude Go: build Step 1\", \"reason\": \"1-line why\"}}</suggest_next>`\n"
+        f"  * ACTION RULES (STRICT): Use `apply_mode` (with a ready-to-send `prompt`) to continue work right here in this room; use `goal` to start a multi-milestone `/goal` loop; use `dispatch` ONLY when `<EXISTING_BRANCHES>` shows open unmerged child branches under this room; use `merge` ONLY when inside a branch.\n"
         f"- WAR ROOM SCHEDULER (RECURRING & COMPLEX TASKS INSIDE THIS ROOM):\n"
         f"  * Instead of writing host Linux OS `crontab` scripts, schedule recurring collaborative War Room jobs directly via `<set_schedule>` (frequencies: `once`, `daily`, `weekdays`, `weekly`, `interval`; modes: `agent_dispatch`, `roundtable`, `static_notice`):\n"
         f"    `<set_schedule>{{\"title\": \"Refresh UMKM CGS Catalog\", \"prompt\": \"@Solaris @Claude refresh UMKM CGS catalog data and update deliverables/\", \"frequency\": \"daily\", \"time_hhmm\": \"08:30\", \"mode\": \"agent_dispatch\", \"targets\": [\"Solaris\", \"Claude\"]}}</set_schedule>`\n"

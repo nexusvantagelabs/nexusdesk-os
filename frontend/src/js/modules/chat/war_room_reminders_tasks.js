@@ -285,7 +285,7 @@ window.openWarRoomRemindersModal = function(initialTab = 'schedules') {
   fetchRoomReminders(activeWarRoomId);
   fetchRoomBgTasks(activeWarRoomId);
   const input = document.getElementById('wrs-input-prompt');
-  if (input) setTimeout(() => input.focus(), 50);
+  if (input) setTimeout(() => { autoResizeWrsPrompt(); input.focus(); }, 50);
 };
 
 window.switchWarRoomSchedulerTab = function(tabName = 'schedules') {
@@ -345,7 +345,7 @@ window.toggleWrsWeekday = function(dayIdx) {
 
 window.setWrsMode = function(mode) {
   wrsFormState.mode = mode || 'agent_dispatch';
-  ['agent_dispatch', 'static_notice', 'roundtable'].forEach(m => {
+  ['agent_dispatch', 'static_notice', 'command', 'roundtable'].forEach(m => {
     const b = document.getElementById(`wrs-mode-${m}`);
     if (!b) return;
     b.className = m === wrsFormState.mode
@@ -355,7 +355,7 @@ window.setWrsMode = function(mode) {
   const rtWrap = document.getElementById('wrs-roundtable-rounds-wrap');
   const tgtsSec = document.getElementById('wrs-targets-section');
   if (rtWrap) rtWrap.classList.toggle('hidden', wrsFormState.mode !== 'roundtable');
-  if (tgtsSec) tgtsSec.classList.toggle('hidden', wrsFormState.mode === 'static_notice');
+  if (tgtsSec) tgtsSec.classList.toggle('hidden', wrsFormState.mode === 'static_notice' || wrsFormState.mode === 'command');
 };
 
 window.toggleWrsTargetAgent = function(name) {
@@ -389,6 +389,42 @@ function renderWrsTargetAgentsSelector() {
   }).join('');
 }
 
+let _wrsPromptExpanded = false;
+
+window.autoResizeWrsPrompt = function() {
+  const el = document.getElementById('wrs-input-prompt');
+  const countEl = document.getElementById('wrs-prompt-char-count');
+  if (countEl && el) {
+    const len = (el.value || '').length;
+    countEl.innerText = `${len} char${len === 1 ? '' : 's'}`;
+  }
+  if (!el) return;
+  const minH = _wrsPromptExpanded ? 240 : 56;
+  const maxH = _wrsPromptExpanded ? 360 : 220;
+  el.style.height = 'auto';
+  const nextH = Math.min(Math.max(el.scrollHeight || minH, minH), maxH);
+  el.style.height = `${nextH}px`;
+};
+
+window.toggleWrsPromptExpand = function(forceState) {
+  _wrsPromptExpanded = typeof forceState === 'boolean' ? forceState : !_wrsPromptExpanded;
+  const el = document.getElementById('wrs-input-prompt');
+  const btn = document.getElementById('wrs-expand-prompt-btn');
+  if (el) {
+    el.classList.toggle('min-h-[240px]', _wrsPromptExpanded);
+    el.classList.toggle('max-h-[360px]', _wrsPromptExpanded);
+    el.classList.toggle('min-h-[56px]', !_wrsPromptExpanded);
+    el.classList.toggle('max-h-[220px]', !_wrsPromptExpanded);
+  }
+  if (btn) {
+    btn.innerText = _wrsPromptExpanded ? '⤡ Compact' : '⤢ Expand';
+    btn.className = _wrsPromptExpanded
+      ? 'text-[11px] text-[#79c0ff] bg-[#58a6ff]/15 border border-[#58a6ff]/50 rounded-md px-2 py-0.5 cursor-pointer transition'
+      : 'text-[11px] text-[#8b949e] hover:text-[#58a6ff] bg-[#161b22] border border-[#30363d] rounded-md px-2 py-0.5 cursor-pointer transition';
+  }
+  autoResizeWrsPrompt();
+};
+
 window.resetWarRoomScheduleForm = function() {
   const editEl = document.getElementById('wrs-edit-id');
   const promptEl = document.getElementById('wrs-input-prompt');
@@ -397,6 +433,7 @@ window.resetWarRoomScheduleForm = function() {
   const submitBtn = document.getElementById('wrs-submit-btn');
   const heading = document.getElementById('wrs-composer-heading');
   const cancelBtn = document.getElementById('wrs-cancel-edit-btn');
+  const card = document.getElementById('wrs-composer-card');
   if (editEl) editEl.value = '';
   if (promptEl) promptEl.value = '';
   if (timeEl) timeEl.value = '08:30';
@@ -404,11 +441,16 @@ window.resetWarRoomScheduleForm = function() {
   if (submitBtn) submitBtn.innerText = '+ Add Schedule';
   if (heading) heading.innerText = 'Quick Composer';
   if (cancelBtn) cancelBtn.classList.add('hidden');
+  if (card) {
+    card.classList.remove('border-[#58a6ff]/50', 'shadow-[0_0_0_1px_rgba(88,166,255,0.12)]');
+    card.classList.add('border-[#30363d]');
+  }
   wrsFormState.daysOfWeek = [0];
   wrsFormState.targets = ['Solaris'];
   setWrsFrequency('daily');
   setWrsMode('agent_dispatch');
   renderWrsTargetAgentsSelector();
+  toggleWrsPromptExpand(false);
 };
 
 window.saveWarRoomScheduleFromModal = async function() {
@@ -435,7 +477,7 @@ window.saveWarRoomScheduleFromModal = async function() {
         prompt: promptVal,
         frequency: wrsFormState.frequency,
         days_of_week: wrsFormState.daysOfWeek,
-        time_hhmm: timeVal,
+        time_hhmm: wrsFormState.frequency === 'interval' ? null : timeVal,
         interval_minutes: wrsFormState.frequency === 'interval' ? intervalVal : null,
         tz_offset_hours: tzOffset,
         mode: wrsFormState.mode,
@@ -473,6 +515,8 @@ window.editWarRoomSchedule = function(schedId) {
   const submitBtn = document.getElementById('wrs-submit-btn');
   const heading = document.getElementById('wrs-composer-heading');
   const cancelBtn = document.getElementById('wrs-cancel-edit-btn');
+  const card = document.getElementById('wrs-composer-card');
+  const scrollBody = document.getElementById('wrs-modal-scroll-body');
 
   if (editEl) editEl.value = s.id;
   if (promptEl) promptEl.value = s.prompt || s.title || '';
@@ -483,6 +527,10 @@ window.editWarRoomSchedule = function(schedId) {
   if (submitBtn) submitBtn.innerText = 'Save Changes';
   if (heading) heading.innerText = `Editing Schedule (${s.id})`;
   if (cancelBtn) cancelBtn.classList.remove('hidden');
+  if (card) {
+    card.classList.remove('border-[#30363d]');
+    card.classList.add('border-[#58a6ff]/50', 'shadow-[0_0_0_1px_rgba(88,166,255,0.12)]');
+  }
 
   wrsFormState.daysOfWeek = Array.isArray(s.days_of_week) && s.days_of_week.length ? [...s.days_of_week] : [0];
   wrsFormState.targets = Array.isArray(s.targets) && s.targets.length ? [...s.targets] : ['Solaris'];
@@ -497,7 +545,9 @@ window.editWarRoomSchedule = function(schedId) {
   }
   setWrsMode(s.mode || 'agent_dispatch');
   renderWrsTargetAgentsSelector();
-  if (promptEl) promptEl.focus();
+  toggleWrsPromptExpand(false);
+  if (scrollBody) scrollBody.scrollTo({ top: 0, behavior: 'smooth' });
+  if (promptEl) setTimeout(() => { autoResizeWrsPrompt(); promptEl.focus(); }, 20);
 };
 
 window.toggleWarRoomSchedule = async function(schedId) {
@@ -557,17 +607,31 @@ function renderWarRoomSchedulesList() {
       ? `<span class="px-2 py-0.5 rounded bg-[#bc8cff]/15 text-[#d2a8ff] border border-[#bc8cff]/40 text-[9.5px] font-semibold">🎯 ROUNDTABLE (${s.roundtable_rounds || 2}R)</span>`
       : mode === 'static_notice'
       ? `<span class="px-2 py-0.5 rounded bg-[#d29922]/15 text-[#e3b341] border border-[#d29922]/40 text-[9.5px] font-semibold">💬 STATIC NOTICE ($0 AI)</span>`
+      : mode === 'command'
+      ? `<span class="px-2 py-0.5 rounded bg-[#3fb950]/15 text-[#56d364] border border-[#3fb950]/40 text-[9.5px] font-semibold">⚙️ SHELL COMMAND ($0 AI)</span>`
       : `<span class="px-2 py-0.5 rounded bg-[#58a6ff]/15 text-[#79c0ff] border border-[#58a6ff]/40 text-[9.5px] font-semibold">🤖 AI DISPATCH (${_escapeWrsHtml((s.targets || []).map(t => '@' + t).join(', '))})</span>`;
     const creatorBadge = s.created_by && s.created_by !== 'operator'
       ? `<span class="px-1.5 py-0.5 rounded bg-[#3fb950]/10 text-[#56d364] border border-[#3fb950]/30 text-[9px] font-mono">by @${_escapeWrsHtml(s.created_by)}</span>`
       : `<span class="px-1.5 py-0.5 rounded bg-[#21262d] text-[#8b949e] border border-[#30363d] text-[9px] font-mono">by @Owner</span>`;
     const safeId = _escapeWrsHtml(s.id);
+    const freq = (s.frequency || 'daily').toLowerCase();
+    let cadenceSub = s.time_hhmm || '—';
+    if (freq === 'interval') {
+      const mins = Number(s.interval_minutes) || 60;
+      if (mins >= 60 && mins % 60 === 0) {
+        cadenceSub = `Every ${mins / 60}h`;
+      } else if (mins > 60) {
+        cadenceSub = `Every ${Math.floor(mins / 60)}h ${mins % 60}m`;
+      } else {
+        cadenceSub = `Every ${mins}m`;
+      }
+    }
     return `
       <div class="p-3 rounded-xl border transition ${enabled ? 'bg-[#0d1117] border-[#30363d]' : 'bg-[#0d1117]/40 border-[#30363d]/50 opacity-65'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-start gap-3 min-w-0 flex-1">
           <div class="px-2.5 py-1.5 rounded-lg bg-[#161b22] border border-[#30363d] text-center shrink-0 min-w-[92px]">
-            <div class="text-[10px] font-semibold text-[#58a6ff] leading-tight">${_escapeWrsHtml((s.frequency || 'daily').toUpperCase())}</div>
-            <div class="font-mono text-[10px] text-[#c9d1d9] mt-0.5">${_escapeWrsHtml(s.time_hhmm || (s.interval_minutes ? s.interval_minutes + 'm' : '—'))}</div>
+            <div class="text-[10px] font-semibold text-[#58a6ff] leading-tight">${_escapeWrsHtml(freq.toUpperCase())}</div>
+            <div class="font-mono text-[10px] text-[#c9d1d9] mt-0.5">${_escapeWrsHtml(cadenceSub)}</div>
           </div>
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex items-center gap-1.5 flex-wrap">
@@ -595,10 +659,120 @@ window.closeWarRoomRemindersModal = function() {
   if (modal) modal.classList.add('hidden');
 };
 
+let _warRoomReminderTriggerMode = 'relative_time';
+
+window.autoResizeWarRoomReminderInput = function() {
+  const el = document.getElementById('warroom-reminder-input');
+  const countEl = document.getElementById('warroom-reminder-char-count');
+  if (countEl && el) {
+    const len = (el.value || '').length;
+    countEl.innerText = `${len} char${len === 1 ? '' : 's'}`;
+  }
+  if (!el) return;
+  el.style.height = 'auto';
+  const nextH = Math.min(Math.max(el.scrollHeight || 54, 54), 180);
+  el.style.height = `${nextH}px`;
+};
+
+function _populateWarRoomReminderTargets(selectedTarget = '') {
+  const sel = document.getElementById('warroom-reminder-target-agent');
+  if (!sel) return;
+  let pool = [];
+  if (typeof getEffectiveWarRoomParticipants === 'function') {
+    pool = getEffectiveWarRoomParticipants() || [];
+  }
+  const names = Array.from(new Set(pool.map(p => p && p.name).filter(Boolean)));
+  if (selectedTarget && !names.includes(selectedTarget)) names.unshift(selectedTarget);
+  sel.innerHTML = `<option value="">None</option>` + names.map(n => {
+    const esc = _escapeWrsHtml(n);
+    return `<option value="${esc}" ${n === selectedTarget ? 'selected' : ''}>@${esc}</option>`;
+  }).join('');
+}
+
+window.setWarRoomReminderTriggerMode = function(mode = 'relative_time') {
+  _warRoomReminderTriggerMode = ['relative_time', 'next_hop', 'after_agent'].includes(mode) ? mode : 'relative_time';
+  ['relative_time', 'next_hop', 'after_agent'].forEach(m => {
+    const btn = document.getElementById(`rem-trig-${m}`);
+    if (!btn) return;
+    btn.className = m === _warRoomReminderTriggerMode
+      ? 'px-2 py-0.5 rounded-md bg-[#d29922]/15 text-[#e3b341] border border-[#d29922]/50 font-semibold cursor-pointer'
+      : 'px-2 py-0.5 rounded-md bg-[#161b22] text-[#8b949e] border border-[#30363d] hover:text-white cursor-pointer';
+  });
+  const delayWrap = document.getElementById('warroom-reminder-delay-wrap');
+  if (delayWrap) delayWrap.classList.toggle('hidden', _warRoomReminderTriggerMode !== 'relative_time');
+};
+
+window.resetWarRoomReminderForm = function() {
+  const editEl = document.getElementById('warroom-reminder-edit-id');
+  const input = document.getElementById('warroom-reminder-input');
+  const editBar = document.getElementById('warroom-reminder-edit-bar');
+  const editCtrls = document.getElementById('warroom-reminder-edit-controls');
+  const card = document.getElementById('warroom-reminder-composer-card');
+  const submitBtn = document.getElementById('warroom-reminder-submit-btn');
+  const delayEl = document.getElementById('warroom-reminder-delay-mins');
+  if (editEl) editEl.value = '';
+  if (input) input.value = '';
+  if (delayEl) delayEl.value = '15';
+  if (editBar) editBar.classList.add('hidden');
+  if (editCtrls) editCtrls.classList.add('hidden');
+  if (card) {
+    card.classList.remove('border-[#d29922]/55', 'shadow-[0_0_0_1px_rgba(210,153,34,0.15)]');
+    card.classList.add('border-[#30363d]');
+  }
+  if (submitBtn) {
+    submitBtn.innerText = '+ Add Reminder';
+    submitBtn.className = 'w-full sm:w-auto px-3.5 py-1.5 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-[#f0f6fc] border border-[#30363d] text-xs font-semibold transition cursor-pointer shrink-0';
+  }
+  setWarRoomReminderTriggerMode('relative_time');
+  _populateWarRoomReminderTargets('');
+  autoResizeWarRoomReminderInput();
+};
+
+window.editWarRoomReminder = function(remId) {
+  const r = (activeRoomReminders || []).find(x => x && x.id === remId);
+  if (!r) return;
+  const editEl = document.getElementById('warroom-reminder-edit-id');
+  const input = document.getElementById('warroom-reminder-input');
+  const editBar = document.getElementById('warroom-reminder-edit-bar');
+  const heading = document.getElementById('warroom-reminder-edit-heading');
+  const editCtrls = document.getElementById('warroom-reminder-edit-controls');
+  const card = document.getElementById('warroom-reminder-composer-card');
+  const submitBtn = document.getElementById('warroom-reminder-submit-btn');
+  const delayEl = document.getElementById('warroom-reminder-delay-mins');
+
+  if (editEl) editEl.value = r.id;
+  if (input) input.value = r.text || '';
+  if (editBar) editBar.classList.remove('hidden');
+  if (editCtrls) editCtrls.classList.remove('hidden');
+  const creatorLabel = r.created_by && r.created_by !== 'operator' ? `@${r.created_by}` : '@Owner';
+  if (heading) heading.innerHTML = `Editing Reminder (${_escapeWrsHtml(r.id)}) · <span class="text-[#56d364] normal-case">${_escapeWrsHtml('by ' + creatorLabel)}</span>`;
+  if (card) {
+    card.classList.remove('border-[#30363d]');
+    card.classList.add('border-[#d29922]/55', 'shadow-[0_0_0_1px_rgba(210,153,34,0.15)]');
+  }
+  if (submitBtn) {
+    submitBtn.innerText = 'Save Reminder';
+    submitBtn.className = 'w-full sm:w-auto px-3.5 py-1.5 rounded-lg bg-[#b07d14] hover:bg-[#c88f19] text-white border border-[#d29922] text-xs font-semibold transition cursor-pointer shrink-0';
+  }
+
+  const trig = ['next_hop', 'after_agent'].includes(r.trigger_type) ? r.trigger_type : 'relative_time';
+  setWarRoomReminderTriggerMode(trig);
+  if (delayEl) {
+    const remMins = r.fire_at ? Math.max(1, Math.round((Number(r.fire_at) - Date.now() / 1000) / 60)) : 15;
+    delayEl.value = String(remMins);
+  }
+  _populateWarRoomReminderTargets(r.target_agent || '');
+  if (card && typeof card.scrollIntoView === 'function') {
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  if (input) setTimeout(() => { autoResizeWarRoomReminderInput(); input.focus(); }, 30);
+};
+
 window.fillReminderPreset = function(text) {
   const input = document.getElementById('warroom-reminder-input');
   if (input) {
     input.value = text;
+    autoResizeWarRoomReminderInput();
     input.focus();
   }
 };
@@ -606,30 +780,51 @@ window.fillReminderPreset = function(text) {
 window.submitNewWarRoomReminder = async function() {
   const input = document.getElementById('warroom-reminder-input');
   const text = input ? input.value.trim() : '';
-  if (!text) return;
+  if (!text) {
+    if (input) input.focus();
+    return;
+  }
+  const editId = document.getElementById('warroom-reminder-edit-id')?.value?.trim() || '';
   try {
     const tzOffsetHours = -(new Date().getTimezoneOffset() / 60);
-    const res = await fetch('/api/war-room/reminders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        room_id: activeWarRoomId || 'general',
-        text: text,
-        timezone_offset_hours: tzOffsetHours
-      })
-    });
+    let res;
+    if (editId) {
+      const delayVal = parseFloat(document.getElementById('warroom-reminder-delay-mins')?.value || '15');
+      const targetAg = document.getElementById('warroom-reminder-target-agent')?.value?.trim() || '';
+      res = await fetch(`/api/war-room/reminders/${encodeURIComponent(editId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          room_id: activeWarRoomId || 'general',
+          text: text,
+          trigger_type: _warRoomReminderTriggerMode,
+          target_agent: targetAg,
+          delay_minutes: _warRoomReminderTriggerMode === 'relative_time' ? (isFinite(delayVal) && delayVal > 0 ? delayVal : 15) : null,
+        })
+      });
+    } else {
+      res = await fetch('/api/war-room/reminders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          room_id: activeWarRoomId || 'general',
+          text: text,
+          timezone_offset_hours: tzOffsetHours
+        })
+      });
+    }
     const contentType = res.headers.get('content-type') || '';
     const data = contentType.includes('application/json') ? await res.json() : { detail: await res.text() };
     if (res.ok) {
-      if (input) input.value = '';
+      resetWarRoomReminderForm();
       activeRoomReminders = data.reminders || (data.reminder ? [...activeRoomReminders, data.reminder] : activeRoomReminders);
       renderWarRoomRemindersTray();
       renderWarRoomRemindersModalList();
     } else {
-      alert('Failed to schedule reminder: ' + (data.detail || `HTTP ${res.status}`));
+      alert(`Failed to ${editId ? 'update' : 'schedule'} reminder: ` + (data.detail || `HTTP ${res.status}`));
     }
   } catch (e) {
-    alert('Error scheduling reminder: ' + e.message);
+    alert(`Error ${editId ? 'updating' : 'scheduling'} reminder: ` + e.message);
   }
 };
 
@@ -682,13 +877,26 @@ function renderWarRoomRemindersModalList() {
     const safeTxt = _escapeWrsHtml(r.text || '');
     const safeId = (r.id || '').replace(/'/g, "\\'");
     const dueDisp = _escapeWrsHtml(_formatReminderDueBadge(r) + (r.label && r.label !== _formatReminderDueBadge(r) ? ` · ${r.label}` : ''));
+    const creatorBadge = r.created_by && r.created_by !== 'operator'
+      ? `<span class="px-1.5 py-0.5 rounded bg-[#3fb950]/10 text-[#56d364] border border-[#3fb950]/30 text-[9.5px] font-mono font-semibold">by @${_escapeWrsHtml(r.created_by)}</span>`
+      : `<span class="px-1.5 py-0.5 rounded bg-[#21262d] text-[#c9d1d9] border border-[#30363d] text-[9.5px] font-mono font-semibold">by @Owner</span>`;
+    const targetBadge = r.target_agent
+      ? `<span class="px-1.5 py-0.5 rounded bg-[#58a6ff]/10 text-[#79c0ff] border border-[#58a6ff]/30 text-[9.5px] font-mono">→ @${_escapeWrsHtml(r.target_agent)}</span>`
+      : '';
     return `
-      <div class="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800 gap-2">
-        <div class="min-w-0 flex-1">
-          <div class="text-slate-100 font-bold text-[11px] truncate" title="${safeTxt}">⏰ ${safeTxt}</div>
-          <div class="text-[10px] text-amber-300 font-mono">Trigger: ${dueDisp}</div>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between p-2.5 rounded-xl bg-[#0d1117] border border-[#30363d] gap-2.5">
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${creatorBadge}
+            ${targetBadge}
+            <span class="text-[10px] text-[#e3b341] font-mono">Trigger: ${dueDisp}</span>
+          </div>
+          <div class="text-[#f0f6fc] font-medium text-[11.5px] leading-snug line-clamp-2" title="${safeTxt}">⏰ ${safeTxt}</div>
         </div>
-        <button type="button" onclick="event.stopPropagation(); cancelWarRoomReminder('${safeId}', event)" class="px-2 py-0.5 rounded bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800 text-[10px] cursor-pointer shrink-0">Cancel</button>
+        <div class="flex items-center justify-end gap-1.5 shrink-0">
+          <button type="button" onclick="event.stopPropagation(); editWarRoomReminder('${safeId}')" class="px-2 py-1 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-[#c9d1d9] border border-[#30363d] text-[10.5px] font-medium cursor-pointer transition">✏️ Edit</button>
+          <button type="button" onclick="event.stopPropagation(); cancelWarRoomReminder('${safeId}', event)" class="px-2 py-1 rounded-lg bg-[#f85149]/10 hover:bg-[#f85149]/25 text-[#f85149] border border-[#f85149]/30 text-[10.5px] font-medium cursor-pointer transition">Cancel</button>
+        </div>
       </div>
     `;
   }).join('');

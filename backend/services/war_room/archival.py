@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from core.config import DATA_DIR, safe_path_exists
+from core.config import ARCHIVES_DIR, DATA_DIR, get_env_value, safe_path_exists
 from services.war_room.context_engine import (
     build_deterministic_summary,
     clear_room_context_state,
@@ -34,8 +34,22 @@ from services.war_room.execution import (
     read_war_room_history,
 )
 
-from core.config import ARCHIVES_DIR
-ARCHIVES_ROOT = ARCHIVES_DIR
+ARCHIVES_ROOT = Path(get_env_value("NEXUS_WARROOM_ARCHIVES_DIR", "")) if get_env_value("NEXUS_WARROOM_ARCHIVES_DIR", "") else ARCHIVES_DIR
+
+
+def get_archives_root() -> Path:
+    """Returns a writable archives directory, falling back to DATA_DIR/archives if shared root is not writable."""
+    candidates = [ARCHIVES_ROOT, DATA_DIR / "archives"]
+    for cand in candidates:
+        try:
+            cand.mkdir(parents=True, exist_ok=True)
+            if os.access(cand, os.W_OK):
+                return cand
+        except (PermissionError, OSError):
+            continue
+    fallback = DATA_DIR / "archives"
+    fallback.mkdir(parents=True, exist_ok=True)
+    return fallback
 
 
 def _safe_filename(name: str) -> str:
@@ -362,16 +376,16 @@ def archive_room_to_zip(
     messages: List[Dict[str, Any]],
 ) -> Path:
     """Packages README, metadata, transcript, and sandbox files into an archives/*.zip file and verifies integrity."""
-    ARCHIVES_ROOT.mkdir(parents=True, exist_ok=True)
+    archives_dir = get_archives_root()
     try:
-        os.chmod(ARCHIVES_ROOT, 0o777)
+        os.chmod(archives_dir, 0o777)
     except Exception:
         pass
 
     room_name = room_meta.get("name") or room_id
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     zip_name = f"{_safe_filename(room_name)}_{room_id}_{ts}.zip"
-    zip_path = ARCHIVES_ROOT / zip_name
+    zip_path = archives_dir / zip_name
 
     transcript_jsonl = "\n".join(json.dumps(m, ensure_ascii=False) for m in messages)
     transcript_md = _build_transcript_markdown(room_name, room_id, messages)
@@ -528,5 +542,5 @@ def get_delete_preview(room_id: str, room_meta: Dict[str, Any]) -> Dict[str, Any
         "room_name": room_meta.get("name") or room_id,
         "message_count": len(messages),
         "sandbox_stats": stats,
-        "archive_dir": str(ARCHIVES_ROOT),
+        "archive_dir": str(get_archives_root()),
     }

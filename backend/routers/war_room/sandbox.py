@@ -341,6 +341,36 @@ def war_room_sandbox_file(
         return FileResponse(target, media_type=mime_type or "application/octet-stream", filename=target.name)
     if ext in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"}:
         return FileResponse(target, media_type=mime_type or "image/png")
+    if ext in {".mp4", ".webm", ".mov", ".m4v", ".ogv", ".mkv"}:
+        video_mime = mime_type if (mime_type and mime_type.startswith("video/")) else {
+            ".mp4": "video/mp4",
+            ".m4v": "video/mp4",
+            ".webm": "video/webm",
+            ".mov": "video/quicktime",
+            ".ogv": "video/ogg",
+            ".mkv": "video/x-matroska",
+        }.get(ext, "video/mp4")
+        return FileResponse(
+            target,
+            media_type=video_mime,
+            headers={"Content-Disposition": f'inline; filename="{target.name}"'},
+        )
+    if ext in {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".weba"}:
+        audio_mime = mime_type if (mime_type and mime_type.startswith("audio/")) else {
+            ".mp3": "audio/mpeg",
+            ".wav": "audio/wav",
+            ".m4a": "audio/mp4",
+            ".aac": "audio/aac",
+            ".ogg": "audio/ogg",
+            ".opus": "audio/ogg; codecs=opus",
+            ".flac": "audio/flac",
+            ".weba": "audio/webm",
+        }.get(ext, "audio/mpeg")
+        return FileResponse(
+            target,
+            media_type=audio_mime,
+            headers={"Content-Disposition": f'inline; filename="{target.name}"'},
+        )
     if ext == ".pdf":
         return FileResponse(target, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{target.name}"'})
     if ext in {".html", ".htm"}:

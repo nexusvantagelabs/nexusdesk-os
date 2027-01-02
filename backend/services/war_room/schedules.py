@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from core.config import DATA_DIR, broadcast_event, get_operator_name
+from core.config import DATA_DIR, broadcast_event, get_instance_user_context, get_operator_name
 
 _WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 _WEEKDAY_LOOKUP = {
@@ -85,7 +85,9 @@ def format_schedule_human(sched: Dict[str, Any]) -> str:
         names = ", ".join(_WEEKDAY_NAMES[d] for d in days)
         return f"Weekly ({names}) · {dt_disp} ({tz_lbl})"
     if freq == "interval":
-        mins = max(5, int(sched.get("interval_minutes") or 60))
+        mode_low = (sched.get("mode") or "agent_dispatch").lower()
+        min_iv = 1 if mode_low == "command" else 5
+        mins = max(min_iv, int(sched.get("interval_minutes") or 60))
         if mins % 60 == 0:
             hrs = mins // 60
             return f"Every {hrs}h"
@@ -104,7 +106,9 @@ def compute_next_run_ts(sched: Dict[str, Any], now_ts: Optional[float] = None) -
     tz = timezone(timedelta(hours=tz_off))
 
     if freq == "interval":
-        mins = max(5, int(sched.get("interval_minutes") or 60))
+        mode_low = (sched.get("mode") or "agent_dispatch").lower()
+        min_iv = 1 if mode_low == "command" else 5
+        mins = max(min_iv, int(sched.get("interval_minutes") or 60))
         return now + (mins * 60)
 
     if freq == "once":
@@ -237,7 +241,7 @@ def upsert_room_schedule(room_id: str, payload: Dict[str, Any]) -> Dict[str, Any
         freq = "daily"
 
     mode = (payload.get("mode") or (prev or {}).get("mode") or "agent_dispatch").lower()
-    if mode not in ("static_notice", "agent_dispatch", "roundtable"):
+    if mode not in ("static_notice", "agent_dispatch", "roundtable", "command"):
         mode = "agent_dispatch"
 
     targets = payload.get("targets") if payload.get("targets") is not None else (prev or {}).get("targets") or ["Solaris"]
@@ -251,6 +255,7 @@ def upsert_room_schedule(room_id: str, payload: Dict[str, Any]) -> Dict[str, Any
         "room_id": rid,
         "title": title_txt or "War Room Task",
         "prompt": prompt_txt or title_txt,
+        "command": (payload.get("command") if payload.get("command") is not None else (prev or {}).get("command") or "").strip(),
         "frequency": freq,
         "days_of_week": _normalize_days(payload.get("days_of_week") if payload.get("days_of_week") is not None else (prev or {}).get("days_of_week")),
         "time_hhmm": payload.get("time_hhmm") or (prev or {}).get("time_hhmm") or "08:30",
@@ -347,7 +352,7 @@ def manage_room_schedule_action(
         return {"id": sid, "title": target.get("title"), "deleted": ok} if ok else None
     if act == "update" and isinstance(updates, dict):
         merged = dict(target)
-        for k in ("title", "prompt", "frequency", "days_of_week", "time_hhmm", "interval_minutes", "mode", "targets", "roundtable_rounds", "push_to_owner_channel", "enabled"):
+        for k in ("title", "prompt", "command", "frequency", "days_of_week", "time_hhmm", "interval_minutes", "mode", "targets", "roundtable_rounds", "push_to_owner_channel", "enabled"):
             if k in updates and updates[k] is not None:
                 merged[k] = updates[k]
         return upsert_room_schedule(rid, merged)
@@ -505,6 +510,68 @@ async def fire_room_schedule(room_id: str, sched: Dict[str, Any], manual: bool =
 
     trigger_tag = "MANUAL TEST RUN" if manual else "SCHEDULED RUN"
 
+    if mode == "command":
+        from services.war_room.tasks import get_room_sandbox_path
+
+        cmd = (sched.get("command") or prompt_txt or "").strip()
+        if not cmd:
+            return {"status": "skipped_empty_command", "schedule_id": sched.get("id")}
+        s_path = get_room_sandbox_path(rid)
+        from core.config import get_default_instance_key
+        from core.platform_compat import IS_WINDOWS, build_shell_exec_argv, build_user_exec_cmd
+        ctx = get_instance_user_context()
+        run_user = ctx.get("user") or get_default_instance_key()
+        sched_env = {
+            "PYTHONUNBUFFERED": "1",
+            "WARROOM_SANDBOX": str(s_path),
+            "WARROOM_SCRATCH": str(s_path / "scratch"),
+            "WARROOM_DELIVERABLES": str(s_path / "deliverables"),
+        }
+        argv, proc_env = build_user_exec_cmd(
+            run_user,
+            build_shell_exec_argv(cmd, use_umask=not IS_WINDOWS),
+            sched_env,
+        )
+        proc = await asyncio.create_subprocess_exec(
+            *argv,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
+            cwd=str(s_path),
+            env=proc_env,
+        )
+        out_txt = ""
+        rc = 0
+        try:
+            out_bytes, _ = await asyncio.wait_for(proc.communicate(), timeout=45.0)
+            out_txt = (out_bytes or b"").decode("utf-8", errors="replace").strip()
+            rc = proc.returncode or 0
+        except asyncio.TimeoutError:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+            rc = -1
+            out_txt = "Command timed out after 45s."
+
+        if rc == 0 and not out_txt and not manual:
+            return {"status": "fired_command_silent", "schedule_id": sched.get("id")}
+
+        cmd_msg = {
+            "id": str(uuid.uuid4()),
+            "room_id": rid,
+            "sender": "NexusDesk Scheduler",
+            "sender_type": "system",
+            "text": (
+                f"⚙️ **WAR ROOM COMMAND · {trigger_tag}** (`{sched.get('id')}` · $0 AI tokens)\n"
+                f"**Job**: *{sched.get('title')}* · Exit: `{rc}`"
+                + (f"\n```text\n{out_txt[:1200]}\n```" if out_txt else "\n_(No output)_")
+            ),
+            "timestamp": now,
+        }
+        append_war_room_message(cmd_msg, room_id=rid)
+        await broadcast_event("war_room_message", cmd_msg)
+        return {"status": "fired_command", "schedule_id": sched.get("id"), "exit_code": rc}
+
     if mode == "static_notice":
         notice_msg = {
             "id": str(uuid.uuid4()),
@@ -563,12 +630,20 @@ async def fire_room_schedule(room_id: str, sched: Dict[str, Any], manual: bool =
             return {"status": "dispatched_roundtable", "schedule_id": sched.get("id")}
 
     # Agent Dispatch (or fallback if <2 roundtable panelists)
+    explicit_max_turns = sched.get("max_turns")
+    if explicit_max_turns is not None:
+        sched_max_turns = min(max(int(explicit_max_turns), 1), 20)
+    elif len(targets) == 1 and targets[0].lower() not in ("everyone", "everyagents"):
+        sched_max_turns = 1
+    else:
+        sched_max_turns = min(max(len(targets), 2), 4)
+
     if is_room_busy(rid) and not manual:
         safe_rid = _safe_room_key(rid)
         queue_operator_directive(safe_rid, {
             "id": f"sched_q_{uuid.uuid4().hex[:6]}",
             "message": full_directive + push_note,
-            "max_turns": 4,
+            "max_turns": sched_max_turns,
             "handoff_enabled": True,
             "origin_channel": "whatsapp" if sched.get("push_to_owner_channel") else "scheduler",
             "queued_at": now,
@@ -593,7 +668,7 @@ async def fire_room_schedule(room_id: str, sched: Dict[str, Any], manual: bool =
         message=full_directive + push_note,
         room_id=rid,
         handoff_enabled=True,
-        max_turns=4,
+        max_turns=sched_max_turns,
         skip_user_echo=True,
         origin_channel="whatsapp" if sched.get("push_to_owner_channel") else "scheduler",
     )

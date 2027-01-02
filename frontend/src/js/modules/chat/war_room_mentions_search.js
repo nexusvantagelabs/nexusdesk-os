@@ -39,6 +39,7 @@ function getMentionAutocompleteOptions(query) {
 
 function handleWarRoomInputChange(e) {
   if (e && e.isComposing) return;
+  if (typeof updateWarRoomAdaptiveTurnsUI === 'function') updateWarRoomAdaptiveTurnsUI();
   const input = e.target;
   const popover = document.getElementById('warroom-mention-popover');
   if (!input || !popover) return;
@@ -108,6 +109,7 @@ function applyWarRoomMentionAutocomplete(tag) {
   const replacedBefore = textBefore.replace(/(^|\s)@([a-zA-Z0-9_\-]*)$/, `$1@${tag} `);
   input.value = replacedBefore + textAfter;
   if (popover) popover.classList.add('hidden');
+  if (typeof updateWarRoomAdaptiveTurnsUI === 'function') updateWarRoomAdaptiveTurnsUI();
   input.focus();
 }
 
@@ -172,8 +174,8 @@ window.autoResizeTextarea = function(el, ev) {
   if (ev && ev.isComposing) return;
 
   const val = el.value || '';
-  const minH = el.id === 'warroom-text-input' ? 42 : 38;
-  const maxH = el.id === 'warroom-text-input' ? 140 : 130;
+  const minH = el.id === 'warroom-text-input' ? 58 : 38;
+  const maxH = el.id === 'warroom-text-input' ? 240 : 130;
 
   if (!val) {
     if (el._lastAutoHeight && el._lastAutoHeight !== minH) {

@@ -225,22 +225,35 @@ class WarRoomGoalStartRequest(BaseModel):
     milestones: Optional[List[Any]] = None
     verify_cmd: Optional[str] = ""
     max_turns: Optional[int] = 10
+    lead_agent: Optional[str] = None
+    autonomy_mode: Optional[str] = "milestone_gates"  # copilot | milestone_gates | full_auto
+    execution_style: Optional[str] = "sequential"     # sequential | parallel_rounds (BL-WAR-76)
+    state_cmd: Optional[str] = ""                     # optional sandbox hook printed before each round
+    stop_cmd: Optional[str] = ""                      # optional sandbox hook; exit 0 completes loop
+    round_participants: Optional[List[str]] = None    # optional subset of agents for parallel_rounds
 
 class WarRoomGoalControlRequest(BaseModel):
-    action: str  # pause | resume | stop | reset | toggle_milestone
+    action: str  # pause | resume | stop | reset | toggle_milestone | set_autonomy | revise_milestone
     milestone_id: Optional[str] = None
     max_turns: Optional[int] = None
+    autonomy_mode: Optional[str] = None
+    feedback: Optional[str] = None
 
 class WarRoomPlanDraftRequest(BaseModel):
     objective: str
     verify_cmd: Optional[str] = ""
     max_turns: Optional[int] = 10
+    lead_agent: Optional[str] = None
+    autonomy_mode: Optional[str] = "milestone_gates"
+    draft_depth: Optional[str] = "fast"  # "fast" (Dispatcher LLM, ~2s) | "deep" (Real @Lead CLI)
 
 class WarRoomPlanUpdateRequest(BaseModel):
     objective: Optional[str] = None
     steps: Optional[List[Any]] = None
     verify_cmd: Optional[str] = None
     max_turns: Optional[int] = None
+    lead_agent: Optional[str] = None
+    autonomy_mode: Optional[str] = None
 
 class WarRoomPlanApproveRequest(BaseModel):
     action: Optional[str] = "approve"  # approve | reject
@@ -248,6 +261,8 @@ class WarRoomPlanApproveRequest(BaseModel):
     steps: Optional[List[Any]] = None
     verify_cmd: Optional[str] = None
     max_turns: Optional[int] = None
+    lead_agent: Optional[str] = None
+    autonomy_mode: Optional[str] = None
 
 class WarRoomAgentModelRequest(BaseModel):
     room_id: str

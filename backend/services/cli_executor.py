@@ -108,36 +108,76 @@ def list_active_room_procs() -> List[Dict[str, Any]]:
             })
     return active
 
-def _inspect_proc_group_activity(pgid: int, room_id: Optional[str], start_ts: float) -> Tuple[Optional[str], bool]:
+def _latest_workspace_file_activity(
+    base_dir: Path,
+    subdirs: Tuple[str, ...],
+    start_ts: float,
+    max_depth: int = 3,
+) -> Tuple[Optional[str], float]:
+    """Finds the newest modified deliverable/render file under base_dir/subdirs since start_ts."""
+    latest_label: Optional[str] = None
+    latest_mtime = 0.0
+    for sub in subdirs:
+        sdir = base_dir / sub
+        if not sdir.exists() or not sdir.is_dir():
+            continue
+        stack: List[Tuple[Path, int]] = [(sdir, 0)]
+        scanned = 0
+        while stack and scanned < 400:
+            cur, depth = stack.pop()
+            try:
+                for fp in cur.iterdir():
+                    scanned += 1
+                    if scanned > 400:
+                        break
+                    if fp.is_dir():
+                        if depth < max_depth and not fp.name.startswith("__"):
+                            stack.append((fp, depth + 1))
+                        continue
+                    if (
+                        fp.name in ("search_web.py", "fuzzy_match_helper.py")
+                        or fp.name.startswith("error_")
+                        or fp.name.startswith(".")
+                        or fp.suffix.lower() in (".pyc", ".tmp", ".lock")
+                    ):
+                        continue
+                    try:
+                        mtime = fp.stat().st_mtime
+                    except OSError:
+                        continue
+                    if mtime >= start_ts - 0.5 and mtime >= latest_mtime:
+                        latest_mtime = mtime
+                        latest_label = f"Writing {sub}/{fp.name}"
+            except Exception:
+                continue
+    return latest_label, latest_mtime
+
+
+def _inspect_proc_group_activity(
+    pgid: int,
+    room_id: Optional[str],
+    start_ts: float,
+    workspace_dir: Optional[str] = None,
+) -> Tuple[Optional[str], bool]:
     """
-    BL-EVO-25: Inspects /proc for active child tool processes in the agent's process group (pgid)
-    and checks sandbox scratch/deliverables for modified files since turn start.
+    BL-EVO-25 & CA-BL-065: Inspects active child tool processes in the agent's process group (pgid)
+    and checks sandbox / workspace deliverables for modified files since turn start.
     Returns: (human_readable_activity, has_real_activity)
     """
     latest_file_activity = None
-    latest_file_mtime = 0.0
     if room_id:
-        from core.config import SANDBOXES_DIR
-        for sub in ("deliverables", "scratch"):
-            sdir = SANDBOXES_DIR / room_id / sub
-            if sdir.exists():
-                try:
-                    for fp in sdir.iterdir():
-                        if not fp.is_file():
-                            continue
-                        if (
-                            fp.name in ("search_web.py", "fuzzy_match_helper.py")
-                            or fp.name.startswith("error_")
-                            or fp.name.startswith(".")
-                            or fp.suffix.lower() in (".pyc", ".tmp", ".lock")
-                        ):
-                            continue
-                        mtime = fp.stat().st_mtime
-                        if mtime >= start_ts - 0.5 and mtime >= latest_file_mtime:
-                            latest_file_mtime = mtime
-                            latest_file_activity = f"Writing {sub}/{fp.name}"
-                except Exception:
-                    pass
+        latest_file_activity, _ = _latest_workspace_file_activity(
+            SANDBOXES_DIR / room_id, ("deliverables", "scratch"), start_ts, max_depth=2
+        )
+    elif workspace_dir:
+        try:
+            ws_p = Path(workspace_dir)
+            if ws_p.exists() and ws_p.is_dir():
+                latest_file_activity, _ = _latest_workspace_file_activity(
+                    ws_p, ("deliverables", ".render_tmp_ve", "scratch"), start_ts, max_depth=4
+                )
+        except Exception:
+            pass
 
     child_cmds = inspect_process_tree_cmds(pgid)
 
@@ -185,6 +225,8 @@ async def _run_tracked_proc(
     agent_engine: Optional[str] = None,
     agent_model: Optional[str] = None,
     env: Optional[Dict[str, str]] = None,
+    run_state: Optional[Dict[str, Any]] = None,
+    mid_run_stall_seconds: float = 240.0,
 ) -> Tuple[bytes, bytes, bool]:
     """
     Spawns a child, registers it under a unique per-process key (so concurrent agents in the same room
@@ -230,6 +272,7 @@ async def _run_tracked_proc(
 
     was_soft_intercepted = False
     dead_provider_stalled = False
+    mid_run_stalled = False
     soft_limit = soft_timeout_seconds if (soft_timeout_seconds and soft_timeout_seconds < timeout_seconds) else None
 
     async def _soft_interceptor():
@@ -249,35 +292,66 @@ async def _run_tracked_proc(
             pass
 
     async def _telemetry_and_stall_poller():
-        nonlocal was_soft_intercepted, dead_provider_stalled
+        nonlocal was_soft_intercepted, dead_provider_stalled, mid_run_stalled
         if not agent_name:
             return
         ever_had_real_activity = False
         last_io_rchar = _inspect_proc_group_io_rchar(proc.pid)
         last_io_advance_time = start_ts
+        last_activity_ts = start_ts
+        last_stream_bytes = 0
+        last_file_mtime = 0.0
         last_nx_status_count = 0
         last_preview_sent = ""
+        last_activity_label = ""
         eng_lower = (agent_engine or "").lower().strip()
         # BL-EVO-28: Streaming engines (hermes, codex, opencode, native) expect early tokens (75s).
         # Buffered non-streaming CLI engines (agy, claude text mode) receive data over sockets while generating (150s).
         stall_threshold_sec = 150.0 if eng_lower in ("agy", "claude") else 95.0 if eng_lower == "native" else 75.0
+        effective_mid_stall_sec = max(180.0, float(mid_run_stall_seconds or 240.0))
 
         try:
             while proc.returncode is None:
                 await asyncio.sleep(1.0)
                 if proc.returncode is not None:
                     break
-                elapsed = time.time() - start_ts
-                proc_activity, has_proc_or_file = _inspect_proc_group_activity(proc.pid, room_id, start_ts)
+                now_ts = time.time()
+                elapsed = now_ts - start_ts
+                proc_activity, has_proc_or_file = _inspect_proc_group_activity(
+                    proc.pid, room_id, start_ts, workspace_dir=cwd
+                )
                 if has_proc_or_file:
                     ever_had_real_activity = True
+                    # Active child tool process (⚙️) continuously refreshes liveness;
+                    # file writes refresh liveness when a newer file mtime is observed.
+                    if proc_activity and proc_activity.startswith("⚙️"):
+                        last_activity_ts = now_ts
+                    else:
+                        if room_id:
+                            _, cur_fm = _latest_workspace_file_activity(
+                                SANDBOXES_DIR / room_id, ("deliverables", "scratch"), start_ts, max_depth=2
+                            )
+                        else:
+                            _, cur_fm = _latest_workspace_file_activity(
+                                Path(cwd), ("deliverables", ".render_tmp_ve", "scratch"), start_ts, max_depth=4
+                            )
+                        if cur_fm > last_file_mtime + 0.1:
+                            last_file_mtime = cur_fm
+                            last_activity_ts = now_ts
 
                 # Inspect /proc/<pid>/io read character throughput to detect active incoming data
                 curr_io_rchar = _inspect_proc_group_io_rchar(proc.pid)
                 if curr_io_rchar > last_io_rchar + 1024:  # At least 1KB data advance
                     last_io_rchar = curr_io_rchar
-                    last_io_advance_time = time.time()
+                    last_io_advance_time = now_ts
+                    last_activity_ts = now_ts
                     ever_had_real_activity = True
+
+                # Stream byte growth refreshes liveness
+                cur_stream_bytes = sum(len(c) for c in stdout_chunks) + sum(len(c) for c in stderr_chunks)
+                if cur_stream_bytes > last_stream_bytes:
+                    last_stream_bytes = cur_stream_bytes
+                    last_activity_ts = now_ts
 
                 # BL-EVO-50: Parse live [NX_STATUS] progress markers from nexus-cli stderr
                 nx_status_label = None
@@ -292,7 +366,8 @@ async def _run_tracked_proc(
                         nx_status_label = nx_lines[-1][:84]
                         if len(nx_lines) > last_nx_status_count:
                             last_nx_status_count = len(nx_lines)
-                            last_io_advance_time = time.time()
+                            last_io_advance_time = now_ts
+                            last_activity_ts = now_ts
                             ever_had_real_activity = True
 
                 # Inspect stdout/stderr stream progress beyond initial CLI banner lines
@@ -330,6 +405,11 @@ async def _run_tracked_proc(
                     activity_label = "🔎 Evaluating data schema & formulating response..."
                 else:
                     activity_label = "⏳ Processing reasoning stream..."
+                last_activity_label = activity_label
+
+                if run_state is not None:
+                    run_state["ever_had_real_activity"] = ever_had_real_activity
+                    run_state["last_activity_label"] = last_activity_label
 
                 stream_preview = None
                 if clean_lines:
@@ -368,13 +448,28 @@ async def _run_tracked_proc(
                     except Exception:
                         pass
 
-                # BL-EVO-25 & BL-EVO-28: Per-Engine, Data-Flow Aware Dead-Provider Stall Guard
+                # Layer 1A (BL-EVO-28): Startup Dead-Provider Stall Guard
                 # Aborts ONLY if there is zero stdout, zero child tool procs, zero file writes AND zero I/O throughput for stall_threshold_sec
-                io_stalled_duration = time.time() - last_io_advance_time
+                io_stalled_duration = now_ts - last_io_advance_time
+                idle_duration = now_ts - last_activity_ts
                 if elapsed >= stall_threshold_sec and not ever_had_real_activity and io_stalled_duration >= stall_threshold_sec:
                     dead_provider_stalled = True
                     was_soft_intercepted = True
-                    print(f"[CLI_EXECUTOR] ⚡ BL-EVO-28 Dead-Provider Stall Guard triggered at {int(elapsed)}s for {agent_name} [{agent_engine}] in {room_id or 'workflow'}. Aborting for failover...")
+                    if run_state is not None:
+                        run_state["dead_provider_stalled"] = True
+                    print(f"[CLI_EXECUTOR] ⚡ BL-EVO-28 Dead-Provider Stall Guard triggered at {int(elapsed)}s for {agent_name} [{agent_engine}] in {room_id or 'chat_agent'}. Aborting...")
+                    _terminate_proc(proc)
+                    break
+
+                # Layer 1B (CA-BL-065): Continuous Mid-Run Idle Stall Guard
+                # After initial activity, if child tools, workspace file writes, I/O bytes, and stdout/stderr are ALL silent
+                # for effective_mid_stall_sec (default 240s), abort cleanly so frozen processes never hang indefinitely.
+                if ever_had_real_activity and idle_duration >= effective_mid_stall_sec:
+                    mid_run_stalled = True
+                    was_soft_intercepted = True
+                    if run_state is not None:
+                        run_state["mid_run_stalled"] = True
+                    print(f"[CLI_EXECUTOR] ⚡ CA-BL-065 Mid-Run Idle Stall Guard triggered after {int(idle_duration)}s of total silence (elapsed {int(elapsed)}s) for {agent_name} [{agent_engine}]. Aborting...")
                     _terminate_proc(proc)
                     break
         except asyncio.CancelledError:
@@ -385,6 +480,8 @@ async def _run_tracked_proc(
 
     try:
         await asyncio.wait_for(proc.wait(), timeout=timeout_seconds)
+        if run_state is not None:
+            run_state["returncode"] = proc.returncode
         await asyncio.gather(stdout_reader, stderr_reader, return_exceptions=True)
         return b"".join(stdout_chunks), b"".join(stderr_chunks), was_soft_intercepted
     except asyncio.TimeoutError:
@@ -423,13 +520,22 @@ def _resolve_engine_exec_user(engine: str, requested_user: str) -> str:
     return owner or req_u
 
 
-def _build_exec_prefix(exec_user: str, env_args: List[str]) -> List[str]:
-    """Build sudo prefix for cross-user execution, or direct execution on single-user hosts."""
+def _build_exec_prefix(exec_user: str, env_keys: Optional[List[str]] = None) -> List[str]:
+    """
+    Build sudo prefix for cross-user execution, or direct execution on single-user hosts.
+
+    Security (hardening): never pass KEY=VALUE pairs on argv where they are visible in
+    `ps aux` / `/proc/<pid>/cmdline`. Callers pass values via `subprocess(..., env=cli_proc_env)`
+    and pass only variable *names* here so multi-user `sudo` forwards them via `--preserve-env`.
+    """
     if not is_linux_multiuser() or (not is_root() and exec_user == get_current_os_user()):
-        if IS_WINDOWS:
-            return []
-        return (["env"] + env_args) if env_args else []
-    return ["sudo", "-u", exec_user, "-H"] + env_args + ["--"]
+        return []
+    prefix = ["sudo", "-u", exec_user, "-H"]
+    clean_keys = [str(k).strip() for k in (env_keys or []) if str(k).strip() and "=" not in str(k)]
+    if clean_keys:
+        prefix.append(f"--preserve-env={','.join(dict.fromkeys(clean_keys))}")
+    prefix.append("--")
+    return prefix
 
 def sanitize_engine_output(raw_output: str, engine: str, agent_name: str) -> str:
     """Strip CLI banners, telemetry lines, session IDs, and extract true assistant replies."""
@@ -531,6 +637,7 @@ EXHAUSTION_PATTERNS = [
     r"credit_balance_too_low",
     r"credit balance is too low",
     r"free usage limit reached",
+    r"individual quota reached",
     r"insufficient_quota",
     r"you exceeded your current quota",
     r"resource_exhausted",
@@ -543,15 +650,63 @@ EXHAUSTION_PATTERNS = [
     r"cuda out of memory",
 ]
 
-def is_token_or_quota_exhausted(text: str) -> bool:
-    """BL-WAR-47 Pillar 4: Universal AI Token / Credit / Rate-Limit Exhaustion detector across all engines."""
+_ERROR_PREFIX_RE = re.compile(
+    r"^\s*(?:error\s*:|apierror|ratelimiterror|http\s*429|\{\s*\"error\"|⚠️|fatal\s*:|traceback\b)",
+    re.IGNORECASE,
+)
+
+
+def _is_substantive_agent_reply(text: str) -> bool:
+    """
+    BL-WAR-75: Returns True when stdout clearly contains a real structured/substantive
+    agent reply (not a raw CLI/API quota crash), so prose merely *discussing* rate limits
+    or exhausted tiers never triggers false-positive TOKEN_EXHAUSTED failover.
+    """
+    clean = (text or "").strip()
+    if not clean:
+        return False
+    low = clean.lower()
+    if any(
+        tag in low
+        for tag in (
+            "<executive_summary>",
+            "</executive_summary>",
+            "<async_task>",
+            "<milestone_done",
+            "<goal_complete",
+            "<propose_branch>",
+            "<suggest_next>",
+            "### verified",
+            "## verified",
+        )
+    ):
+        return True
+    if len(clean) >= 360 and not _ERROR_PREFIX_RE.match(clean):
+        return True
+    return False
+
+
+def is_token_or_quota_exhausted(
+    text: str,
+    *,
+    returncode: Optional[int] = None,
+    is_stderr: bool = False,
+) -> bool:
+    """BL-WAR-47 Pillar 4 + BL-WAR-75 Guard: Universal AI Token / Credit / Rate-Limit Exhaustion detector."""
     if not text:
+        return False
+    # Never classify a clean structured/substantive stdout reply (rc==0 or unknown) as quota exhaustion
+    if not is_stderr and (returncode is None or returncode == 0) and _is_substantive_agent_reply(text):
         return False
     lower = text.lower()
     for pat in EXHAUSTION_PATTERNS:
         if re.search(pat, lower):
             return True
     return False
+
+_CLAUDE_REJECTED_MODEL_CACHE: Dict[Tuple[str, str], Tuple[str, float]] = {}
+_CLAUDE_REJECTED_MODEL_TTL_SEC = 1800.0
+
 
 async def run_agent_cli(
     agent_name: str,
@@ -567,6 +722,7 @@ async def run_agent_cli(
     room_id: Optional[str] = None,
     soft_timeout_seconds: Optional[float] = 1800.0,
     disallowed_tools: Optional[List[str]] = None,
+    meta_out: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, Optional[str]]:
     """
     Executes an agent CLI invocation under the target Linux user context with timeout and fallbacks,
@@ -706,15 +862,29 @@ async def run_agent_cli(
                 except Exception:
                     pass
 
-    env_args = [f"{k}={v}" for k, v in extra_env.items()]
+    cli_env_overrides: Dict[str, str] = {str(k): str(v) for k, v in extra_env.items()}
+    env_keys: List[str] = list(cli_env_overrides.keys())
     exec_user = _resolve_engine_exec_user(agent_engine, ctx["user"])
     shared_str = str(SHARED_ROOT)
 
+    effective_claude_model = agent_model
     if agent_engine == "claude":
         claude_bin = find_engine_binary("claude", exec_user)
         if not claude_bin:
             return "", f"⚠️ [CLAUDE] Engine binary not currently installed for {agent_name}."
-        cmd = _build_exec_prefix(exec_user, env_args) + [
+        if agent_model and agent_model not in ("default", "none"):
+            cached_entry = _CLAUDE_REJECTED_MODEL_CACHE.get((exec_user, agent_model))
+            if cached_entry and (time.time() - cached_entry[1]) < _CLAUDE_REJECTED_MODEL_TTL_SEC:
+                effective_claude_model = cached_entry[0]
+                if meta_out is not None:
+                    meta_out["effective_model"] = effective_claude_model
+                    meta_out["model_fallback_from"] = agent_model
+                    meta_out["fallback_cached"] = True
+                print(
+                    f"[CLI_EXECUTOR] Using cached Claude fallback model '{effective_claude_model}' "
+                    f"for rejected '{agent_model}' (user={exec_user})"
+                )
+        cmd = _build_exec_prefix(exec_user, env_keys) + [
             claude_bin,
             "-p", prompt,
             "--dangerously-skip-permissions",
@@ -724,15 +894,15 @@ async def run_agent_cli(
             clean_disallowed = [str(t).strip() for t in disallowed_tools if str(t).strip()]
             if clean_disallowed:
                 cmd.extend(["--disallowedTools", ",".join(clean_disallowed)])
-        if agent_model and agent_model not in ("default", "none"):
-            cmd.extend(["--model", agent_model])
+        if effective_claude_model and effective_claude_model not in ("default", "none"):
+            cmd.extend(["--model", effective_claude_model])
 
     elif agent_engine == "agy":
         from core.config import normalize_agy_model_slug
         agy_bin = find_engine_binary("agy", exec_user)
         if not agy_bin:
             return "", f"⚠️ [AGY] Engine binary not currently installed for {agent_name}."
-        cmd = _build_exec_prefix(exec_user, env_args) + [
+        cmd = _build_exec_prefix(exec_user, env_keys) + [
             agy_bin,
             "-p", prompt,
             "--dangerously-skip-permissions",
@@ -746,7 +916,7 @@ async def run_agent_cli(
         opencode_bin = find_engine_binary("opencode", exec_user)
         if not opencode_bin:
             return "", f"⚠️ [OPENCODE] Engine binary not currently installed for {agent_name}."
-        cmd = _build_exec_prefix(exec_user, env_args) + [
+        cmd = _build_exec_prefix(exec_user, env_keys) + [
             opencode_bin,
             "run",
             "--auto",
@@ -759,7 +929,7 @@ async def run_agent_cli(
         codex_bin = find_engine_binary("codex", exec_user)
         if not codex_bin:
             return "", f"⚠️ [CODEX] Engine binary not currently installed for {agent_name}."
-        cmd = _build_exec_prefix(exec_user, env_args) + [
+        cmd = _build_exec_prefix(exec_user, env_keys) + [
             codex_bin,
             "exec",
             "--dangerously-bypass-approvals-and-sandbox",
@@ -778,8 +948,10 @@ async def run_agent_cli(
         is_stateless = (session_name == "__stateless__")
         s_name = session_name or f"nexusdesk_{re.sub(r'[^a-zA-Z0-9_-]', '_', agent_name.lower())}"
         hermes_bin = find_engine_binary("hermes", exec_user) or "hermes"
-        hermes_env = [f"XDG_RUNTIME_DIR={ctx['xdg_runtime']}"] + env_args
-        cmd = _build_exec_prefix(exec_user, hermes_env) + [
+        cli_env_overrides["XDG_RUNTIME_DIR"] = str(ctx["xdg_runtime"])
+        if "XDG_RUNTIME_DIR" not in env_keys:
+            env_keys.insert(0, "XDG_RUNTIME_DIR")
+        cmd = _build_exec_prefix(exec_user, env_keys) + [
             hermes_bin, "chat",
             "--in", workspace_dir,
         ]
@@ -805,9 +977,10 @@ async def run_agent_cli(
     proc_key = str(room_id or session_name or f"{agent_name}_{ctx['user']}").strip()
     effective_soft_timeout = soft_timeout_seconds if (soft_timeout_seconds and soft_timeout_seconds < timeout_seconds) else None
     cli_proc_env: Optional[Dict[str, str]] = None
-    if IS_WINDOWS and extra_env:
+    if cli_env_overrides:
         cli_proc_env = os.environ.copy()
-        cli_proc_env.update({str(k): str(v) for k, v in extra_env.items()})
+        cli_proc_env.update(cli_env_overrides)
+    proc_run_state: Dict[str, Any] = {}
     try:
         stdout_bytes, stderr_bytes, was_soft_intercepted = await _run_tracked_proc(
             cmd, exec_cwd, proc_key, timeout_seconds,
@@ -817,7 +990,15 @@ async def run_agent_cli(
             agent_engine=agent_engine,
             agent_model=agent_model,
             env=cli_proc_env,
+            run_state=proc_run_state,
         )
+
+        if meta_out is not None and proc_run_state:
+            meta_out["activity_detected"] = bool(proc_run_state.get("ever_had_real_activity"))
+            meta_out["dead_provider_stalled"] = bool(proc_run_state.get("dead_provider_stalled"))
+            meta_out["mid_run_stalled"] = bool(proc_run_state.get("mid_run_stalled"))
+            if proc_run_state.get("last_activity_label"):
+                meta_out["last_activity_label"] = proc_run_state["last_activity_label"]
 
         stdout_text = stdout_bytes.decode("utf-8", errors="replace")
         stderr_text = stderr_bytes.decode("utf-8", errors="replace")
@@ -832,9 +1013,11 @@ async def run_agent_cli(
             if "<async_task>" in stdout_text.lower():
                 reply = sanitize_engine_output(stdout_text, agent_engine, agent_name)
                 return reply, None
-            # BL-EVO-28: Accurate error description distinguishing 75s/150s dead-provider stall guard from soft-timeout
-            if getattr(globals(), "dead_provider_stalled", False):
+            # BL-EVO-28 & CA-BL-065: Accurate error description distinguishing startup stall, mid-run idle stall, and soft-timeout
+            if proc_run_state.get("dead_provider_stalled"):
                 err_msg = f"{agent_name} [{agent_engine.upper()}] dead-provider stall guard triggered (no network I/O, tokens, or tool activity)"
+            elif proc_run_state.get("mid_run_stalled"):
+                err_msg = f"{agent_name} [{agent_engine.upper()}] mid-run idle stall guard triggered (no tool, file, or I/O activity for 240s)"
             else:
                 err_msg = f"{agent_name} [{agent_engine.upper()}] subprocess soft-intercepted at {int(effective_soft_timeout or 1800)}s (before {int(timeout_seconds)}s hard kill)"
             if partial_out.strip():
@@ -848,7 +1031,7 @@ async def run_agent_cli(
 
             # Resilient fallback: if selected model is rejected on ChatGPT account, retry with native default model
             if not stdout_clean and ("model is not supported" in stderr_clean or "model_not_found" in stderr_clean or "bwrap" in stderr_clean):
-                retry_cmd = _build_exec_prefix(exec_user, env_args) + [
+                retry_cmd = _build_exec_prefix(exec_user, env_keys) + [
                     codex_bin,
                     "exec",
                     "--dangerously-bypass-approvals-and-sandbox",
@@ -866,13 +1049,17 @@ async def run_agent_cli(
                 except (asyncio.TimeoutError, subprocess.TimeoutExpired):
                     pass
 
+            proc_rc = proc_run_state.get("returncode") if proc_run_state else None
             if stdout_clean:
-                if is_token_or_quota_exhausted(stdout_clean) or is_token_or_quota_exhausted(stderr_clean):
+                substantive = _is_substantive_agent_reply(stdout_clean)
+                if is_token_or_quota_exhausted(stdout_clean, returncode=proc_rc) or (
+                    not substantive and is_token_or_quota_exhausted(stderr_clean, returncode=proc_rc, is_stderr=True)
+                ):
                     return "", f"TOKEN_EXHAUSTED: {agent_name} [CODEX] hit AI token/quota/rate limit: {stdout_clean[:300] or stderr_clean[:300]}"
                 reply = sanitize_engine_output(stdout_clean, agent_engine, agent_name)
                 return reply, None
             else:
-                if is_token_or_quota_exhausted(stderr_clean):
+                if is_token_or_quota_exhausted(stderr_clean, returncode=proc_rc, is_stderr=True):
                     return "", f"TOKEN_EXHAUSTED: {agent_name} [CODEX] hit AI token/quota/rate limit: {stderr_clean[:300]}"
                 # If stdout is empty, extract ONLY the error message from stderr (never dump the whole transcript!)
                 err_lines = [l.strip() for l in stderr_clean.split("\n") if l.strip().startswith("ERROR:") or "error" in l.lower()]
@@ -918,7 +1105,12 @@ async def run_agent_cli(
 
         # Resilient fallback retry if Claude CLI reports model access or existence error
         if agent_engine == "claude" and ("issue with the selected model" in raw_output or "may not exist or you may not have access" in raw_output):
-            fb_model = "sonnet" if agent_model == "claude-sonnet-5-5" else (fallback_claude_model or "claude-sonnet-5-5")
+            rejected_model = effective_claude_model or agent_model or ""
+            fb_model = "sonnet" if rejected_model == "claude-sonnet-5-5" else (fallback_claude_model or "claude-sonnet-5-5")
+            print(
+                f"[CLI_EXECUTOR] Claude model '{rejected_model}' rejected for user '{exec_user}' "
+                f"— falling back to '{fb_model}' (caching 30m on success)"
+            )
             fb_raw = [
                 find_engine_binary("claude", exec_user),
                 "-p", prompt,
@@ -936,19 +1128,42 @@ async def run_agent_cli(
                     fb_cmd, exec_cwd, proc_key, timeout_seconds, soft_timeout_seconds=effective_soft_timeout, env=fb_env_dict
                 )
                 raw_output = stdout_bytes_c.decode("utf-8", errors="replace").strip() or stderr_bytes_c.decode("utf-8", errors="replace").strip()
+                if raw_output and "issue with the selected model" not in raw_output and "may not exist or you may not have access" not in raw_output:
+                    effective_claude_model = fb_model
+                    if rejected_model:
+                        _CLAUDE_REJECTED_MODEL_CACHE[(exec_user, rejected_model)] = (fb_model, time.time())
+                    if meta_out is not None:
+                        meta_out["effective_model"] = fb_model
+                        meta_out["model_fallback_from"] = agent_model
             except (asyncio.TimeoutError, subprocess.TimeoutExpired):
                 pass
 
         if agent_engine == "claude" and "not logged in" in raw_output.lower() and "/login" in raw_output.lower():
             return "", f"AUTH_ERROR: {agent_name} [CLAUDE] is not logged in under Linux user '{exec_user}' ({raw_output[:200]})"
 
-        if is_token_or_quota_exhausted(raw_output) or is_token_or_quota_exhausted(stderr_text):
+        proc_rc = proc_run_state.get("returncode") if proc_run_state else None
+        substantive_out = _is_substantive_agent_reply(raw_output)
+        if is_token_or_quota_exhausted(raw_output, returncode=proc_rc) or (
+            (not substantive_out or (proc_rc is not None and proc_rc != 0))
+            and is_token_or_quota_exhausted(stderr_text, returncode=proc_rc, is_stderr=True)
+        ):
             return "", f"TOKEN_EXHAUSTED: {agent_name} [{agent_engine.upper()}] hit AI token/quota/rate limit: {(raw_output or stderr_text)[:300]}"
+
+        if meta_out is not None and "effective_model" not in meta_out:
+            meta_out["effective_model"] = effective_claude_model if agent_engine == "claude" else agent_model
 
         reply = sanitize_engine_output(raw_output, agent_engine, agent_name)
         return reply, None
 
     except subprocess.TimeoutExpired as e:
+        if meta_out is not None:
+            meta_out["timed_out"] = True
+            if proc_run_state:
+                meta_out["activity_detected"] = bool(proc_run_state.get("ever_had_real_activity"))
+                meta_out["dead_provider_stalled"] = bool(proc_run_state.get("dead_provider_stalled"))
+                meta_out["mid_run_stalled"] = bool(proc_run_state.get("mid_run_stalled"))
+                if proc_run_state.get("last_activity_label"):
+                    meta_out["last_activity_label"] = proc_run_state["last_activity_label"]
         partial_out = ""
         if e.stdout:
             partial_out += (e.stdout.decode("utf-8", errors="replace") if isinstance(e.stdout, bytes) else str(e.stdout))

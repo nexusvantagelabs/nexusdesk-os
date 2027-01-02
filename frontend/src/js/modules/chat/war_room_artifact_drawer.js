@@ -157,7 +157,7 @@ window.loadSplitCanvasArtifacts = async function(forceRefresh = false) {
         ${optionsHtml || `<option value="${_escInsp(selPath)}">${_escInsp((selPath || '').split('/').pop())}</option>`}
       </select>
       <button type="button" onclick="loadSplitCanvasArtifacts(true)" class="px-1.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 border border-white/[0.08] text-[11px] cursor-pointer shrink-0" title="Refresh deliverables">↻</button>
-      <button type="button" id="split-canvas-download-btn" onclick="downloadActiveSplitCanvasArtifact()" class="px-2 py-1 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 text-cyan-200 border border-cyan-500/35 text-[10.5px] font-mono font-semibold cursor-pointer shrink-0" title="Download file">↓ Save</button>
+      <button type="button" id="split-canvas-download-btn" onclick="downloadActiveSplitCanvasArtifact()" class="p-1.5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border border-cyan-500/40 cursor-pointer shrink-0 inline-flex items-center justify-center" title="Download file" aria-label="Download file">${typeof NEXUS_DOWNLOAD_SVG !== 'undefined' ? NEXUS_DOWNLOAD_SVG : '↓'}</button>
     </div>
     <div id="split-canvas-preview-stage" class="flex-1 min-h-0 overflow-hidden flex flex-col bg-[#090b0f]">
       <div class="p-6 text-center text-slate-500 animate-pulse font-mono text-[11px]">Rendering preview...</div>
@@ -171,13 +171,140 @@ window.loadSplitCanvasArtifacts = async function(forceRefresh = false) {
 window.selectSplitCanvasArtifact = async function(path) {
   splitCanvasArtifactsCache.selectedPath = path;
   splitCanvasArtifactsCache.rawMarkdown = false;
+  splitCanvasArtifactsCache.rawSource = false;
+  splitCanvasArtifactsCache.editing = false;
+  splitCanvasArtifactsCache.xlsxData = null;
+  splitCanvasArtifactsCache.xlsxSheetIdx = 0;
+  splitCanvasArtifactsCache.lastContent = '';
+  splitCanvasArtifactsCache.lastMtime = null;
   await renderSelectedArtifactPreview(_getInspectorRoomId(), path);
 };
 
 window.toggleSplitCanvasMarkdownRaw = async function() {
   splitCanvasArtifactsCache.rawMarkdown = !splitCanvasArtifactsCache.rawMarkdown;
+  splitCanvasArtifactsCache.editing = false;
   if (splitCanvasArtifactsCache.selectedPath) {
     await renderSelectedArtifactPreview(_getInspectorRoomId(), splitCanvasArtifactsCache.selectedPath);
+  }
+};
+
+window.toggleSplitCanvasSource = async function() {
+  splitCanvasArtifactsCache.rawSource = !splitCanvasArtifactsCache.rawSource;
+  splitCanvasArtifactsCache.editing = false;
+  if (splitCanvasArtifactsCache.selectedPath) {
+    await renderSelectedArtifactPreview(_getInspectorRoomId(), splitCanvasArtifactsCache.selectedPath);
+  }
+};
+
+window.toggleSplitCanvasLineNumbers = function() {
+  if (typeof fsPreviewShowLineNumbers !== 'undefined') {
+    fsPreviewShowLineNumbers = !fsPreviewShowLineNumbers;
+    const codeEl = document.getElementById('split-canvas-code-content');
+    if (codeEl) codeEl.classList.toggle('fs-with-ln', fsPreviewShowLineNumbers);
+    const btn = document.getElementById('split-canvas-ln-btn');
+    if (btn) btn.textContent = fsPreviewShowLineNumbers ? 'Lines: ON' : 'Lines: OFF';
+  }
+};
+
+window.selectSplitCanvasXlsxSheet = function(idx) {
+  const data = splitCanvasArtifactsCache.xlsxData;
+  if (!data || !Array.isArray(data.sheets) || !data.sheets[idx]) return;
+  splitCanvasArtifactsCache.xlsxSheetIdx = idx;
+  const body = document.getElementById('split-canvas-table-body');
+  const tabs = document.getElementById('split-canvas-xlsx-tabs');
+  const sheet = data.sheets[idx];
+  if (body && typeof renderFsTableRows === 'function') {
+    body.innerHTML = renderFsTableRows(sheet.rows, sheet.truncated ? sheet.total_rows : null);
+    body.scrollTop = 0;
+    body.scrollLeft = 0;
+  }
+  if (tabs) {
+    tabs.innerHTML = data.sheets.map((s, i) => {
+      const active = i === idx;
+      const cls = active
+        ? 'bg-cyan-950/90 border-cyan-500/60 text-cyan-200 font-semibold'
+        : 'bg-slate-900/90 border-slate-800 text-slate-400 hover:text-slate-200';
+      return `<button type="button" onclick="selectSplitCanvasXlsxSheet(${i})" class="px-2 py-0.5 rounded border text-[10px] font-mono whitespace-nowrap cursor-pointer shrink-0 ${cls}">${_escInsp(s.name)} (${s.total_rows})</button>`;
+    }).join('');
+  }
+};
+
+window.openSplitCanvasEditMode = async function() {
+  const filePath = splitCanvasArtifactsCache.selectedPath;
+  if (!filePath) return;
+  const rid = _getInspectorRoomId();
+  if (!splitCanvasArtifactsCache.lastContent) {
+    try {
+      const token = (typeof NEXUSDESK_TOKEN !== 'undefined' && NEXUSDESK_TOKEN) ? NEXUSDESK_TOKEN : '';
+      const res = await fetch(`/api/fs/preview?path=${encodeURIComponent(filePath)}&raw=true`, {
+        headers: token ? { 'X-NexusDesk-Token': token } : {}
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      splitCanvasArtifactsCache.lastContent = data.content || '';
+      splitCanvasArtifactsCache.lastMtime = data.mtime ?? null;
+    } catch (e) {
+      if (typeof showToast === 'function') showToast(`Cannot load file for edit: ${e.message}`, 'error');
+      return;
+    }
+  }
+  splitCanvasArtifactsCache.editing = true;
+  await renderSelectedArtifactPreview(rid, filePath);
+};
+
+window.cancelSplitCanvasEdit = async function() {
+  splitCanvasArtifactsCache.editing = false;
+  if (splitCanvasArtifactsCache.selectedPath) {
+    await renderSelectedArtifactPreview(_getInspectorRoomId(), splitCanvasArtifactsCache.selectedPath);
+  }
+};
+
+window.saveSplitCanvasEdit = async function(force = false) {
+  const ta = document.getElementById('split-canvas-editor-textarea');
+  const filePath = splitCanvasArtifactsCache.selectedPath;
+  if (!ta || !filePath) return;
+  const token = (typeof NEXUSDESK_TOKEN !== 'undefined' && NEXUSDESK_TOKEN) ? NEXUSDESK_TOKEN : '';
+  const statusEl = document.getElementById('split-canvas-save-status');
+  if (statusEl) statusEl.textContent = 'Saving...';
+  try {
+    const res = await fetch('/api/fs/write', {
+      method: 'POST',
+      headers: Object.assign(
+        { 'Content-Type': 'application/json' },
+        token ? { 'X-NexusDesk-Token': token } : {}
+      ),
+      body: JSON.stringify({
+        path: filePath,
+        content: ta.value,
+        room_id: _getInspectorRoomId(),
+        expected_mtime: splitCanvasArtifactsCache.lastMtime,
+        force: Boolean(force),
+      }),
+    });
+    if (res.status === 409) {
+      if (confirm('This file was modified on disk since you opened it. Overwrite with your edits?')) {
+        return saveSplitCanvasEdit(true);
+      }
+      if (statusEl) statusEl.textContent = '';
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+    splitCanvasArtifactsCache.lastContent = ta.value;
+    splitCanvasArtifactsCache.lastMtime = data.mtime ?? null;
+    splitCanvasArtifactsCache.editing = false;
+    if (typeof showToast === 'function') showToast('Saved to disk.', 'success');
+    await renderSelectedArtifactPreview(_getInspectorRoomId(), filePath);
+  } catch (e) {
+    if (statusEl) statusEl.textContent = `Error: ${e.message}`;
+    if (typeof showToast === 'function') showToast(`Save failed: ${e.message}`, 'error');
+  }
+};
+
+window.openActiveSplitCanvasInModal = function() {
+  const p = splitCanvasArtifactsCache.selectedPath;
+  if (p && typeof openFsQuickViewModal === 'function') {
+    openFsQuickViewModal(p);
   }
 };
 
@@ -206,69 +333,265 @@ async function renderSelectedArtifactPreview(roomId, filePath) {
   const stage = document.getElementById('split-canvas-preview-stage');
   if (!stage || !filePath) return;
 
-  const lower = String(filePath).toLowerCase();
+  const baseName = String(filePath).split('/').pop() || 'file';
+  const lower = baseName.toLowerCase();
   const ext = lower.includes('.') ? '.' + lower.split('.').pop() : '';
-  const fileUrl = `/api/war-room/sandbox-file?path=${encodeURIComponent(filePath)}&room_id=${encodeURIComponent(roomId)}${_getAuthTokenQuery()}`;
+  const token = (typeof NEXUSDESK_TOKEN !== 'undefined' && NEXUSDESK_TOKEN) ? NEXUSDESK_TOKEN : '';
+  const previewUrl = (typeof fsPreviewUrl === 'function')
+    ? fsPreviewUrl(filePath)
+    : `/api/fs/preview?path=${encodeURIComponent(filePath)}${_getAuthTokenQuery()}`;
+  const isImage = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.ico'].includes(ext);
+  const isVideo = ['.mp4', '.webm', '.mov', '.m4v', '.ogv', '.mkv'].includes(ext);
+  const isAudio = ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.opus', '.flac', '.weba'].includes(ext);
+  const isHtml = ext === '.html' || ext === '.htm';
+  const isSvg = ext === '.svg';
+  const isMd = ext === '.md' || ext === '.markdown';
+  const nonEditable = (typeof FS_NON_EDITABLE_EXTS !== 'undefined') ? FS_NON_EDITABLE_EXTS.has(ext) : false;
 
-  if (ext === '.html' || ext === '.htm') {
+  // Inline Edit Mode
+  if (splitCanvasArtifactsCache.editing) {
     stage.innerHTML = `
-      <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
-        <span class="truncate">Live HTML Canvas</span>
-        <a href="${fileUrl}" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline shrink-0">Open Full Tab ↗</a>
+      <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono text-slate-300 bg-[#0d1016] shrink-0">
+        <span class="truncate">✏️ Editing ${_escInsp(baseName)}</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="split-canvas-save-status" class="text-[10px] text-slate-400"></span>
+          <button type="button" onclick="cancelSplitCanvasEdit()" class="px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">Cancel</button>
+          <button type="button" onclick="saveSplitCanvasEdit()" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer">Save</button>
+        </div>
       </div>
-      <iframe src="${fileUrl}" sandbox="allow-scripts allow-same-origin allow-downloads" class="flex-1 w-full bg-white border-0"></iframe>`;
+      <textarea id="split-canvas-editor-textarea" spellcheck="false"
+                class="flex-1 w-full bg-[#090b0f] text-slate-100 font-mono text-[11.5px] leading-relaxed p-3 outline-none resize-none custom-scrollbar">${_escInsp(splitCanvasArtifactsCache.lastContent || '')}</textarea>`;
     return;
   }
 
+  // HTML live iframe (unless viewing source)
+  if (isHtml && !splitCanvasArtifactsCache.rawSource) {
+    stage.innerHTML = `
+      <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
+        <span class="truncate">Live HTML Canvas</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="toggleSplitCanvasSource()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">Source</button>
+          <button type="button" onclick="openSplitCanvasEditMode()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">Edit</button>
+          <button type="button" onclick="openActiveSplitCanvasInModal()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer" title="Open in full modal">↗ Modal</button>
+          <a href="${previewUrl}" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline shrink-0">Tab ↗</a>
+        </div>
+      </div>
+      <iframe src="${previewUrl}" sandbox="allow-scripts allow-same-origin allow-downloads" class="flex-1 w-full bg-white border-0"></iframe>`;
+    return;
+  }
+
+  // PDF native iframe
   if (ext === '.pdf') {
     stage.innerHTML = `
-      <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
+      <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
         <span>PDF Preview</span>
-        <a href="${fileUrl}" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline shrink-0">Open Full Tab ↗</a>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openActiveSplitCanvasInModal()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">↗ Modal</button>
+          <a href="${previewUrl}" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline shrink-0">Tab ↗</a>
+        </div>
       </div>
-      <iframe src="${fileUrl}" class="flex-1 w-full bg-[#11151d] border-0"></iframe>`;
+      <iframe src="${previewUrl}" class="flex-1 w-full bg-[#11151d] border-0"></iframe>`;
     return;
   }
 
-  if (['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'].includes(ext)) {
+  // Video playback (MP4, WebM, MOV, M4V, OGV, MKV) with HTTP Range seeking
+  if (isVideo) {
     stage.innerHTML = `
+      <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
+        <span class="truncate">🎬 ${_escInsp(baseName)}</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openActiveSplitCanvasInModal()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">↗ Modal</button>
+          <a href="${previewUrl}" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline shrink-0">Tab ↗</a>
+        </div>
+      </div>
       <div class="flex-1 overflow-auto p-3 flex items-center justify-center bg-[#07090d]">
-        <img src="${fileUrl}" alt="${_escInsp(filePath)}" class="max-w-full max-h-full object-contain rounded-lg border border-white/[0.08] shadow-lg" />
+        <video src="${previewUrl}" controls playsinline preload="metadata" class="max-w-full max-h-full rounded-lg border border-white/[0.08] shadow-lg bg-black outline-none"></video>
       </div>`;
     return;
   }
 
-  // Text / Markdown / Code preview via bounded text-preview endpoint
+  // Audio playback (MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, WEBA) with HTTP Range seeking
+  if (isAudio) {
+    stage.innerHTML = `
+      <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
+        <span class="truncate">🎵 ${_escInsp(baseName)}</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openActiveSplitCanvasInModal()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">↗ Modal</button>
+          <a href="${previewUrl}" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline shrink-0">Tab ↗</a>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto p-4 flex items-center justify-center bg-[#07090d]">
+        <div id="split-canvas-audio-player" class="w-full max-w-md"></div>
+      </div>`;
+    const host = document.getElementById('split-canvas-audio-player');
+    if (host && typeof window.mountNexusAudioPlayer === 'function') {
+      window.mountNexusAudioPlayer(host, previewUrl, baseName);
+    }
+    return;
+  }
+
+  // Images (PNG, JPG, JPEG, WEBP, GIF, SVG, ICO) — with Source toggle for SVG
+  if (isImage && !(isSvg && splitCanvasArtifactsCache.rawSource)) {
+    stage.innerHTML = `
+      <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
+        <span class="truncate">🖼️ ${_escInsp(baseName)}</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${isSvg ? `<button type="button" onclick="toggleSplitCanvasSource()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">Source</button>` : ''}
+          ${isSvg ? `<button type="button" onclick="openSplitCanvasEditMode()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">Edit</button>` : ''}
+          <button type="button" onclick="openActiveSplitCanvasInModal()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">↗ Modal</button>
+          <a href="${previewUrl}" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline shrink-0">Tab ↗</a>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto p-3 flex items-center justify-center bg-[#07090d]">
+        <img src="${previewUrl}" alt="${_escInsp(baseName)}" class="max-w-full max-h-full object-contain rounded-lg border border-white/[0.08] shadow-lg" />
+      </div>`;
+    return;
+  }
+
+  // Universal /api/fs/preview for Code, Markdown, CSV/TSV, Excel, Archive, Office, Binary, HTML/SVG source
   try {
-    const res = await fetch(`/api/war-room/sandbox/text-preview?path=${encodeURIComponent(filePath)}&room_id=${encodeURIComponent(roomId)}`);
+    const rawParam = ((isHtml || isSvg) && splitCanvasArtifactsCache.rawSource) ? '&raw=true' : '';
+    const res = await fetch(`/api/fs/preview?path=${encodeURIComponent(filePath)}${rawParam}`, {
+      headers: token ? { 'X-NexusDesk-Token': token } : {}
+    });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
 
-    if (data.is_binary) {
+    // Archive preview (.zip, .tar.gz, .tgz, .tar)
+    if (data.kind === 'archive') {
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      const rowsHtml = entries.slice(0, 200).map(ent => {
+        const icon = ent.is_dir ? '📁' : '📄';
+        const kb = ent.is_dir ? '' : `${((ent.size || 0) / 1024).toFixed(1)} KB`;
+        return `<div class="px-3 py-1 border-b border-white/[0.04] flex items-center justify-between gap-2 text-[11px] font-mono text-slate-300">
+          <span class="truncate">${icon} ${_escInsp(ent.path || ent.name || '')}</span>
+          <span class="text-slate-500 shrink-0">${kb}</span>
+        </div>`;
+      }).join('');
+      stage.innerHTML = `
+        <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
+          <span class="truncate">📦 ${_escInsp(baseName)} · ${data.total_files || 0} files</span>
+          <button type="button" onclick="openActiveSplitCanvasInModal()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer shrink-0">↗ Explorer</button>
+        </div>
+        <div class="flex-1 overflow-y-auto custom-scrollbar min-h-0">${rowsHtml || '<div class="p-4 text-center text-slate-500 text-xs">Empty archive.</div>'}</div>`;
+      return;
+    }
+
+    // Excel workbook preview (.xlsx, .xlsm)
+    if (data.kind === 'xlsx' && Array.isArray(data.sheets) && data.sheets.length > 0) {
+      splitCanvasArtifactsCache.xlsxData = data;
+      splitCanvasArtifactsCache.xlsxSheetIdx = 0;
+      const sheet = data.sheets[0];
+      const tabsHtml = data.sheets.map((s, i) => {
+        const cls = i === 0
+          ? 'bg-cyan-950/90 border-cyan-500/60 text-cyan-200 font-semibold'
+          : 'bg-slate-900/90 border-slate-800 text-slate-400 hover:text-slate-200';
+        return `<button type="button" onclick="selectSplitCanvasXlsxSheet(${i})" class="px-2 py-0.5 rounded border text-[10px] font-mono whitespace-nowrap cursor-pointer shrink-0 ${cls}">${_escInsp(s.name)} (${s.total_rows})</button>`;
+      }).join('');
+      const tableHtml = (typeof renderFsTableRows === 'function')
+        ? renderFsTableRows(sheet.rows, sheet.truncated ? sheet.total_rows : null)
+        : '<div class="p-4 text-xs text-slate-400">Table renderer unavailable.</div>';
+      stage.innerHTML = `
+        <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
+          <span class="truncate">📊 ${_escInsp(baseName)} · ${data.sheets.length} sheet(s)</span>
+          <button type="button" onclick="openActiveSplitCanvasInModal()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer shrink-0">↗ Modal</button>
+        </div>
+        <div id="split-canvas-xlsx-tabs" class="px-2 py-1.5 border-b border-white/[0.06] bg-[#0b0e14] flex items-center gap-1 overflow-x-auto shrink-0">${tabsHtml}</div>
+        <div id="split-canvas-table-body" class="flex-1 overflow-auto custom-scrollbar min-h-0">${tableHtml}</div>`;
+      return;
+    }
+
+    // Office docs (show paired PDF if available)
+    if (data.kind === 'office') {
+      if (data.paired_pdf) {
+        const pdfUrl = (typeof fsPreviewUrl === 'function') ? fsPreviewUrl(data.paired_pdf) : `/api/fs/preview?path=${encodeURIComponent(data.paired_pdf)}`;
+        stage.innerHTML = `
+          <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
+            <span class="truncate">📕 PDF render of ${_escInsp(baseName)}</span>
+            <a href="${pdfUrl}" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline shrink-0">Tab ↗</a>
+          </div>
+          <iframe src="${pdfUrl}" class="flex-1 w-full bg-[#11151d] border-0"></iframe>`;
+      } else {
+        stage.innerHTML = `
+          <div class="p-6 text-center space-y-2">
+            <div class="text-slate-300 font-medium">${_escInsp(baseName)}</div>
+            <div class="text-[11px] font-mono text-slate-500">Office document without a paired PDF render. Download it to open locally.</div>
+            <button type="button" onclick="downloadActiveSplitCanvasArtifact()" class="px-3 py-1.5 rounded-lg bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-700 text-xs font-mono font-semibold cursor-pointer inline-flex items-center gap-1.5">${typeof NEXUS_DOWNLOAD_SVG !== 'undefined' ? NEXUS_DOWNLOAD_SVG : '↓'} <span>Download</span></button>
+          </div>`;
+      }
+      return;
+    }
+
+    // Binary files
+    if (data.kind === 'binary') {
+      const kb = ((data.size || 0) / 1024).toFixed(1);
       stage.innerHTML = `
         <div class="p-6 text-center space-y-2">
-          <div class="text-slate-300 font-medium">${_escInsp(data.name)}</div>
-          <div class="text-[11px] font-mono text-slate-500">Binary file (${_escInsp(data.size_str)}) — download to inspect locally.</div>
-          <button type="button" onclick="downloadActiveSplitCanvasArtifact()" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold cursor-pointer">Download File</button>
+          <div class="text-slate-300 font-medium">${_escInsp(data.name || baseName)}</div>
+          <div class="text-[11px] font-mono text-slate-500">Binary file (${_escInsp(data.mime_type || 'binary')}, ${kb} KB) — download to inspect locally.</div>
+          <button type="button" onclick="downloadActiveSplitCanvasArtifact()" class="px-3 py-1.5 rounded-lg bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-700 text-xs font-mono font-semibold cursor-pointer inline-flex items-center gap-1.5">${typeof NEXUS_DOWNLOAD_SVG !== 'undefined' ? NEXUS_DOWNLOAD_SVG : '↓'} <span>Download</span></button>
         </div>`;
       return;
     }
 
-    const isMd = ext === '.md' || ext === '.markdown';
     const rawContent = data.content || '';
-    const renderedBody = (isMd && !splitCanvasArtifactsCache.rawMarkdown && typeof marked !== 'undefined' && typeof marked.parse === 'function')
-      ? `<div class="prose prose-invert prose-xs max-w-none p-3.5 text-[12.5px] leading-relaxed select-text">${marked.parse(rawContent)}</div>`
-      : `<pre id="split-canvas-code-content" class="p-3 font-mono text-[11px] leading-relaxed text-slate-200 whitespace-pre-wrap break-words select-text">${_escInsp(rawContent)}</pre>`;
+    splitCanvasArtifactsCache.lastContent = rawContent;
+    splitCanvasArtifactsCache.lastMtime = data.mtime ?? null;
+    const kb = ((data.size || 0) / 1024).toFixed(1);
+    const canEdit = !data.truncated && !nonEditable;
+    const isDelimited = (ext === '.csv' || ext === '.tsv') && !splitCanvasArtifactsCache.rawMarkdown;
+
+    // CSV / TSV interactive table preview
+    if (isDelimited && typeof renderFsTable === 'function') {
+      const delim = ext === '.tsv' ? '\t' : ',';
+      stage.innerHTML = `
+        <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
+          <span class="truncate">📊 ${_escInsp(baseName)} · ${kb} KB</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="toggleSplitCanvasMarkdownRaw()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">Raw</button>
+            ${canEdit ? `<button type="button" onclick="openSplitCanvasEditMode()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">Edit</button>` : ''}
+            <button type="button" onclick="openActiveSplitCanvasInModal()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">↗ Modal</button>
+          </div>
+        </div>
+        <div class="flex-1 overflow-auto custom-scrollbar min-h-0">${renderFsTable(rawContent, delim)}</div>`;
+      return;
+    }
+
+    const showRenderedMd = isMd && !splitCanvasArtifactsCache.rawMarkdown && typeof marked !== 'undefined' && typeof marked.parse === 'function';
+    const lnOn = typeof fsPreviewShowLineNumbers !== 'undefined' ? fsPreviewShowLineNumbers : true;
 
     stage.innerHTML = `
       <div class="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 bg-[#0d1016] shrink-0">
-        <span class="truncate">${_escInsp(data.name)} · ${_escInsp(data.size_str)}${data.truncated ? ' (truncated)' : ''}</span>
+        <span id="split-canvas-meta-lbl" class="truncate">${_escInsp(baseName)} · ${kb} KB${data.truncated ? ' (truncated)' : ''}</span>
         <div class="flex items-center gap-1.5 shrink-0">
-          ${isMd ? `<button type="button" onclick="toggleSplitCanvasMarkdownRaw()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">${splitCanvasArtifactsCache.rawMarkdown ? 'Rendered' : 'Raw'}</button>` : ''}
-          ${(!isMd || splitCanvasArtifactsCache.rawMarkdown) ? `<button type="button" onclick="copySplitCanvasTextContent(this)" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">Copy</button>` : ''}
+          ${(isHtml || isSvg) ? `<button type="button" onclick="toggleSplitCanvasSource()" class="px-1.5 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-200 cursor-pointer">Preview</button>` : ''}
+          ${(isMd || ext === '.csv' || ext === '.tsv') ? `<button type="button" onclick="toggleSplitCanvasMarkdownRaw()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">${splitCanvasArtifactsCache.rawMarkdown ? (isMd ? 'Rendered' : 'Table') : 'Raw'}</button>` : ''}
+          ${!showRenderedMd ? `<button type="button" id="split-canvas-ln-btn" onclick="toggleSplitCanvasLineNumbers()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">${lnOn ? 'Lines: ON' : 'Lines: OFF'}</button>` : ''}
+          ${canEdit ? `<button type="button" onclick="openSplitCanvasEditMode()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">Edit</button>` : ''}
+          ${!showRenderedMd ? `<button type="button" onclick="copySplitCanvasTextContent(this)" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer">Copy</button>` : ''}
+          <button type="button" onclick="openActiveSplitCanvasInModal()" class="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 cursor-pointer" title="Open in full modal">↗ Modal</button>
         </div>
       </div>
-      <div class="flex-1 overflow-y-auto custom-scrollbar min-h-0">${renderedBody}</div>`;
+      <div class="flex-1 overflow-auto custom-scrollbar min-h-0">
+        ${showRenderedMd
+          ? `<div class="prose prose-invert prose-xs max-w-none p-3.5 text-[12.5px] leading-relaxed select-text">${marked.parse(rawContent)}</div>`
+          : `<pre id="split-canvas-code-content" class="fs-code-view p-3 font-mono text-[11px] leading-relaxed text-slate-200 whitespace-pre select-text"></pre>`}
+      </div>`;
+
+    if (!showRenderedMd) {
+      const codeEl = document.getElementById('split-canvas-code-content');
+      if (codeEl && typeof renderFsCodePreview === 'function') {
+        const info = renderFsCodePreview(codeEl, rawContent, ext, { skipModalControls: true, showLineNumbers: lnOn });
+        const metaLbl = document.getElementById('split-canvas-meta-lbl');
+        if (metaLbl) {
+          const langBadge = info.highlighted && info.lang ? `${info.lang.toUpperCase()} · ` : '';
+          const linesBadge = info.lines ? `${info.lines} lines · ` : '';
+          metaLbl.textContent = `${langBadge}${linesBadge}${kb} KB${data.truncated ? ' (truncated)' : ''}`;
+        }
+      } else if (codeEl) {
+        codeEl.textContent = rawContent;
+      }
+    }
   } catch (e) {
     stage.innerHTML = `<div class="p-4 text-center text-rose-400 font-mono text-[11px]">Preview error: ${_escInsp(e.message)}</div>`;
   }

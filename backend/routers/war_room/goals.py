@@ -61,6 +61,12 @@ async def start_war_room_goal(room_id: str, req: WarRoomGoalStartRequest):
             milestones=req.milestones,
             verify_cmd=req.verify_cmd or "",
             max_turns=req.max_turns or 10,
+            lead_agent=req.lead_agent,
+            autonomy_mode=req.autonomy_mode,
+            execution_style=req.execution_style or "sequential",
+            state_cmd=req.state_cmd or "",
+            stop_cmd=req.stop_cmd or "",
+            round_participants=req.round_participants,
         )
         return {"status": "started", "goal": state["goal"], "plan": state["plan"]}
     except ValueError as ve:
@@ -77,6 +83,8 @@ async def control_war_room_goal(room_id: str, req: WarRoomGoalControlRequest):
             action=req.action,
             milestone_id=req.milestone_id,
             max_turns=req.max_turns,
+            autonomy_mode=req.autonomy_mode,
+            feedback=req.feedback,
         )
         return {"status": "ok", "goal": state["goal"], "plan": state["plan"]}
     except ValueError as ve:
@@ -93,6 +101,9 @@ async def draft_war_room_plan(room_id: str, req: WarRoomPlanDraftRequest):
             objective=req.objective,
             verify_cmd=req.verify_cmd or "",
             max_turns=req.max_turns or 10,
+            lead_agent=req.lead_agent,
+            autonomy_mode=req.autonomy_mode,
+            draft_depth=req.draft_depth or "fast",
         )
         return {"status": "drafted", "goal": state["goal"], "plan": state["plan"]}
     except ValueError as ve:
@@ -142,6 +153,10 @@ async def approve_or_reject_war_room_plan(room_id: str, req: WarRoomPlanApproveR
         plan["verify_cmd"] = req.verify_cmd.strip()[:300]
     if req.max_turns is not None:
         plan["max_turns"] = max(1, min(int(req.max_turns), HARD_MAX_GOAL_TURNS))
+    if req.lead_agent is not None:
+        plan["lead_agent"] = req.lead_agent.strip().lstrip("@")
+    if req.autonomy_mode is not None:
+        plan["autonomy_mode"] = req.autonomy_mode
 
     plan["status"] = "approved"
     save_room_mission_state(rid, state)
@@ -153,6 +168,8 @@ async def approve_or_reject_war_room_plan(room_id: str, req: WarRoomPlanApproveR
             milestones=plan.get("steps") or [],
             verify_cmd=plan.get("verify_cmd") or "",
             max_turns=int(plan.get("max_turns") or 10),
+            lead_agent=plan.get("lead_agent") or None,
+            autonomy_mode=plan.get("autonomy_mode") or "milestone_gates",
         )
         return {"status": "approved_and_started", "goal": updated_state["goal"], "plan": updated_state["plan"]}
 

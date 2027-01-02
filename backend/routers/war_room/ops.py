@@ -27,6 +27,7 @@ from schemas.models import (
     WarRoomInquiryResolveRequest,
     WarRoomReminderCancelRequest,
     WarRoomReminderCreateRequest,
+    WarRoomReminderUpdateRequest,
     WarRoomScheduleSaveRequest,
     WarRoomTaskRegisterRequest,
 )
@@ -52,6 +53,7 @@ from services.war_room.reminders import (
     cancel_room_reminder,
     get_room_reminders,
     parse_natural_reminder_directive,
+    update_room_reminder,
 )
 from services.war_room.schedules import (
     delete_room_schedule,
@@ -183,10 +185,23 @@ async def create_war_room_reminder(req: WarRoomReminderCreateRequest):
             ),
         }
 
+    rem.setdefault("created_by", "operator")
     add_room_reminder(rid, rem)
     active_rems = get_room_reminders(rid, active_only=True)
     await broadcast_event("war_room_reminders_updated", {"room_id": rid, "reminders": active_rems})
     return {"status": "created", "reminder": rem, "reminders": active_rems}
+
+
+@router.patch("/api/war-room/reminders/{reminder_id}")
+async def update_war_room_reminder_endpoint(reminder_id: str, req: WarRoomReminderUpdateRequest):
+    """Updates an active one-off War Room reminder (text, trigger, delay, or target agent)."""
+    rid = req.room_id or "general"
+    updated = update_room_reminder(rid, reminder_id, req.model_dump(exclude_unset=True))
+    if not updated:
+        raise HTTPException(status_code=404, detail="Pending War Room reminder not found")
+    active_rems = get_room_reminders(rid, active_only=True)
+    await broadcast_event("war_room_reminders_updated", {"room_id": rid, "reminders": active_rems})
+    return {"status": "updated", "reminder": updated, "reminders": active_rems}
 
 
 @router.post("/api/war-room/reminders/cancel")
@@ -369,6 +384,8 @@ async def interrupt_war_room(req: Dict[str, Any], request: Request):
             execution_mode=req.get("execution_mode", "sequential"),
             lead_agent=req.get("lead_agent"),
             pause_before_swarm=bool(req.get("pause_before_swarm", False)),
+            preflight_mode=req.get("preflight_mode", "instant"),
+            async_dispatch=bool(req.get("async_dispatch", False)),
             instance=req.get("instance"),
         )
         return await war_room_chat(chat_req, request=request)
@@ -396,6 +413,7 @@ async def queue_war_room_directive(req: Dict[str, Any]):
         "execution_mode": req.get("execution_mode", "sequential"),
         "lead_agent": req.get("lead_agent"),
         "pause_before_swarm": bool(req.get("pause_before_swarm", False)),
+        "preflight_mode": req.get("preflight_mode", "instant"),
         "instance": req.get("instance"),
         "timestamp": time.time(),
     }

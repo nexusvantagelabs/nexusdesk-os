@@ -224,7 +224,7 @@ function _syncPrimarySpeakerFromMap(roomId) {
   }
 }
 
-function startSpeakerHeartbeat(agentName, engine, roomId = null, timeoutSeconds = 3600, swarmPhase = '') {
+function startSpeakerHeartbeat(agentName, engine, roomId = null, timeoutSeconds = 3600, swarmPhase = '', isPreview = false, taskSummary = '', colorOverride = '') {
   const rid = roomId || activeWarRoomId || 'general';
   let rMap = activeSpeakersByRoom.get(rid);
   if (!rMap) {
@@ -232,26 +232,39 @@ function startSpeakerHeartbeat(agentName, engine, roomId = null, timeoutSeconds 
     activeSpeakersByRoom.set(rid, rMap);
   }
   const key = String(agentName || 'routing').toLowerCase().trim();
-  // Remove synthetic placeholder once a real agent starts speaking
+  // Remove synthetic placeholder or speculative preview entries once a real agent starts speaking
   if (key !== 'routing directive...' && rMap.has('routing directive...')) {
     rMap.delete('routing directive...');
   }
   const prev = rMap.get(key);
+  const effectiveSwarmPhase = swarmPhase || (prev?.swarmPhase || '');
+  if (!isPreview) {
+    const isParallelPhase = (effectiveSwarmPhase === 'swarm' || effectiveSwarmPhase === 'worker');
+    for (const [existingKey, existingVal] of Array.from(rMap.entries())) {
+      if (existingKey === key) continue;
+      const existingIsParallel = (existingVal?.swarmPhase === 'swarm' || existingVal?.swarmPhase === 'worker');
+      if (!isParallelPhase || !existingIsParallel || existingVal?.isPreview) {
+        rMap.delete(existingKey);
+      }
+    }
+  }
   rMap.set(key, {
     agent: agentName,
     engine: engine || prev?.engine || '',
-    color: prev?.color || '#06b6d4',
+    color: colorOverride || prev?.color || '#06b6d4',
     startedAt: prev?.startedAt || Date.now(),
     timeoutSec: (typeof timeoutSeconds === 'number' && timeoutSeconds >= 30) ? timeoutSeconds : (prev?.timeoutSec || 3600),
     activity: prev?.activity || '',
-    swarmPhase: swarmPhase || prev?.swarmPhase || '',
+    swarmPhase: effectiveSwarmPhase,
+    isPreview: Boolean(isPreview),
+    taskSummary: taskSummary || prev?.taskSummary || '',
     intent: prev?.intent || '',
     understanding: prev?.understanding || '',
     planSteps: Array.isArray(prev?.planSteps) ? prev.planSteps : [],
     preflightGate: Boolean(prev?.preflightGate),
     manualReviewOnly: Boolean(prev?.manualReviewOnly),
     preflightDeadlineMs: prev?.preflightDeadlineMs || 0,
-    preflightTotalSec: prev?.preflightTotalSec || 10,
+    preflightTotalSec: prev?.preflightTotalSec || 15,
     steps: Array.isArray(prev?.steps) ? prev.steps : []
   });
   _syncPrimarySpeakerFromMap(rid);
@@ -374,10 +387,39 @@ function renderLiveWorkingCards(roomId = null) {
     }
   });
 
+  const existingSwarmHdr = container.querySelector('[data-live-swarm-header]');
+  const isParallelRunning = realSpeakers.length >= 2 && realSpeakers.some(sp => sp.swarmPhase === 'swarm' || sp.swarmPhase === 'worker');
+  if (!isParallelRunning && existingSwarmHdr) {
+    existingSwarmHdr.remove();
+  }
+
   if (realSpeakers.length === 0) return;
   const now = Date.now();
   const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const nearBottom = (container.scrollHeight - container.scrollTop - container.clientHeight) < 180;
+
+  if (isParallelRunning) {
+    let hdr = container.querySelector('[data-live-swarm-header]');
+    if (!hdr) {
+      hdr = document.createElement('div');
+      hdr.setAttribute('data-live-swarm-header', '1');
+      hdr.className = 'my-1.5 px-3 py-2 rounded-xl bg-amber-950/35 border border-amber-500/45 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono';
+      container.appendChild(hdr);
+    } else if (hdr.nextElementSibling) {
+      container.appendChild(hdr);
+    }
+    const chipsSummary = realSpeakers.map(sp => {
+      const elS = Math.floor((now - (sp.startedAt || now)) / 1000);
+      return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-950/85 border border-cyan-700/60 text-[10px] text-cyan-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><strong>@${esc(sp.agent)}</strong> <span class="text-slate-400">${formatSpeakerDuration(elS)}</span></span>`;
+    }).join('');
+    hdr.innerHTML = `
+      <div class="flex items-center gap-2 text-amber-200 font-bold">
+        <span class="animate-pulse">⚡</span>
+        <span>PARALLEL SWARM ACTIVE · ${realSpeakers.length} AGENTS RUNNING</span>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">${chipsSummary}</div>
+    `;
+  }
 
   realSpeakers.forEach(sp => {
     const key = sp.agent.toLowerCase().trim();
@@ -487,12 +529,20 @@ function renderLiveWorkingCards(roomId = null) {
       `;
     } else if (sp.intent) {
       intentBlock = `<div class="text-xs text-slate-100 leading-relaxed font-sans mb-1.5">${esc(sp.intent)}</div>`;
-    } else {
-      intentBlock = `<div class="text-[11px] text-slate-400 font-mono italic mb-1.5">Synthesizing assignment understanding &amp; action plan...</div>`;
+    } else if (sp.taskSummary) {
+      intentBlock = `
+        <div class="p-2 rounded-lg border border-cyan-800/50 bg-slate-950/55 mb-1.5">
+          <div class="text-[9.5px] font-mono font-bold text-amber-300 uppercase tracking-wider mb-0.5">📋 Assigned Task</div>
+          <div class="text-[11.5px] text-slate-100 leading-snug font-sans">${esc(sp.taskSummary)}</div>
+        </div>
+      `;
+    } else if (!Array.isArray(sp.steps) || sp.steps.length === 0) {
+      intentBlock = `<div class="text-[11px] text-slate-400 font-mono italic">⚡ Executing turn...</div>`;
     }
 
+    const stepsDivider = intentBlock ? 'pt-1.5 border-t border-slate-800/80 ' : '';
     const stepsHtml = (Array.isArray(sp.steps) && sp.steps.length > 0)
-      ? `<div class="space-y-0.5 pt-1.5 border-t border-slate-800/80 font-mono text-[10px] text-cyan-300/90">${sp.steps.slice(-4).map((st, idx, arr) => `
+      ? `<div class="space-y-0.5 ${stepsDivider}font-mono text-[10px] text-cyan-300/90">${sp.steps.slice(-4).map((st, idx, arr) => `
           <div class="flex items-center gap-1.5 ${idx === arr.length - 1 ? 'text-cyan-200 font-semibold' : 'text-slate-400'}">
             <span class="text-[9px] text-slate-500 shrink-0">${esc(st.t)}</span>
             <span class="truncate">${esc(st.text)}</span>
@@ -572,7 +622,8 @@ function updateLiveSpeakerActivity(data) {
     const rMap = activeSpeakersByRoom.get(msgRoom);
     const key = data.agent.toLowerCase().trim();
     if (!rMap || !rMap.has(key)) {
-      startSpeakerHeartbeat(data.agent, data.engine || 'hermes', msgRoom, 3600);
+      const roomAlreadyParallel = rMap && Array.from(rMap.values()).some(v => v.swarmPhase === 'swarm' || v.swarmPhase === 'worker');
+      startSpeakerHeartbeat(data.agent, data.engine || 'hermes', msgRoom, 3600, data.swarm_phase || (roomAlreadyParallel ? 'swarm' : ''));
     }
     const entry = activeSpeakersByRoom.get(msgRoom)?.get(key);
     if (entry && data.preview) {
@@ -654,7 +705,8 @@ function updateSpeakerTimerDisplay() {
     }
   }
 
-  if (speakers.length >= 2) {
+  const isParallelSwarmActive = speakers.length >= 2 && speakers.some(sp => sp.swarmPhase === 'swarm' || sp.swarmPhase === 'worker');
+  if (isParallelSwarmActive) {
     if (statusText) {
       statusText.innerText = `⚡ Parallel Swarm Active (${speakers.length} agents running concurrently)`;
     }

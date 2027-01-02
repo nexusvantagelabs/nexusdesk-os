@@ -384,6 +384,13 @@ window.selectQuickModelForAgent = async function(modelId) {
         renderConsoleAgentCards();
         renderWarRoomParticipantsRibbon();
         renderTeamsStageGrid();
+        if (typeof window.patchRosterAllFleetsCacheModel === 'function') {
+          window.patchRosterAllFleetsCacheModel(agentName, modelId, fleetKey);
+        }
+        if (typeof renderFleetRoster === 'function') renderFleetRoster();
+        if (typeof window.invalidateRosterAllFleetsCache === 'function') {
+          window.invalidateRosterAllFleetsCache(true);
+        }
         if (typeof loadModelsConfig === 'function') loadModelsConfig();
         if (typeof loadEngineModelsCatalog === 'function') loadEngineModelsCatalog(true);
         if (typeof loadWarRoomParticipants === 'function') loadWarRoomParticipants();

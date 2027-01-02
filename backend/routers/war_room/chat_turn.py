@@ -35,6 +35,7 @@ from services.war_room.execution import (
     TurnInterrupted,
     append_war_room_message,
     count_operator_directives,
+    diff_war_room_deliverables,
     execute_agent_war_room_turn,
     extract_shout_snippet,
     get_interrupt_gen,
@@ -42,9 +43,13 @@ from services.war_room.execution import (
     peek_next_operator_directive,
     pop_next_operator_directive,
     read_war_room_history,
+    resolve_agent_linux_uid,
+    snapshot_war_room_deliverables,
+    user_requested_existing_deliverables,
 )
 from services.war_room.inquiries import (
     extract_branch_proposal_from_reply,
+    extract_branch_proposals_from_reply,
     extract_inquiry_from_reply,
     extract_quick_chips,
     get_room_inquiries,
@@ -74,6 +79,7 @@ from services.war_room.schedules import (
     parse_natural_schedule_directive,
     upsert_room_schedule,
 )
+from services.war_room.advisor_dispatch import extract_next_suggestions_from_reply
 from services.war_room.roundtable import ACTIVE_ROUNDTABLE_TASKS, run_roundtable_deliberation
 from services.war_room.tasks import (
     discover_and_adopt_sandbox_bg_processes,
@@ -92,8 +98,15 @@ ACTIVE_PREFLIGHT_GATES: Dict[str, Dict[str, Any]] = {}
 # ---------------------------------------------------------------------------
 
 _WAR_ROOM_CONTROL_TAG_RE = re.compile(
-    r"<(chat_agent_whatsapp|chat_agent_publish|chat_agent_recap_config|async_task|set_reminder|set_schedule|manage_schedule|outbound_message|next_step|propose_branch)\b[^>]*>.*?</\1>",
+    r"<(chat_agent_whatsapp|chat_agent_publish|chat_agent_recap_config|async_task|set_reminder|set_schedule|manage_schedule|outbound_message|next_step|propose_branch|suggest_next)\b[^>]*>.*?</\1>",
     re.DOTALL | re.IGNORECASE,
+)
+
+
+_NO_HANDOFF_TAG_RE = re.compile(r"<no_handoff\s*/?>|<no_handoff>[\s\S]*?</no_handoff>", re.IGNORECASE)
+_NON_ACTION_PING_PONG_RE = re.compile(
+    r"\b(did not send|sent nothing|already (?:sent|delivered|executed|completed|live)|tidak mengirim|arahan ini (?:untuk|ditujukan ke)|sudah terkirim|terkonfirmasi terkirim|giliran sebelumnya|earlier turn|nothing new)\b",
+    re.IGNORECASE,
 )
 
 
@@ -102,8 +115,70 @@ def _strip_executed_war_room_control_tags(text: str) -> str:
     if not text:
         return ""
     cleaned = _WAR_ROOM_CONTROL_TAG_RE.sub("", text)
+    cleaned = _NO_HANDOFF_TAG_RE.sub("", cleaned)
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
     return cleaned
+
+
+def _detect_ping_pong_handoff_reason(
+    reply: str,
+    agent: Dict[str, Any],
+    valid_next_agents: List[Dict[str, Any]],
+    turn_history: List[tuple[str, str]],
+) -> Optional[str]:
+    """Detects redundant A -> B -> A ping-pong handoffs when no new actionable work exists."""
+    if not valid_next_agents or not turn_history:
+        return None
+    norm = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", reply or "")).strip().lower()[:240]
+    prev_agent_id = turn_history[-2][0] if len(turn_history) >= 2 else None
+    bouncing_back = [p for p in valid_next_agents if p.get("id") == prev_agent_id]
+    prior_same_agent = [txt for aid, txt in turn_history[:-1] if aid == agent.get("id")]
+    repeated_self = any(
+        len(set(norm.split()) & set(prev_txt.split())) >= max(6, int(0.7 * min(len(norm.split()), len(prev_txt.split()))))
+        for prev_txt in prior_same_agent
+        if prev_txt and norm
+    )
+    if bouncing_back and (repeated_self or _NON_ACTION_PING_PONG_RE.search(norm)):
+        target_lbl = ", ".join(f"**@{p['name']}**" for p in bouncing_back)
+        return f"Stopped redundant **@{agent['name']}** ↔ {target_lbl} ping-pong handoff (no new work / already completed)."
+    if repeated_self and any(p.get("id") in {aid for aid, _ in turn_history} for p in valid_next_agents):
+        return f"Stopped repetitive handoff loop after **@{agent['name']}** repeated an earlier turn."
+    return None
+
+
+def _resolve_adaptive_max_turns(
+    requested_max_turns: Optional[int],
+    target_agents: List[Dict[str, Any]],
+    has_explicit_or_broadcast_targets: bool,
+) -> tuple[int, int, bool]:
+    """Computes effective sequential max_turns as max(selected, tagged/broadcast agents), capped at 20."""
+    base = min(max(int(requested_max_turns or 5), 1), 20)
+    needed = len(target_agents) if has_explicit_or_broadcast_targets else 0
+    effective = min(max(base, needed, 1), 20)
+    return effective, base, effective > base
+
+
+async def _emit_adaptive_turns_notice(
+    room_id: str,
+    base_turns: int,
+    effective_turns: int,
+    target_agents: List[Dict[str, Any]],
+) -> None:
+    """Broadcasts a concise moderator note when adaptive turns auto-expand to cover all tagged agents."""
+    names = ", ".join(f"**@{p['name']}**" for p in target_agents)
+    note = {
+        "id": str(uuid.uuid4()),
+        "room_id": room_id,
+        "sender": "NexusDesk Moderator",
+        "sender_type": "system",
+        "text": (
+            f"⚡ **Adaptive Turns**: Auto-expanded turn limit **{base_turns} → {effective_turns}** "
+            f"so all {len(target_agents)} tagged agents ({names}) can respond."
+        ),
+        "timestamp": time.time(),
+    }
+    append_war_room_message(note, room_id=room_id)
+    await broadcast_event("war_room_message", note)
 
 
 async def _process_agent_async_tasks(
@@ -507,28 +582,50 @@ async def _register_branch_proposal_if_present(
     room_id: str,
     agent: Dict[str, Any],
     msg_id: str,
-) -> Optional[Dict[str, Any]]:
+) -> List[Dict[str, Any]]:
     """
-    Detects `<propose_branch>` in an agent reply and registers a human-in-the-loop
-    1-click Branch Proposal card in Operator Inquiries (strictly top-level rooms only).
+    Detects ALL `<propose_branch>` tags in an agent reply and registers a human-in-the-loop
+    1-click Branch Proposal card in Operator Inquiries (strictly top-level rooms only,
+    auto-filtering out branch names that already exist open under this parent).
     """
-    proposal = extract_branch_proposal_from_reply(reply)
-    if not proposal:
-        return None
+    proposals = extract_branch_proposals_from_reply(reply)
+    if not proposals:
+        return []
+
+    existing_open_names = set()
     try:
         rooms = get_all_rooms()
         room_meta = next((r for r in rooms if r.get("id") == room_id), None)
         if room_meta and room_meta.get("parent_room_id"):
-            return None
+            return []
+        for r in rooms:
+            if r.get("parent_room_id") == room_id and r.get("branch_status", "open") != "merged" and not r.get("archived"):
+                existing_open_names.add(str(r.get("name") or "").strip().lower())
     except Exception:
         pass
-    enriched = {
-        **proposal,
-        "parent_room_id": room_id,
-        "branch_from_msg_id": msg_id,
-        "proposed_by": agent.get("name") or "Agent",
-    }
-    b_reason = enriched.get("reason") or enriched.get("topic") or ""
+
+    enriched_list: List[Dict[str, Any]] = []
+    for p in proposals:
+        if p["name"].strip().lower() in existing_open_names:
+            continue
+        enriched_list.append({
+            **p,
+            "parent_room_id": room_id,
+            "branch_from_msg_id": msg_id,
+            "proposed_by": agent.get("name") or "Agent",
+        })
+
+    if not enriched_list:
+        return []
+
+    if len(enriched_list) == 1:
+        b0 = enriched_list[0]
+        b_reason = b0.get("reason") or b0.get("topic") or ""
+        q_text = f"{agent['name']} suggests branching sub-room \"{b0['name']}\"" + (f" — {b_reason[:180]}" if b_reason else ".")
+    else:
+        names_csv = ", ".join(f"\"{p['name']}\"" for p in enriched_list)
+        q_text = f"{agent['name']} suggests {len(enriched_list)} sub-room branches: {names_csv}"
+
     inquiry_entry = {
         "id": str(uuid.uuid4()),
         "room_id": room_id,
@@ -537,14 +634,15 @@ async def _register_branch_proposal_if_present(
         "color": agent["color"],
         "timestamp": time.time(),
         "status": "branch_proposal",
-        "question": f"{agent['name']} suggests branching sub-room \"{enriched['name']}\"" + (f" — {b_reason[:180]}" if b_reason else "."),
+        "question": q_text,
         "next_step": None,
-        "branch_proposal": enriched,
+        "branch_proposal": enriched_list[0],
+        "branch_proposals": enriched_list,
         "chips": [],
     }
     set_room_inquiry(room_id, inquiry_entry)
     await broadcast_event("war_room_inquiries_updated", {"room_id": room_id, "inquiries": get_room_inquiries(room_id)})
-    return enriched
+    return enriched_list
 
 
 async def _handle_user_yield_inquiry(
@@ -564,11 +662,15 @@ async def _handle_user_yield_inquiry(
     extracted_ns = extracted.get("next_step")
     chips = extracted.get("chips") or extract_quick_chips(inquiry_q, next_step=extracted_ns, full_reply=reply)
 
-    # Suppress repetitive 5-minute scheduler polling chatter from re-posting duplicate Moderator notes
-    # when the exact same inquiry from the same agent is already pending in the room
+    # Suppress repetitive scheduler polling chatter from re-posting duplicate Moderator notes
+    # when an active inquiry from the same agent is already pending in the room
     existing_inqs = get_room_inquiries(room_id)
     already_same = any(
-        i.get("agent", "").lower() == agent["name"].lower() and i.get("question") == inquiry_q
+        i.get("agent", "").lower() == agent["name"].lower()
+        and (
+            i.get("question") == inquiry_q
+            or (origin_channel == "scheduler" and i.get("status", "input_needed") == "input_needed")
+        )
         for i in existing_inqs
     )
 
@@ -584,6 +686,21 @@ async def _handle_user_yield_inquiry(
         "next_step": extracted_ns,
         "chips": chips,
     }
+    if extracted.get("branch_proposal"):
+        # Preserve already-registered multi-branch proposal metadata (with branch_from_msg_id) if present
+        existing_inq = next(
+            (i for i in existing_inqs if i.get("agent", "").lower() == agent["name"].lower() and (i.get("branch_proposals") or i.get("branch_proposal"))),
+            None,
+        )
+        if existing_inq:
+            inquiry_entry["branch_proposal"] = existing_inq.get("branch_proposal")
+            if existing_inq.get("branch_proposals"):
+                inquiry_entry["branch_proposals"] = existing_inq["branch_proposals"]
+        else:
+            raw_list = extracted.get("branch_proposals") or [extracted["branch_proposal"]]
+            enriched_fallback = [{**p, "parent_room_id": room_id, "proposed_by": agent["name"]} for p in raw_list]
+            inquiry_entry["branch_proposal"] = enriched_fallback[0]
+            inquiry_entry["branch_proposals"] = enriched_fallback
     set_room_inquiry(room_id, inquiry_entry)
     await broadcast_event("war_room_inquiries_updated", {"room_id": room_id, "inquiries": get_room_inquiries(room_id)})
 
@@ -640,6 +757,27 @@ async def war_room_preflight_decision(payload: Dict[str, Any]):
     return {"status": "ok", "room_id": room_id, "agent": agent_name, "action": action, "matched": len(matched_keys)}
 
 
+def _resolve_preflight_behavior(
+    preflight_mode: Optional[str],
+    pause_before_swarm: Optional[bool],
+    is_first_turn: bool = True,
+) -> tuple[bool, bool]:
+    """
+    Resolves (hold_for_countdown, manual_review_only) from preflight_mode ('instant'|'countdown'|'hold')
+    with backward-compatibility for legacy pause_before_swarm.
+    """
+    if not is_first_turn:
+        return (False, False)
+    mode = (preflight_mode or "").strip().lower()
+    if mode not in ("instant", "countdown", "hold"):
+        mode = "hold" if pause_before_swarm else "instant"
+    if mode == "hold":
+        return (True, True)
+    if mode == "countdown":
+        return (True, False)
+    return (False, False)
+
+
 async def _run_preflight_understanding_gate(
     *,
     room_id: str,
@@ -652,18 +790,21 @@ async def _run_preflight_understanding_gate(
     origin_channel: Optional[str] = "web",
     hold_for_countdown: bool = True,
     manual_review_only: bool = False,
-    countdown_seconds: int = 10,
+    countdown_seconds: int = 15,
 ) -> str:
     """
     Generates a structured Pre-Flight Understanding & Action Plan brief (~1-2s),
-    displays it in the live agent card with a 10-second countdown (or manual gate if Review Plan is toggled),
-    and returns 'proceed' (if 10s elapses with no feedback or user clicks Proceed) or 'hold' (if user clicks Hold/Adjust).
+    displays it in the live agent card with a 15-second countdown (or manual gate if Review Plan is toggled),
+    and returns 'proceed' (if 15s elapses with no feedback or user clicks Proceed) or 'hold' (if user clicks Hold/Adjust).
     """
     from services.war_room.orchestration import generate_pre_execution_brief
 
     is_interactive = (origin_channel or "web").lower() in ("web", "ui", "")
     enable_gate = bool(is_interactive and hold_for_countdown)
-    effective_countdown = 0 if (enable_gate and manual_review_only) else (countdown_seconds if enable_gate else 0)
+    if not enable_gate:
+        # Instant (0s) mode or non-interactive turn: skip Dispatcher LLM Plan Brief to save tokens and avoid generic fallback text
+        return "proceed"
+    effective_countdown = 0 if (enable_gate and manual_review_only) else countdown_seconds
 
     gate_key = f"{safe_rid}:{agent['name'].lower().strip()}"
     ev = asyncio.Event()
@@ -764,8 +905,11 @@ def _spawn_pre_execution_intent(
     directive_text: str,
     recent_history: List[Dict[str, Any]],
     swarm_phase: str = "",
-) -> asyncio.Task:
-    """Fires a non-blocking fast intent preview (~1-2s) in parallel with follow-up/non-gated agent turns."""
+    preflight_mode: Optional[str] = "instant",
+) -> Optional[asyncio.Task]:
+    """Fires a non-blocking fast intent preview (~1-2s) when pre-flight brief mode ('countdown'/'hold') is active."""
+    if (preflight_mode or "instant").strip().lower() not in ("countdown", "hold"):
+        return None
     async def _runner():
         try:
             from services.war_room.orchestration import generate_pre_execution_brief
@@ -974,12 +1118,24 @@ async def _finalize_agent_reply(
         "turn": current_turn,
         "max_turns": max_turns,
         "origin_channel": origin_channel or "web",
+        "artifacts_tracked": True,
+        "allow_text_artifact_links": user_requested_existing_deliverables(user_msg),
     }
     if extra_meta:
         msg_entry.update(extra_meta)
-    bp_meta = await _register_branch_proposal_if_present(reply, room_id, agent, msg_entry["id"])
-    if bp_meta:
-        msg_entry["branch_proposal"] = bp_meta
+    if msg_entry.get("artifacts"):
+        try:
+            from services.war_room.tasks import invalidate_sandbox_cache
+            invalidate_sandbox_cache(room_id)
+        except Exception:
+            pass
+    bp_list = await _register_branch_proposal_if_present(reply, room_id, agent, msg_entry["id"])
+    if bp_list:
+        msg_entry["branch_proposal"] = bp_list[0]
+        msg_entry["branch_proposals"] = bp_list
+    ns_list = extract_next_suggestions_from_reply(reply, room_id=room_id)
+    if ns_list:
+        msg_entry["next_suggestions"] = ns_list
 
     append_war_room_message(msg_entry, room_id=room_id)
     await broadcast_event("war_room_message", msg_entry)
@@ -1023,6 +1179,8 @@ async def _run_parallel_wave(
     wave_num: int,
     max_waves: int,
     swarm_phase: str = "swarm",
+    preflight_mode: Optional[str] = "instant",
+    pause_before_swarm: Optional[bool] = False,
 ) -> List[Dict[str, Any]]:
     """
     Executes a deduplicated batch of agents concurrently and streams each result
@@ -1041,15 +1199,23 @@ async def _run_parallel_wave(
 
     curr_transcript = read_war_room_history(room_id=room_id, limit=20)
     all_names = [it["agent"]["name"] for it in unique_items]
+    wave_uids = [resolve_agent_linux_uid(it["agent"]) for it in unique_items]
 
     for it in unique_items:
         ag = it["agent"]
+        task_snip = re.sub(r"\s+", " ", (it.get("task") or directive_for_agents or "")).strip()
+        if len(task_snip) > 180:
+            task_snip = task_snip[:177] + "..."
         payload = {
             "room_id": room_id,
             "agent": ag["name"],
             "engine": ag["engine"],
             "color": ag["color"],
             "swarm_wave": wave_num,
+            "max_waves": max_waves,
+            "wave_total": len(unique_items),
+            "swarm_phase": swarm_phase or "swarm",
+            "task_summary": task_snip,
         }
         if custom_timeout_seconds:
             payload["timeout_seconds"] = custom_timeout_seconds
@@ -1066,6 +1232,7 @@ async def _run_parallel_wave(
             else directive_for_agents
         )
         if wave_num == 1 and swarm_phase == "swarm":
+            pf_hold, pf_manual = _resolve_preflight_behavior(preflight_mode, pause_before_swarm, is_first_turn=True)
             pf_act = await _run_preflight_understanding_gate(
                 room_id=room_id,
                 safe_rid=safe_rid,
@@ -1075,9 +1242,9 @@ async def _run_parallel_wave(
                 recent_history=curr_transcript,
                 swarm_phase=swarm_phase,
                 origin_channel=origin_channel or "web",
-                hold_for_countdown=True,
-                manual_review_only=False,
-                countdown_seconds=10,
+                hold_for_countdown=pf_hold,
+                manual_review_only=pf_manual,
+                countdown_seconds=15,
             )
             if pf_act == "hold":
                 return {"agent": ag, "reply": "", "held": True}
@@ -1091,7 +1258,9 @@ async def _run_parallel_wave(
                 directive_text=task_override or directive_for_agents,
                 recent_history=curr_transcript,
                 swarm_phase=swarm_phase,
+                preflight_mode=preflight_mode,
             )
+        pre_deliv = snapshot_war_room_deliverables(room_id)
         try:
             reply = await execute_agent_war_room_turn(
                 agent=ag,
@@ -1109,7 +1278,15 @@ async def _run_parallel_wave(
         finally:
             if intent_task and not intent_task.done():
                 intent_task.cancel()
-        return {"agent": ag, "reply": reply}
+        worker_artifacts = diff_war_room_deliverables(
+            pre_deliv,
+            snapshot_war_room_deliverables(room_id),
+            reply_text=reply,
+            target_hint=task_override,
+            owner_uid=resolve_agent_linux_uid(ag),
+            wave_uids=wave_uids,
+        )
+        return {"agent": ag, "reply": reply, "artifacts": worker_artifacts}
 
     tasks = [asyncio.create_task(_run_single_worker(it)) for it in unique_items]
     results: List[Dict[str, Any]] = []
@@ -1130,6 +1307,13 @@ async def _run_parallel_wave(
                 raise TurnInterrupted()
             if worker_out.get("held"):
                 continue
+            worker_extra_meta: Dict[str, Any] = {
+                "execution_mode": "parallel",
+                "swarm_wave": wave_num,
+                "swarm_phase": swarm_phase,
+            }
+            if worker_out.get("artifacts"):
+                worker_extra_meta["artifacts"] = worker_out["artifacts"]
             fin = await _finalize_agent_reply(
                 agent=worker_out["agent"],
                 reply=worker_out["reply"],
@@ -1141,11 +1325,7 @@ async def _run_parallel_wave(
                 origin_channel=origin_channel,
                 current_turn=wave_num,
                 max_turns=max_waves,
-                extra_meta={
-                    "execution_mode": "parallel",
-                    "swarm_wave": wave_num,
-                    "swarm_phase": swarm_phase,
-                },
+                extra_meta=worker_extra_meta,
             )
             results.append(fin)
     except (TurnInterrupted, asyncio.CancelledError):
@@ -1299,20 +1479,14 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
     room_id = req.room_id or "general"
     safe_rid = re.sub(r"[^a-zA-Z0-9_\-]", "_", room_id) or "general"
 
-    # Acoustic Echo & Loop Suppression (BL-VOICE-26)
-    recent_msgs = read_war_room_history(room_id=room_id, limit=3)
-    if recent_msgs:
-        last_agent_msg = next((m for m in reversed(recent_msgs) if m.get("sender_type") == "agent"), None)
-        if last_agent_msg and last_agent_msg.get("text"):
-            u_clean = re.sub(r"[^\w\s]", "", user_msg.lower()).strip()
-            a_clean = re.sub(r"[^\w\s]", "", last_agent_msg.get("text", "").strip().lower()).strip()
-            if u_clean and len(u_clean) > 10 and (u_clean in a_clean or a_clean.startswith(u_clean)):
-                print(f"[WAR_ROOM] Suppressed acoustic echo turn matching recent agent output: '{user_msg[:60]}...'")
-                return {"status": "suppressed", "reason": "acoustic_echo_loop_detected", "room_id": room_id, "turns": []}
+    if not req.skip_user_echo:
+        echo = _check_acoustic_echo(user_msg, room_id)
+        if echo:
+            return echo
 
     chain_gen = get_interrupt_gen(safe_rid)
-    participants = get_room_participants(room_id)
-    all_conf_participants = get_all_conference_participants()
+    participants = await asyncio.to_thread(get_room_participants, room_id)
+    all_conf_participants = await asyncio.to_thread(get_all_conference_participants)
 
     # Tiered Sandbox Quota Guard (soft warning at >=100%, pre-turn pause at >=110%)
     try:
@@ -1370,7 +1544,7 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
             "room_id": room_id,
             "sender": "NexusDesk Moderator",
             "sender_type": "system",
-            "text": f"⚠️ {unroped_names} is not in this War Room. Use the **Invite Agent** button in the toolbar to add them first.",
+            "text": f"⚠️ {unroped_names} is not in this War Room. Use the **[+ Rope In]** button to invite them into the discussion first.",
             "timestamp": time.time(),
         }
         append_war_room_message(unroped_note, room_id=room_id)
@@ -1422,6 +1596,7 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
 
     auto_rem = None if auto_sched else parse_natural_reminder_directive(user_msg, participants=participants, room_id=room_id)
     if auto_rem:
+        auto_rem.setdefault("created_by", "operator")
         add_room_reminder(room_id, auto_rem)
         await broadcast_event("war_room_reminders_updated", {"room_id": room_id, "reminders": get_room_reminders(room_id, active_only=True)})
         rem_ack = {
@@ -1456,6 +1631,8 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
         target_agents = user_mentions
     else:
         target_agents, routing_note = resolve_contextual_targets(user_msg, participants, pending_inquiries_before, room_id=room_id)
+        if not target_agents and not participants and not routing_note:
+            routing_note = "ℹ️ **No Active Agents in Room**: This War Room has no agents roped in yet. Click **[+ Rope In]** or configure an agent in **Agents** to get a response."
         if routing_note:
             sys_route_msg = {
                 "id": str(uuid.uuid4()),
@@ -1467,21 +1644,6 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
             }
             append_war_room_message(sys_route_msg, room_id=room_id)
             await broadcast_event("war_room_message", sys_route_msg)
-
-    if not target_agents and participants and exec_mode == "sequential":
-        target_agents = [participants[0]]
-
-    if not target_agents and not participants:
-        no_agent_note = {
-            "id": str(uuid.uuid4()),
-            "room_id": room_id,
-            "sender": "NexusDesk Moderator",
-            "sender_type": "system",
-            "text": "⚠️ No active agents are in this War Room. Deploy an agent in **Agents Roster** or invite one via the **Invite Agent** button.",
-            "timestamp": time.time(),
-        }
-        append_war_room_message(no_agent_note, room_id=room_id)
-        await broadcast_event("war_room_message", no_agent_note)
 
     executed_turns = []
     exec_mode = (req.execution_mode or "sequential").strip().lower()
@@ -1601,7 +1763,9 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
                     directive_text=directive_for_agents,
                     recent_history=curr_transcript,
                     swarm_phase="plan",
+                    preflight_mode=req.preflight_mode,
                 )
+                pre_plan_deliv = snapshot_war_room_deliverables(room_id)
                 try:
                     plan_reply = await execute_agent_war_room_turn(
                         agent=lead_agent,
@@ -1616,8 +1780,9 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
                         swarm_planner_workers=[w["name"] for w in worker_candidates],
                     )
                 finally:
-                    if not plan_intent_task.done():
+                    if plan_intent_task and not plan_intent_task.done():
                         plan_intent_task.cancel()
+                plan_artifacts = diff_war_room_deliverables(pre_plan_deliv, snapshot_war_room_deliverables(room_id))
                 # Parse <swarm_dispatch> before finalizing Phase 1 so msg_entry carries approval metadata if paused
                 has_dispatch_tag, dispatched_items = _parse_swarm_dispatch_with_flag(plan_reply, participants, lead_agent["id"])
                 skip_phase2_reason = ""
@@ -1651,6 +1816,8 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
                     "execution_mode": "orchestrate_parallel",
                     "swarm_phase": "plan",
                 }
+                if plan_artifacts:
+                    plan_extra_meta["artifacts"] = plan_artifacts
                 if awaiting_approval:
                     plan_extra_meta.update({
                         "swarm_awaiting_approval": True,
@@ -1771,7 +1938,9 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
                             directive_text=synth_directive,
                             recent_history=synth_transcript,
                             swarm_phase="synthesis",
+                            preflight_mode=req.preflight_mode,
                         )
+                        pre_synth_deliv = snapshot_war_room_deliverables(room_id)
                         try:
                             synth_reply = await execute_agent_war_room_turn(
                                 agent=lead_agent,
@@ -1785,8 +1954,12 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
                                 timeout_override=custom_timeout_seconds,
                             )
                         finally:
-                            if not synth_intent_task.done():
+                            if synth_intent_task and not synth_intent_task.done():
                                 synth_intent_task.cancel()
+                        synth_artifacts = diff_war_room_deliverables(pre_synth_deliv, snapshot_war_room_deliverables(room_id))
+                        synth_extra_meta: Dict[str, Any] = {"execution_mode": "orchestrate_parallel", "swarm_phase": "synthesis"}
+                        if synth_artifacts:
+                            synth_extra_meta["artifacts"] = synth_artifacts
                         synth_fin = await _finalize_agent_reply(
                             agent=lead_agent,
                             reply=synth_reply,
@@ -1798,7 +1971,7 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
                             origin_channel=req.origin_channel,
                             current_turn=current_turn,
                             max_turns=current_turn,
-                            extra_meta={"execution_mode": "orchestrate_parallel", "swarm_phase": "synthesis"},
+                            extra_meta=synth_extra_meta,
                         )
                         executed_turns.append({
                             "agent": lead_agent["name"],
@@ -1815,37 +1988,44 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
                 wave_items_to_run = [{"agent": p, "task": ""} for p in wave_targets]
                 if wave_idx == 1 and len(wave_targets) >= 2:
                     # Partition parallel swarm work into distinct non-overlapping sub-tasks (or 1 owner for single-shot side-effects)
-                    from services.war_room.orchestration import coordinate_swarm_dispatch
-                    pre_hist = read_war_room_history(room_id=room_id, limit=8)
-                    split_res = await asyncio.to_thread(
+                    from services.war_room.orchestration import (
                         coordinate_swarm_dispatch,
-                        directive_for_agents,
-                        wave_targets,
-                        "",
-                        pre_hist,
-                        "swarm_split",
+                        directive_requires_multi_actor_swarm,
                     )
-                    if split_res.get("tasks"):
-                        mapped_items = []
-                        seen_sp = set()
-                        for t_item in split_res["tasks"]:
-                            p_w = resolve_participant(t_item.get("agent", ""), wave_targets)
-                            if p_w and p_w["id"] not in seen_sp:
-                                seen_sp.add(p_w["id"])
-                                mapped_items.append({"agent": p_w, "task": t_item.get("task", "")})
-                        if mapped_items:
-                            wave_items_to_run = mapped_items
-                            if len(mapped_items) == 1 and len(wave_targets) >= 2:
-                                narrow_note = {
-                                    "id": str(uuid.uuid4()),
-                                    "room_id": room_id,
-                                    "sender": "NexusDesk Moderator",
-                                    "sender_type": "system",
-                                    "text": f"🛡️ **Swarm Deduplication Guard**: Narrowed single-action directive to **@{mapped_items[0]['agent']['name']}** ({split_res.get('reason') or 'preventing duplicate execution'}).",
-                                    "timestamp": time.time(),
-                                }
-                                append_war_room_message(narrow_note, room_id=room_id)
-                                await broadcast_event("war_room_message", narrow_note)
+                    is_explicit_parallel_round = "[PARALLEL ROUND" in (directive_for_agents or "").upper()
+                    is_multi_actor = directive_requires_multi_actor_swarm(directive_for_agents)
+                    if not is_explicit_parallel_round:
+                        pre_hist = read_war_room_history(room_id=room_id, limit=8)
+                        split_res = await asyncio.to_thread(
+                            coordinate_swarm_dispatch,
+                            directive_for_agents,
+                            wave_targets,
+                            "",
+                            pre_hist,
+                            "swarm_split",
+                        )
+                        if split_res.get("tasks"):
+                            mapped_items = []
+                            seen_sp = set()
+                            for t_item in split_res["tasks"]:
+                                p_w = resolve_participant(t_item.get("agent", ""), wave_targets)
+                                if p_w and p_w["id"] not in seen_sp:
+                                    seen_sp.add(p_w["id"])
+                                    mapped_items.append({"agent": p_w, "task": t_item.get("task", "")})
+                            # BL-WAR-75: Never collapse explicit multi-actor prompts down to 1 agent
+                            if mapped_items and not (is_multi_actor and len(mapped_items) == 1 and len(wave_targets) >= 2):
+                                wave_items_to_run = mapped_items
+                                if len(mapped_items) == 1 and len(wave_targets) >= 2:
+                                    narrow_note = {
+                                        "id": str(uuid.uuid4()),
+                                        "room_id": room_id,
+                                        "sender": "NexusDesk Moderator",
+                                        "sender_type": "system",
+                                        "text": f"🛡️ **Swarm Deduplication Guard**: Narrowed single-action directive to **@{mapped_items[0]['agent']['name']}** ({split_res.get('reason') or 'preventing duplicate execution'}).",
+                                        "timestamp": time.time(),
+                                    }
+                                    append_war_room_message(narrow_note, room_id=room_id)
+                                    await broadcast_event("war_room_message", narrow_note)
 
                 if len(wave_items_to_run) >= 2:
                     w_names = ", ".join(f"**@{it['agent']['name']}**" for it in wave_items_to_run)
@@ -1885,6 +2065,8 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
                     wave_num=wave_idx,
                     max_waves=max_waves,
                     swarm_phase="swarm",
+                    preflight_mode=req.preflight_mode,
+                    pause_before_swarm=req.pause_before_swarm,
                 )
                 next_wave_targets: List[Dict[str, Any]] = []
                 next_seen = set()
@@ -1916,12 +2098,19 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
         max_turns = max_waves
         queue = []  # Skip sequential loop below
     else:
-        requested_agent_count = len(target_agents) if user_mentions else 0
-        max_turns = min(max(req.max_turns or 5, requested_agent_count, 1), 20)
+        has_tagged_targets = bool(user_mentions or special_user["is_broadcast"])
+        max_turns, base_turns, was_expanded = _resolve_adaptive_max_turns(
+            req.max_turns,
+            target_agents,
+            has_tagged_targets,
+        )
+        if was_expanded:
+            await _emit_adaptive_turns_notice(room_id, base_turns, max_turns, target_agents)
         current_turn = 0
         spoken_ids = set()
+        turn_history: List[tuple[str, str]] = []
         queue = list(target_agents)
-        explicit_requested_ids = {p["id"] for p in target_agents} if user_mentions else set()
+        explicit_requested_ids = {p["id"] for p in target_agents} if has_tagged_targets else set()
 
     while queue and current_turn < max_turns:
         if get_interrupt_gen(safe_rid) != chain_gen:
@@ -1937,6 +2126,11 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
         await broadcast_event("agent_state", {"agent": agent["name"], "state": "working"})
 
         curr_transcript = read_war_room_history(room_id=room_id, limit=20)
+        pf_hold, pf_manual = _resolve_preflight_behavior(
+            req.preflight_mode,
+            req.pause_before_swarm,
+            is_first_turn=(current_turn == 1),
+        )
         pf_action = await _run_preflight_understanding_gate(
             room_id=room_id,
             safe_rid=safe_rid,
@@ -1946,14 +2140,15 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
             recent_history=curr_transcript,
             swarm_phase="",
             origin_channel=req.origin_channel or "web",
-            hold_for_countdown=(current_turn == 1),
-            manual_review_only=bool(req.pause_before_swarm and current_turn == 1),
-            countdown_seconds=10,
+            hold_for_countdown=pf_hold,
+            manual_review_only=pf_manual,
+            countdown_seconds=15,
         )
         if pf_action == "hold":
             queue.clear()
             break
 
+        pre_deliv = snapshot_war_room_deliverables(room_id)
         reply = await execute_agent_war_room_turn(
             agent=agent,
             directive_text=directive_for_agents,
@@ -1965,6 +2160,7 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
             origin_channel=req.origin_channel or "web",
             timeout_override=custom_timeout_seconds,
         )
+        turn_artifacts = diff_war_room_deliverables(pre_deliv, snapshot_war_room_deliverables(room_id))
 
         reply_mentions = parse_all_mentions(reply, participants)
         reply_special = parse_special_mentions(reply)
@@ -2030,10 +2226,23 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
             "turn": current_turn,
             "max_turns": max_turns,
             "origin_channel": req.origin_channel or "web",
+            "artifacts_tracked": True,
+            "allow_text_artifact_links": user_requested_existing_deliverables(getattr(req, "message", "") or ""),
         }
-        bp_meta = await _register_branch_proposal_if_present(reply, room_id, agent, msg_entry["id"])
-        if bp_meta:
-            msg_entry["branch_proposal"] = bp_meta
+        if turn_artifacts:
+            msg_entry["artifacts"] = turn_artifacts
+            try:
+                from services.war_room.tasks import invalidate_sandbox_cache
+                invalidate_sandbox_cache(room_id)
+            except Exception:
+                pass
+        bp_list = await _register_branch_proposal_if_present(reply, room_id, agent, msg_entry["id"])
+        if bp_list:
+            msg_entry["branch_proposal"] = bp_list[0]
+            msg_entry["branch_proposals"] = bp_list
+        ns_list = extract_next_suggestions_from_reply(reply, room_id=room_id)
+        if ns_list:
+            msg_entry["next_suggestions"] = ns_list
         append_war_room_message(msg_entry, room_id=room_id)
         await broadcast_event("war_room_message", msg_entry)
 
@@ -2053,7 +2262,34 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
         executed_turns.append({"agent": agent["name"], "engine": agent["engine"], "turn": current_turn, "reply_snippet": snippet})
 
         valid_next_agents = [p for p in reply_mentions if p["id"] != agent["id"]]
-        has_colleagues = bool(valid_next_agents) or reply_special["is_broadcast"]
+        explicit_no_handoff = bool(_NO_HANDOFF_TAG_RE.search(reply or ""))
+        norm_turn_fp = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", display_reply or "")).strip().lower()[:240]
+        turn_history.append((agent["id"], norm_turn_fp))
+        ping_pong_reason = None if explicit_no_handoff else _detect_ping_pong_handoff_reason(
+            reply=reply,
+            agent=agent,
+            valid_next_agents=valid_next_agents,
+            turn_history=turn_history,
+        )
+        if explicit_no_handoff or ping_pong_reason:
+            valid_next_agents = []
+            if ping_pong_reason:
+                # Clear redundant handoffs while preserving any unspoken user-tagged targets
+                queue = [
+                    p for p in queue
+                    if p["id"] in explicit_requested_ids and p["id"] not in spoken_ids
+                ]
+                loop_note = {
+                    "id": str(uuid.uuid4()),
+                    "room_id": room_id,
+                    "sender": "NexusDesk Moderator",
+                    "sender_type": "system",
+                    "text": f"🛡️ **Handoff Loop Guard**: {ping_pong_reason}",
+                    "timestamp": time.time(),
+                }
+                append_war_room_message(loop_note, room_id=room_id)
+                await broadcast_event("war_room_message", loop_note)
+        has_colleagues = bool(valid_next_agents) or (reply_special["is_broadcast"] and not explicit_no_handoff)
 
         if is_error and ("[TOKEN_EXHAUSTED]" in reply or "[TOTAL_STALL]" in reply) and not queue:
             failover_candidates = [p for p in participants if p["id"] != agent["id"] and p["id"] not in spoken_ids] or [
@@ -2141,17 +2377,32 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
             break
 
         peeked = peek_next_operator_directive(safe_rid)
-        if peeked and parse_all_mentions((peeked.get("message") or ""), participants):
+        peek_msg = ((peeked or {}).get("message") or "").strip() if peeked else ""
+        peek_is_bcast = bool(peek_msg and parse_special_mentions(peek_msg)["is_broadcast"])
+        if peek_msg and (parse_all_mentions(peek_msg, participants) or peek_is_bcast):
             queued_op_directive = pop_next_operator_directive(safe_rid)
             q_rem = list_operator_directives(safe_rid)
             await broadcast_event("war_room_queue_updated", {"room_id": room_id, "queued": len(q_rem), "queued_directives": q_rem})
             q_msg = (queued_op_directive or {}).get("message", "").strip()
             if q_msg:
                 directive_for_agents = q_msg
-                q_mentions = parse_all_mentions(q_msg, participants)
+                q_special = parse_special_mentions(q_msg)
+                q_mentions = get_broadcast_panelists(participants) if q_special["is_broadcast"] else parse_all_mentions(q_msg, participants)
+                has_q_targets = bool(q_mentions)
                 if q_mentions:
                     queue = list(q_mentions)
-                max_turns = min(max_turns + queued_op_directive.get("max_turns", 1), 20)
+                    explicit_requested_ids = {p["id"] for p in q_mentions}
+                else:
+                    explicit_requested_ids = set()
+                # Reset per-directive turn counter & budget and apply adaptive floor for tagged/broadcast targets
+                current_turn = 0
+                spoken_ids.clear()
+                turn_history.clear()
+                max_turns, q_base, q_expanded = _resolve_adaptive_max_turns(
+                    queued_op_directive.get("max_turns"),
+                    q_mentions,
+                    has_q_targets,
+                )
                 ack_note = {
                     "id": str(uuid.uuid4()),
                     "room_id": room_id,
@@ -2162,6 +2413,8 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
                 }
                 append_war_room_message(ack_note, room_id=room_id)
                 await broadcast_event("war_room_message", ack_note)
+                if q_expanded:
+                    await _emit_adaptive_turns_notice(room_id, q_base, max_turns, q_mentions)
 
         if queue:
             await asyncio.sleep(1.2)
@@ -2189,6 +2442,8 @@ async def _war_room_chat_impl(req: WarRoomChatRequest, request: Optional[Request
                     handoff_enabled=leftover.get("handoff_enabled", True),
                     execution_mode=leftover.get("execution_mode", "sequential"),
                     lead_agent=leftover.get("lead_agent"),
+                    pause_before_swarm=bool(leftover.get("pause_before_swarm", False)),
+                    preflight_mode=leftover.get("preflight_mode", "instant"),
                     instance=req.instance,
                     skip_user_echo=True,
                 ),
@@ -2322,6 +2577,7 @@ async def launch_approved_war_room_swarm(req: WarRoomSwarmLaunchRequest):
                     recent_history=synth_transcript,
                     swarm_phase="synthesis",
                 )
+                pre_synth_deliv = snapshot_war_room_deliverables(room_id)
                 try:
                     synth_reply = await execute_agent_war_room_turn(
                         agent=lead_agent,
@@ -2334,8 +2590,12 @@ async def launch_approved_war_room_swarm(req: WarRoomSwarmLaunchRequest):
                         origin_channel="web",
                     )
                 finally:
-                    if not approved_synth_intent.done():
+                    if approved_synth_intent and not approved_synth_intent.done():
                         approved_synth_intent.cancel()
+                synth_artifacts = diff_war_room_deliverables(pre_synth_deliv, snapshot_war_room_deliverables(room_id))
+                approved_synth_meta: Dict[str, Any] = {"execution_mode": "orchestrate_parallel", "swarm_phase": "synthesis"}
+                if synth_artifacts:
+                    approved_synth_meta["artifacts"] = synth_artifacts
                 synth_fin = await _finalize_agent_reply(
                     agent=lead_agent,
                     reply=synth_reply,
@@ -2347,7 +2607,7 @@ async def launch_approved_war_room_swarm(req: WarRoomSwarmLaunchRequest):
                     origin_channel="web",
                     current_turn=len(executed_turns) + 1,
                     max_turns=len(executed_turns) + 1,
-                    extra_meta={"execution_mode": "orchestrate_parallel", "swarm_phase": "synthesis"},
+                    extra_meta=approved_synth_meta,
                 )
                 executed_turns.append({
                     "agent": lead_agent["name"],
@@ -2464,6 +2724,8 @@ async def war_room_queue_drain_watcher():
                             handoff_enabled=leftover.get("handoff_enabled", True),
                             execution_mode=leftover.get("execution_mode", "sequential"),
                             lead_agent=leftover.get("lead_agent"),
+                            pause_before_swarm=bool(leftover.get("pause_before_swarm", False)),
+                            preflight_mode=leftover.get("preflight_mode", "instant"),
                             instance=leftover.get("instance"),
                             skip_user_echo=True,
                         )

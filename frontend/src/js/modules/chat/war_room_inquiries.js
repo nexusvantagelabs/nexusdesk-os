@@ -102,31 +102,36 @@
           </div>
         ` : '';
 
-        // BL-WAR-62: Dedicated 1-click Agent Branch Proposal approval block
+        // BL-WAR-62: Dedicated 1-click Agent Branch Proposal approval block (supports 1 or multiple branches!)
         let branchProposalHtml = '';
-        if (inq.branch_proposal && inq.branch_proposal.name) {
-          const bp = inq.branch_proposal;
+        const bpList = (Array.isArray(inq.branch_proposals) && inq.branch_proposals.length > 0)
+          ? inq.branch_proposals
+          : ((inq.branch_proposal && inq.branch_proposal.name) ? [inq.branch_proposal] : []);
+        if (bpList.length > 0) {
           const safeInqId = String(inq.id || '').replace(/'/g, "\\'");
-          const bpAgents = Array.isArray(bp.agents) && bp.agents.length > 0 ? bp.agents.join(', ') : 'Inherited from parent';
-          branchProposalHtml = `
-            <div class="pl-3.5 pt-0.5 space-y-1.5">
-              <div class="px-2.5 py-1.5 rounded-lg bg-cyan-950/35 border border-cyan-500/35 text-[11px] font-mono space-y-0.5">
+          const itemsHtml = bpList.map((bp, bpIdx) => {
+            const bpAgents = Array.isArray(bp.agents) && bp.agents.length > 0 ? bp.agents.join(', ') : 'Inherited';
+            return `
+              <div class="px-2.5 py-1.5 rounded-lg bg-cyan-950/35 border border-cyan-500/35 text-[11px] font-mono space-y-1">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <span class="text-cyan-300 font-bold">🌿 Branch: <span class="text-white">${_escapeInqHtml(bp.name)}</span></span>
-                  <span class="text-[10px] text-slate-400">Agents: ${_escapeInqHtml(bpAgents)}</span>
+                  <span class="text-cyan-300 font-bold">🌿 <span class="text-white">${_escapeInqHtml(bp.name)}</span></span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] text-slate-400">${_escapeInqHtml(bpAgents)}</span>
+                    <button type="button" onclick="approveInquiryBranchProposal('${safeInqId}', this, ${bpIdx})" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-semibold font-sans transition cursor-pointer">Approve</button>
+                    <button type="button" onclick="customizeInquiryBranchProposal('${safeInqId}', ${bpIdx})" class="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-[10px] transition cursor-pointer" title="Customize before creating">✏️</button>
+                  </div>
                 </div>
                 ${bp.topic ? `<div class="text-slate-300 text-[10.5px]">${_escapeInqHtml(bp.topic)}</div>` : ''}
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="approveInquiryBranchProposal('${safeInqId}', this)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-semibold font-sans transition cursor-pointer shadow-sm flex items-center gap-1">
-                  <span>🌿</span><span>Approve &amp; Create Branch</span>
-                </button>
-                <button type="button" onclick="customizeInquiryBranchProposal('${safeInqId}')" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-[10.5px] font-mono transition cursor-pointer">
-                  ✏️ Customize
-                </button>
-              </div>
-            </div>
-          `;
+                ${bp.reason ? `<div class="text-cyan-300/85 text-[10px]"><span class="text-slate-400">Why:</span> ${_escapeInqHtml(bp.reason)}</div>` : ''}
+              </div>`;
+          }).join('');
+          const approveAllHtml = bpList.length > 1 ? `
+            <div class="flex items-center gap-1.5 pt-0.5">
+              <button type="button" onclick="approveAllInquiryBranchProposals('${safeInqId}', this)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-semibold font-sans transition cursor-pointer shadow-sm flex items-center gap-1">
+                <span>🌿</span><span>Approve All (${bpList.length} Branches)</span>
+              </button>
+            </div>` : '';
+          branchProposalHtml = `<div class="pl-3.5 pt-0.5 space-y-1.5">${itemsHtml}${approveAllHtml}</div>`;
         }
 
         const qBorderCls = isErrStatus ? 'border-rose-500/70 text-rose-100' : (isBranchProposal ? 'border-cyan-500/50 text-cyan-100' : 'border-amber-500/50 text-amber-100');
@@ -208,19 +213,48 @@
     window.toggleInquiriesTray = toggleInquiriesTray;
     window.fetchRoomInquiries = fetchRoomInquiries;
 
-    window.approveInquiryBranchProposal = function(inquiryId, btnEl) {
+    window.approveInquiryBranchProposal = function(inquiryId, btnEl, idx = 0) {
       const inq = (activeRoomInquiries || []).find(i => i.id === inquiryId);
-      if (!inq || !inq.branch_proposal) return;
+      if (!inq) return;
+      const list = (Array.isArray(inq.branch_proposals) && inq.branch_proposals.length > 0)
+        ? inq.branch_proposals
+        : (inq.branch_proposal ? [inq.branch_proposal] : []);
+      const bp = list[idx] || list[0];
+      if (!bp) return;
+      const isMulti = list.length > 1;
       if (typeof approveProposedBranch === 'function') {
-        approveProposedBranch(inq.branch_proposal, inq.id, inq.agent, btnEl);
+        approveProposedBranch(bp, isMulti ? null : inq.id, inq.agent, btnEl, {
+          stayInParent: isMulti,
+          keepInquiry: isMulti
+        }).then((created) => {
+          if (created && isMulti && btnEl) {
+            btnEl.textContent = '✓ Created';
+            btnEl.disabled = true;
+          }
+        });
       }
     };
 
-    window.customizeInquiryBranchProposal = function(inquiryId) {
+    window.approveAllInquiryBranchProposals = function(inquiryId, btnEl) {
       const inq = (activeRoomInquiries || []).find(i => i.id === inquiryId);
-      if (!inq || !inq.branch_proposal) return;
-      if (typeof customizeProposedBranch === 'function') {
-        customizeProposedBranch(inq.branch_proposal);
+      if (!inq) return;
+      const list = (Array.isArray(inq.branch_proposals) && inq.branch_proposals.length > 0)
+        ? inq.branch_proposals
+        : (inq.branch_proposal ? [inq.branch_proposal] : []);
+      if (list.length && typeof approveAllProposedBranches === 'function') {
+        approveAllProposedBranches(list, inq.id, inq.agent, btnEl);
+      }
+    };
+
+    window.customizeInquiryBranchProposal = function(inquiryId, idx = 0) {
+      const inq = (activeRoomInquiries || []).find(i => i.id === inquiryId);
+      if (!inq) return;
+      const list = (Array.isArray(inq.branch_proposals) && inq.branch_proposals.length > 0)
+        ? inq.branch_proposals
+        : (inq.branch_proposal ? [inq.branch_proposal] : []);
+      const bp = list[idx] || list[0];
+      if (bp && typeof customizeProposedBranch === 'function') {
+        customizeProposedBranch(bp);
       }
     };
 

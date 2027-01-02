@@ -883,6 +883,59 @@ def build_war_room_context_prompt_block(
         )
 
     # -------------------------------------------------------------------------
+    # Block 2b: <EXISTING_BRANCHES> (BL-WAR-65 — Live Branch Topology Awareness)
+    # -------------------------------------------------------------------------
+    branches_block = ""
+    try:
+        from services.war_room.participants import get_all_rooms as _get_all_rooms
+
+        all_rooms = _get_all_rooms() or []
+        current_room_rec = next((r for r in all_rooms if r.get("id") == room_id), None)
+        parent_rid = (current_room_rec or {}).get("parent_room_id")
+
+        if parent_rid:
+            # Inside a child branch: show parent + sibling branches
+            parent_rec = next((r for r in all_rooms if r.get("id") == parent_rid), None)
+            siblings = [
+                r for r in all_rooms
+                if r.get("parent_room_id") == parent_rid and r.get("id") != room_id
+            ]
+            lines = [
+                "<EXISTING_BRANCHES>",
+                f"You are inside sub-room branch `{room_id}` (parent: **{(parent_rec or {}).get('name', parent_rid)}** `{parent_rid}`).",
+            ]
+            if siblings:
+                lines.append("Sibling branches under the same parent War Room (live state — do NOT assume they don't exist):")
+                for b in siblings:
+                    bid = b.get("id", "")
+                    bname = b.get("name", bid)
+                    bstatus = "archived" if b.get("archived") else (b.get("branch_status") or "open")
+                    bparts = ", ".join(b.get("participants") or []) or "inherited"
+                    bsandbox = str(get_room_sandbox_path(bid))
+                    lines.append(f"- **{bname}** (`{bid}`) — status: `{bstatus}` · panelists: [{bparts}] · sandbox: `{bsandbox}`")
+            lines.append("</EXISTING_BRANCHES>")
+            branches_block = "\n".join(lines)
+        else:
+            # Inside a top-level War Room: list all child branches
+            child_branches = [r for r in all_rooms if r.get("parent_room_id") == room_id]
+            if child_branches:
+                lines = [
+                    "<EXISTING_BRANCHES>",
+                    "Live Child Sub-Room Branches under this War Room (Auto-Synced by NexusDesk — do NOT recreate already-open branches):",
+                ]
+                for b in child_branches:
+                    bid = b.get("id", "")
+                    bname = b.get("name", bid)
+                    bstatus = "archived" if b.get("archived") else (b.get("branch_status") or "open")
+                    bparts = ", ".join(b.get("participants") or []) or "inherited"
+                    bsandbox = str(get_room_sandbox_path(bid))
+                    lines.append(f"- **{bname}** (`{bid}`) — status: `{bstatus}` · panelists: [{bparts}] · sandbox: `{bsandbox}`")
+                lines.append("</EXISTING_BRANCHES>")
+                branches_block = "\n".join(lines)
+    except Exception:
+        branches_block = ""
+
+    # -------------------------------------------------------------------------
     # Block 3: <RECENT_TRANSCRIPT> (Substantive Sliding Window)
     # -------------------------------------------------------------------------
     transcript_blocks = []
@@ -916,9 +969,12 @@ def build_war_room_context_prompt_block(
         "</CONVERSATION_TRANSCRIPT_POINTER>"
     )
 
+    branches_section = f"{branches_block}\n\n" if branches_block else ""
+
     return (
         f"{context_summary_block}\n\n"
         f"{artifacts_block}\n\n"
+        f"{branches_section}"
         f"{deep_recall_block}\n\n"
         f"--- WAR ROOM RECENT CONVERSATION TRANSCRIPT (Last {len(recent_substantive)} Substantive Turns) ---\n"
         f"{transcript_text}\n"

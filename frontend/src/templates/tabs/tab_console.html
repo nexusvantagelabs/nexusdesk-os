@@ -295,8 +295,8 @@
 
       <!-- VIEW B: MULTI-AGENT CONFERENCE WAR ROOM (ROOM 2) -->
       <div id="console-warroom-view" class="hidden flex flex-col flex-1 bg-[#090b0f] min-h-0 overflow-hidden">
-        <!-- War Room Pinned Header (Single-line & tidy - BL-UI-49 Mobile Ergonomics & BL-EVO-39 Safe Space) -->
-        <div class="flex items-center justify-between pb-2.5 border-b border-white/[0.06] gap-2 shrink-0 flex-nowrap min-w-0">
+        <!-- War Room Pinned Header (Compact single-line) -->
+        <div class="flex items-center justify-between pb-1.5 pt-0.5 border-b border-white/[0.06] gap-1.5 shrink-0 flex-nowrap min-w-0">
           <!-- Left: Compact Conversation Search Box & Dedicated Sandbox Storage Badge -->
           <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
             <div id="warroom-search-wrapper" class="relative flex items-center w-24 sm:w-44 md:w-52 min-w-0 shrink">
@@ -326,9 +326,9 @@
 
           <!-- Right: Safe-Spaced Monochrome Thin-Stroke Action Cluster (BL-EVO-39) -->
           <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <button type="button" id="btn-warroom-mission-panel" onclick="toggleWarRoomMissionDrawer()" class="h-8 px-2 rounded-lg bg-[#11141b] hover:bg-white/[0.06] text-slate-300 hover:text-emerald-300 border border-white/[0.08] text-xs flex items-center justify-center gap-1 transition cursor-pointer shrink-0 relative" title="Mission Checklist, Autonomous /goal & /plan Gate">
+            <button type="button" id="btn-warroom-mission-panel" onclick="openWarRoomRoadmapMapModal()" class="h-8 px-2 rounded-lg bg-[#11141b] hover:bg-white/[0.06] text-slate-300 hover:text-emerald-300 border border-white/[0.08] text-xs flex items-center justify-center gap-1 transition cursor-pointer shrink-0 relative" title="Mission Roadmap & Parallel Branch Graph (/plan, /goal)">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
-              <span class="hidden xl:inline text-[11px] font-medium">Mission</span>
+              <span class="hidden xl:inline text-[11px] font-medium">Roadmap</span>
               <span id="warroom-mission-dot" class="hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 border border-[#090b0f] animate-pulse"></span>
             </button>
             <button type="button" id="btn-warroom-create-branch" onclick="openCreateBranchModal(null)" class="h-8 px-2 rounded-lg bg-[#11141b] hover:bg-white/[0.06] text-slate-300 hover:text-cyan-300 border border-white/[0.08] text-xs flex items-center justify-center gap-1 transition cursor-pointer shrink-0" title="Create a 1-level Branch from this War Room">
@@ -355,7 +355,12 @@
               <button type="button" onclick="toggleWarRoomActionsMenu(event)" class="h-8 px-2 rounded-lg bg-[#11141b] hover:bg-white/[0.06] text-slate-300 hover:text-white border border-white/[0.08] text-xs transition flex items-center gap-1 cursor-pointer" title="More Room Actions: Export, Clear, Settings">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
               </button>
-              <div id="warroom-actions-dropdown" class="hidden nexus-popover-menu absolute right-0 mt-1.5 w-52 py-1 z-50 font-mono text-xs flex flex-col">
+              <div id="warroom-actions-dropdown" class="hidden nexus-popover-menu absolute right-0 mt-1.5 w-56 py-1 z-50 font-mono text-xs flex flex-col">
+                <button type="button" id="btn-warroom-review-plan" onclick="toggleWarRoomReviewPlan()" class="w-full text-left px-3 py-2 text-emerald-300 hover:bg-slate-800 flex items-center justify-between gap-2 transition cursor-pointer" title="Pre-Flight Plan Mode: Instant (0s) skips the AI Plan Brief (0 extra tokens) and executes immediately. Click to cycle: Instant (0s) -> 15s Check -> Hold.">
+                  <span class="flex items-center gap-2"><span>⚡</span><span>Pre-Flight</span></span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-200 font-semibold">Instant (0s)</span>
+                </button>
+                <div class="border-t border-slate-800 my-1"></div>
                 <button type="button" onclick="openWarRoomChatBridgeModal(); hideWarRoomActionsMenu();" class="w-full text-left px-3 py-2 text-emerald-300 hover:bg-slate-800 flex items-center gap-2 transition cursor-pointer">
                   <span>🔗</span> <span>Link Chat Workspace</span>
                 </button>
@@ -420,20 +425,26 @@
           </div>
         </div>
 
-        <!-- BL-WAR-62 Phase 3: Ultra-Slim Active Goal / Plan Strip (Hidden when idle to keep layout uncluttered) -->
-        <div id="warroom-goal-strip" class="hidden mt-1.5 px-3 py-1.5 rounded-xl bg-[#10151e] border border-emerald-500/25 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
-          <div class="flex items-center gap-2 min-w-0 flex-1">
-            <span id="goal-strip-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-[10px] font-semibold shrink-0">
+        <!-- BL-WAR-71: Ultra-Slim Single-Line Goal Status Bar (All Map/Graph/Controls unified inside Roadmap modal) -->
+        <div id="warroom-goal-strip" class="hidden mt-1 px-2.5 py-1 rounded-lg bg-[#10151e] border border-emerald-500/25 flex items-center justify-between gap-2 shrink-0 text-xs">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+            <span id="goal-strip-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-[9.5px] font-semibold shrink-0">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <span>GOAL</span>
             </span>
-            <span id="goal-strip-objective" class="text-slate-100 font-medium truncate">Objective...</span>
-            <span id="goal-strip-progress" class="hidden sm:inline text-[10.5px] font-mono text-slate-400 shrink-0">0/0 · Turn 0/10</span>
+            <span id="goal-strip-lead-pill" class="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.09] text-[9.5px] font-mono text-cyan-300 shrink-0"></span>
+            <span id="goal-strip-objective" class="text-slate-100 text-[11.5px] font-medium truncate">Objective...</span>
+            <span id="goal-strip-progress" class="hidden sm:inline text-[10px] font-mono text-slate-400 shrink-0">0/0 · T0/10</span>
+            <button type="button" id="goal-strip-dispatch-pill" onclick="toggleDispatchStripExpanded()" class="hidden px-1.5 py-0.5 rounded bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/35 text-teal-300 font-mono text-[9.5px] font-semibold shrink-0 cursor-pointer transition"></button>
           </div>
           <div id="goal-strip-actions" class="flex items-center gap-1.5 shrink-0">
             <!-- Dynamically populated by renderWarRoomMissionUI() -->
           </div>
         </div>
+
+        <!-- BL-WAR-66: Slim Next-Step Advisor Strip & Live Parent-to-Branch Dispatch Rollup (Auto-collapses when all merged) -->
+        <div id="warroom-advise-strip" class="hidden mt-1 px-2.5 py-1.5 rounded-lg bg-[#0e1522] border border-cyan-500/30 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs"></div>
+        <div id="warroom-dispatch-strip" class="hidden mt-1 px-2.5 py-1 rounded-lg bg-[#0d161c] border border-teal-500/30 flex flex-wrap items-center justify-between gap-1.5 shrink-0 text-xs"></div>
 
         <!-- MS Teams Video Conference Stage Grid (BL-CHAT-32) -->
         <div id="warroom-teams-stage" class="hidden py-2 px-1 border-b border-slate-800/80 bg-slate-950/60 shrink-0">
@@ -637,8 +648,8 @@
             <!-- Dynamically populated by handleWarRoomInputKey -->
           </div>
 
-          <!-- BL-WAR-62 Phase 3: Floating Slash Command Palette (/) -->
-          <div id="warroom-slash-popover" class="hidden absolute bottom-full left-0 right-0 sm:right-auto sm:w-[480px] max-w-full mb-2 max-h-72 overflow-y-auto rounded-2xl bg-[#11151e]/95 border border-white/[0.12] shadow-2xl z-50 p-1.5 backdrop-blur-md">
+          <!-- BL-WAR-62 Phase 3 & BL-WAR-64: Grouped Multi-Agent Slash Command Palette (/) -->
+          <div id="warroom-slash-popover" class="hidden absolute bottom-full left-0 right-0 sm:right-auto sm:w-[540px] max-w-full mb-2 max-h-80 overflow-y-auto rounded-2xl bg-[#11151e]/95 border border-white/[0.12] shadow-2xl z-50 p-2 backdrop-blur-md">
             <!-- Dynamically populated by renderWarRoomSlashPopover() -->
           </div>
 
@@ -668,24 +679,19 @@
               </div>
 
               <!-- Execution Mode Segmented Pill (Mobile Row 1 full-width 3-col / Desktop #2) -->
-              <div id="warroom-exec-mode-bar" class="order-1 sm:order-2 w-full sm:w-auto shrink-0 grid grid-cols-3 sm:flex items-center h-[30px] bg-[#090b0f] border border-white/[0.07] rounded-lg p-0.5 gap-0.5 text-[11px]" title="Execution Mode: Turns (Sequential), Swarm (Parallel), or Plan->Swarm (Lead plans first, then parallel workers)">
+              <div id="warroom-exec-mode-bar" class="order-1 sm:order-2 w-full sm:w-auto sm:mr-auto shrink-0 grid grid-cols-3 sm:flex items-center h-[30px] bg-[#090b0f] border border-white/[0.07] rounded-lg p-0.5 gap-0.5 text-[11px]" title="Execution Mode: Turns (Sequential), Swarm (Parallel), or Lead (Lead agent orchestrates parallel workers)">
                 <button type="button" data-exec-mode="sequential" onclick="setWarRoomExecMode('sequential')" class="h-full justify-center px-2.5 rounded-md bg-white/[0.09] text-white border border-white/[0.08] font-medium transition cursor-pointer flex items-center gap-1 whitespace-nowrap" title="Turns (Default): Mentioned agents run sequentially in order">
                   <span>Turns</span>
                 </button>
                 <button type="button" data-exec-mode="parallel" onclick="setWarRoomExecMode('parallel')" class="h-full justify-center px-2.5 rounded-md text-slate-400 hover:text-slate-200 border border-transparent transition cursor-pointer flex items-center gap-1 whitespace-nowrap" title="Swarm: Mentioned agents (or room panelists) run simultaneously in parallel">
                   <span>Swarm</span>
                 </button>
-                <button type="button" data-exec-mode="orchestrate_parallel" onclick="setWarRoomExecMode('orchestrate_parallel')" class="h-full justify-center px-2.5 rounded-md text-slate-400 hover:text-slate-200 border border-transparent transition cursor-pointer flex items-center gap-1 whitespace-nowrap" title="Plan -> Swarm: First mentioned agent (or Orchestrator) plans first, then assigns other agents in parallel">
-                  <span>Plan</span>
+                <button type="button" data-exec-mode="orchestrate_parallel" onclick="setWarRoomExecMode('orchestrate_parallel')" class="h-full justify-center px-2.5 rounded-md text-slate-400 hover:text-slate-200 border border-transparent transition cursor-pointer flex items-center gap-1 whitespace-nowrap" title="Lead -> Swarm: Lead agent delegates work to other panelists in parallel (use /plan for an editable milestone checklist)">
+                  <span>Lead</span>
                 </button>
               </div>
 
-              <!-- 3-State Pre-Flight Plan Mode Pill (Mobile Row 2 flex-1 / Desktop #3 with mr-auto) -->
-              <button type="button" id="btn-warroom-review-plan" onclick="toggleWarRoomReviewPlan()" class="order-3 sm:order-3 flex-1 sm:flex-none sm:mr-auto flex h-[30px] px-2.5 rounded-lg bg-[#090b0f] hover:bg-white/[0.04] border border-white/[0.07] text-slate-300 text-[11px] font-medium transition cursor-pointer items-center justify-center gap-1 whitespace-nowrap min-w-0 truncate" title="Pre-Flight Plan Mode: Instant (0s) skips the AI Plan Brief (0 extra tokens) and executes immediately. Click to cycle: Instant (0s) -> 15s Check -> Hold.">
-                <span>Instant (0s)</span>
-              </button>
-
-              <!-- Discussion Turns / Waves Depth Selector (Mobile Row 2 flex-1 / Desktop #4) -->
+              <!-- Discussion Turns / Waves Depth Selector (Mobile Row 2 flex-1 / Desktop #3) -->
               <div class="order-4 sm:order-4 flex-1 sm:flex-none relative flex items-center gap-1 h-[30px] min-w-0">
                 <select id="warroom-turns-depth-select" onchange="updateWarRoomAdaptiveTurnsUI()" class="w-full sm:w-auto h-[30px] bg-[#090b0f] hover:bg-white/[0.04] border border-white/[0.07] rounded-lg px-2.5 text-[11px] text-slate-300 font-medium focus:outline-none cursor-pointer transition min-w-0" title="Autonomous Discussion Depth (Max Sequential Turns per prompt)">
                   <option value="1" selected>1 Turn</option>

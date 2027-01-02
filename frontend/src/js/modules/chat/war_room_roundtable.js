@@ -253,7 +253,16 @@
       } else if (payload.type === 'war_room_speaker_start') {
         const msgRoom = payload.data?.room_id || 'general';
         const speakerTimeout = payload.data?.timeout_seconds || 3600;
-        startSpeakerHeartbeat(payload.data.agent, payload.data.engine, msgRoom, speakerTimeout, payload.data?.swarm_phase || '');
+        startSpeakerHeartbeat(
+          payload.data.agent,
+          payload.data.engine,
+          msgRoom,
+          speakerTimeout,
+          payload.data?.swarm_phase || '',
+          false,
+          payload.data?.task_summary || '',
+          payload.data?.color || ''
+        );
         if (msgRoom === activeWarRoomId) {
           if (typeof setConferenceSpeaker === 'function') {
             setConferenceSpeaker(payload.data.agent, 'Synthesizing response...');
@@ -323,41 +332,10 @@
       }
     }
 
-    // --- Web Speech Dictate for War Room ---
+    // --- Unified War Room Voice Toggle (consolidated per BL-EVO-47) ---
     function toggleWarRoomVoiceDictate() {
-      if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-        alert('SpeechRecognition API not available in this browser.');
-        return;
-      }
-      if (!warRoomRecognition) {
-        const SpeechClass = window.SpeechRecognition || window.webkitSpeechRecognition;
-        warRoomRecognition = new SpeechClass();
-        warRoomRecognition.continuous = false;
-        warRoomRecognition.interimResults = false;
-
-        warRoomRecognition.onresult = (e) => {
-          const transcript = e.results[0][0].transcript;
-          const input = document.getElementById('warroom-text-input');
-          if (input) {
-            input.value = input.value ? `${input.value.trim()} ${transcript}` : transcript;
-            sendWarRoomChat();
-          }
-        };
-
-        warRoomRecognition.onend = () => {
-          warRoomDictating = false;
-          const icon = document.getElementById('warroom-mic-icon');
-          if (icon) icon.classList.remove('text-rose-500', 'animate-pulse');
-        };
-      }
-
-      if (!warRoomDictating) {
-        warRoomRecognition.start();
-        warRoomDictating = true;
-        const icon = document.getElementById('warroom-mic-icon');
-        if (icon) icon.classList.add('text-rose-500', 'animate-pulse');
-      } else {
-        warRoomRecognition.stop();
+      if (typeof toggleHandsFreeVoice === 'function') {
+        toggleHandsFreeVoice();
       }
     }
 

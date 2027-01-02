@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NexusDesk War Room — Simple Visual Guide</title>
+<style>
+  :root {
+    --bg: #090c12;
+    --card: #111622;
+    --card-2: #161d2c;
+    --border: rgba(255,255,255,0.09);
+    --text: #eef2f7;
+    --muted: #9aa7bc;
+    --green: #34d399;
+    --cyan: #22d3ee;
+    --blue: #60a5fa;
+    --amber: #fbbf24;
+    --pink: #f472b6;
+    --purple: #a78bfa;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 420px at 15% -5%, rgba(34,211,238,0.12), transparent 60%),
+      radial-gradient(800px 420px at 90% 5%, rgba(167,139,250,0.12), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.55;
+    padding: 0 0 64px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Hero */
+  .hero {
+    padding: 48px 0 28px;
+    text-align: center;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(34,211,238,0.12);
+    border: 1px solid rgba(34,211,238,0.35);
+    color: var(--cyan);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: clamp(28px, 5vw, 46px);
+    line-height: 1.12;
+    margin: 16px 0 12px;
+    letter-spacing: -0.025em;
+  }
+  h1 span { color: var(--cyan); }
+  .subtitle {
+    max-width: 660px;
+    margin: 0 auto;
+    color: var(--muted);
+    font-size: 16px;
+  }
+
+  /* Quick Jump */
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 24px 0 8px;
+  }
+  .jump a {
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    transition: border-color .15s, transform .15s;
+  }
+  .jump a:hover { border-color: var(--cyan); transform: translateY(-1px); }
+
+  /* Sections */
+  section { margin-top: 38px; }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .sec-num {
+    width: 30px; height: 30px;
+    border-radius: 9px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(34,211,238,0.14);
+    border: 1px solid rgba(34,211,238,0.35);
+    color: var(--cyan);
+    font-weight: 800; font-size: 13px;
+  }
+  h2 { margin: 0; font-size: 22px; letter-spacing: -0.015em; }
+  .lead { color: var(--muted); margin: 0 0 16px; font-size: 14.5px; }
+
+  /* Infographic Box */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+  }
+  .svg-scroll { overflow-x: auto; }
+
+  /* Steps Grid */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+  }
+  .step-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .step-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-icon {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: var(--card-2);
+  }
+  .cmd-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+  }
+  .step-card h3 { margin: 2px 0 0; font-size: 16px; }
+  .step-card p { margin: 0; font-size: 13.5px; color: #d1dae8; }
+  .analogy {
+    margin-top: auto;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.035);
+    border-left: 3px solid var(--cyan);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .analogy strong { color: var(--text); }
+
+  /* Color helpers */
+  .c-amber { color: var(--amber); }
+  .c-blue { color: var(--blue); }
+  .c-cyan { color: var(--cyan); }
+  .c-teal { color: #2dd4bf; }
+  .c-green { color: var(--green); }
+  .c-pink { color: var(--pink); }
+  .c-purple { color: var(--purple); }
+  .c-rose { color: var(--rose); }
+
+  /* Mode Cards */
+  .modes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .mode-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .mode-card h3 { margin: 8px 0 4px; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+  .mode-card .when {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 6px;
+  }
+  .mode-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Use cases */
+  .cases {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+  }
+  .case {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .case-head {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .case-emoji {
+    font-size: 26px;
+    width: 44px; height: 44px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 12px;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+  }
+  .case h3 { margin: 0; font-size: 16px; }
+  .case .tag { font-size: 11.5px; color: var(--muted); }
+  .flow-list {
+    margin: 0; padding: 0; list-style: none;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .flow-list li {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 13px; color: #d6deeb;
+    background: rgba(255,255,255,0.03);
+    padding: 7px 10px;
+    border-radius: 9px;
+  }
+  .flow-list code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--cyan);
+    background: rgba(34,211,238,0.1);
+    padding: 1px 5px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+
+  /* Cheat Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    color: var(--muted);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: rgba(255,255,255,0.025);
+  }
+  td code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700;
+    font-size: 12.5px;
+  }
+
+  /* Golden Rules */
+  .rules {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .rule {
+    background: linear-gradient(180deg, rgba(52,211,153,0.08), rgba(17,22,34,0.9));
+    border: 1px solid rgba(52,211,153,0.28);
+    border-radius: 14px;
+    padding: 14px;
+    font-size: 13px;
+  }
+  .rule strong { display: block; color: var(--green); margin-bottom: 4px; font-size: 14px; }
+
+  /* Main Tabs */
+  .main-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 22px 0 6px;
+    padding: 5px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .main-tab-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 9px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .main-tab-btn:hover { color: var(--text); }
+  .main-tab-btn.active {
+    background: linear-gradient(135deg, rgba(34,211,238,0.22), rgba(52,211,153,0.18));
+    color: #fff;
+    border: 1px solid rgba(34,211,238,0.45);
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Scenario Filter Pills */
+  .scenario-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 20px;
+  }
+  .scenario-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .scenario-pill.active {
+    color: #fff;
+    border-color: var(--cyan);
+    background: rgba(34,211,238,0.14);
+  }
+
+  /* Example Step Cards */
+  .ex-group { display: none; flex-direction: column; gap: 16px; }
+  .ex-group.active { display: flex; }
+  .ex-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ex-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ex-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ex-step-num {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+  }
+  .where-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .where-main {
+    background: rgba(96,165,250,0.14);
+    border: 1px solid rgba(96,165,250,0.4);
+    color: #93c5fd;
+  }
+  .where-branch {
+    background: rgba(34,211,238,0.14);
+    border: 1px solid rgba(34,211,238,0.4);
+    color: #67e8f9;
+  }
+  .where-merge {
+    background: rgba(52,211,153,0.14);
+    border: 1px solid rgba(52,211,153,0.4);
+    color: #6ee7b7;
+  }
+  .ex-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 760px) { .ex-grid { grid-template-columns: 1fr; } }
+  .ex-box {
+    background: #0c1018;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .ex-box-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .copy-btn {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .prompt-txt {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    color: #e6f4ff;
+    white-space: pre-wrap;
+    margin: 0;
+  }
+  .output-txt {
+    font-size: 12.5px;
+    color: #cfd8e8;
+    margin: 0;
+    white-space: pre-wrap;
+  }
+  .ex-output-box {
+    border-color: rgba(52,211,153,0.28);
+    background: rgba(16,37,30,0.4);
+  }
+  .ex-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  .footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12.5px;
+    margin-top: 44px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="badge">🧭 Beginner Visual Guide • NexusDesk War Room</div>
+    <h1>How to Run AI Agents <span>Without Getting Lost</span></h1>
+    <p class="subtitle">
+      Think of a War Room like a <strong>movie set</strong>. You are the Director.
+      This simple picture guide shows which button or <code>/command</code> to press — and when.
+    </p>
+    <!-- TOP TABS -->
+    <div class="main-tabs" role="tablist">
+      <button type="button" class="main-tab-btn active" onclick="switchGuideTab('guide', this)">🧭 Visual Guide</button>
+      <button type="button" class="main-tab-btn" onclick="switchGuideTab('examples', this)">💬 Prompt Examples &amp; Outputs</button>
+    </div>
+
+    <nav class="jump" id="guide-jump-nav">
+      <a href="#pipeline">1. The Golden Flow</a>
+      <a href="#steps">2. Every Tool Explained</a>
+      <a href="#modes">3. Turns vs Swarm vs Lead</a>
+      <a href="#cases">4. Real Examples</a>
+      <a href="#cheat">5. Cheat Sheet</a>
+    </nav>
+  </header>
+
+  <div id="tab-guide" class="tab-pane active">
+
+  <!-- 1. GOLDEN FLOW INFOGRAPHIC -->
+  <section id="pipeline">
+    <div class="sec-head">
+      <span class="sec-num">1</span>
+      <h2>The Golden Flow (Big Picture)</h2>
+    </div>
+    <p class="lead">You don't need every step every time — for big projects, just walk left to right.</p>
+
+    <div class="panel svg-scroll">
+      <svg viewBox="0 0 1020 210" width="100%" style="min-width:780px;display:block" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+        </defs>
+        <!-- Connecting lines -->
+        <line x1="130" y1="90" x2="152" y2="90" stroke="#475569" stroke-width="3" marker-end="url(#arr)"/>
+        <line x1="276" y1="90" x2="298" y2="90" stroke="#475569" stroke-width="3" marker-end="url(#arr)"/>
+        <line x1="422" y1="90" x2="444" y2="90" stroke="#475569" stroke-width="3" marker-end="url(#arr)"/>
+        <line x1="568" y1="90" x2="590" y2="90" stroke="#475569" stroke-width="3" marker-end="url(#arr)"/>
+        <line x1="714" y1="90" x2="736" y2="90" stroke="#475569" stroke-width="3" marker-end="url(#arr)"/>
+        <line x1="860" y1="90" x2="882" y2="90" stroke="#475569" stroke-width="3" marker-end="url(#arr)"/>
+
+        <!-- Step 1: /grill -->
+        <rect x="8" y="28" width="122" height="124" rx="16" fill="#161d2c" stroke="#fbbf24" stroke-width="2"/>
+        <text x="69" y="66" text-anchor="middle" font-size="28">❓</text>
+        <text x="69" y="96" text-anchor="middle" fill="#fbbf24" font-family="monospace" font-size="14" font-weight="700">/grill</text>
+        <text x="69" y="118" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Ask me first</text>
+        <text x="69" y="136" text-anchor="middle" fill="#94a3b8" font-size="10.5">Clear up fuzzy ideas</text>
+
+        <!-- Step 2: /plan -->
+        <rect x="154" y="28" width="122" height="124" rx="16" fill="#161d2c" stroke="#60a5fa" stroke-width="2"/>
+        <text x="215" y="66" text-anchor="middle" font-size="28">📋</text>
+        <text x="215" y="96" text-anchor="middle" fill="#60a5fa" font-family="monospace" font-size="14" font-weight="700">/plan</text>
+        <text x="215" y="118" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Draft checklist</text>
+        <text x="215" y="136" text-anchor="middle" fill="#94a3b8" font-size="10.5">You edit &amp; approve</text>
+
+        <!-- Step 3: /branch -->
+        <rect x="300" y="28" width="122" height="124" rx="16" fill="#161d2c" stroke="#22d3ee" stroke-width="2"/>
+        <text x="361" y="66" text-anchor="middle" font-size="28">🌿</text>
+        <text x="361" y="96" text-anchor="middle" fill="#22d3ee" font-family="monospace" font-size="14" font-weight="700">/branch</text>
+        <text x="361" y="118" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Side rooms</text>
+        <text x="361" y="136" text-anchor="middle" fill="#94a3b8" font-size="10.5">Split big jobs cleanly</text>
+
+        <!-- Step 4: /dispatch -->
+        <rect x="446" y="28" width="122" height="124" rx="16" fill="#161d2c" stroke="#2dd4bf" stroke-width="2"/>
+        <text x="507" y="66" text-anchor="middle" font-size="28">⚡</text>
+        <text x="507" y="96" text-anchor="middle" fill="#2dd4bf" font-family="monospace" font-size="14" font-weight="700">/dispatch</text>
+        <text x="507" y="118" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Start all at once</text>
+        <text x="507" y="136" text-anchor="middle" fill="#94a3b8" font-size="10.5">1 click from parent</text>
+
+        <!-- Step 5: /goal -->
+        <rect x="592" y="28" width="122" height="124" rx="16" fill="#161d2c" stroke="#34d399" stroke-width="2"/>
+        <text x="653" y="66" text-anchor="middle" font-size="28">🎯</text>
+        <text x="653" y="96" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="14" font-weight="700">/goal</text>
+        <text x="653" y="118" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Auto-pilot work</text>
+        <text x="653" y="136" text-anchor="middle" fill="#94a3b8" font-size="10.5">Runs until done</text>
+
+        <!-- Step 6: /review -->
+        <rect x="738" y="28" width="122" height="124" rx="16" fill="#161d2c" stroke="#f472b6" stroke-width="2"/>
+        <text x="799" y="66" text-anchor="middle" font-size="28">🔍</text>
+        <text x="799" y="96" text-anchor="middle" fill="#f472b6" font-family="monospace" font-size="14" font-weight="700">/review</text>
+        <text x="799" y="118" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Quality check</text>
+        <text x="799" y="136" text-anchor="middle" fill="#94a3b8" font-size="10.5">Catch bugs &amp; typos</text>
+
+        <!-- Step 7: Merge -->
+        <rect x="884" y="28" width="128" height="124" rx="16" fill="#10251e" stroke="#34d399" stroke-width="2.5"/>
+        <text x="948" y="66" text-anchor="middle" font-size="28">🔀</text>
+        <text x="948" y="96" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="14" font-weight="700">Merge</text>
+        <text x="948" y="118" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Bring home</text>
+        <text x="948" y="136" text-anchor="middle" fill="#94a3b8" font-size="10.5">Copy files to parent</text>
+
+        <!-- Bottom helper note -->
+        <rect x="240" y="168" width="540" height="32" rx="10" fill="rgba(129,140,248,0.12)" stroke="rgba(129,140,248,0.35)"/>
+        <text x="510" y="189" text-anchor="middle" fill="#c7d2fe" font-size="12" font-weight="600">
+          Feeling stuck at ANY step? Type <tspan font-family="monospace" fill="#818cf8" font-weight="700">/advise</tspan> — NexusDesk tells you the best next move!
+        </text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 2. STEP-BY-STEP CARDS -->
+  <section id="steps">
+    <div class="sec-head">
+      <span class="sec-num">2</span>
+      <h2>Every Tool in Plain English</h2>
+    </div>
+    <p class="lead">Short explanation + real-life analogy so it clicks immediately.</p>
+
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">❓</div>
+          <span class="cmd-pill c-amber">/grill</span>
+        </div>
+        <h3>Interview Me First</h3>
+        <p>The agent asks 3–4 short questions <strong>before</strong> touching any files.</p>
+        <div class="analogy"><strong>Like:</strong> A tailor measuring you before cutting expensive cloth.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">📋</div>
+          <span class="cmd-pill c-blue">/plan</span>
+        </div>
+        <h3>Draft a Step-by-Step Plan</h3>
+        <p>Builds an editable milestone checklist with <strong>Definition of Done (DoD)</strong>. Use <strong>Fast Draft (2s)</strong> for speed, or <code>/plan --deep @Lead</code> so your real Lead CLI inspects files first.</p>
+        <div class="analogy"><strong>Like:</strong> Checking a blueprint before pouring concrete.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">🌿</div>
+          <span class="cmd-pill c-cyan">/branch</span>
+        </div>
+        <h3>Fork an Isolated Side Room</h3>
+        <p>Creates a mini War Room with its own chat &amp; files, tied to the main room.</p>
+        <div class="analogy"><strong>Like:</strong> Separate kitchen stations — pasta, grill, and dessert.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">⚡</div>
+          <span class="cmd-pill c-teal">/dispatch</span>
+        </div>
+        <h3>Launch All Branches at Once</h3>
+        <p>From the main room, send tailored jobs to all open branches in one click.</p>
+        <div class="analogy"><strong>Like:</strong> Calling "Order up!" to every kitchen station at the same time.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">🎯</div>
+          <span class="cmd-pill c-green">/goal</span>
+        </div>
+        <h3>Auto-Pilot: Milestones OR Parallel Rounds</h3>
+        <p>Run <strong>Sequential Milestones</strong> (M1→Mn) OR <strong>⚡ Parallel Rounds</strong> (<code>/goal --rounds 8</code> — all room agents act together each round with optional State/Stop hooks, zero sudo!). Switch the <strong>Live Autonomy Dial</strong> anytime.</p>
+        <div class="analogy"><strong>Like:</strong> Cruise control for both solo relays (M1→M5) and full-team multi-round drills (R1→R8).</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">🧭</div>
+          <span class="cmd-pill c-cyan">Roadmap</span>
+        </div>
+        <h3>Unified Mission Control &amp; Revise</h3>
+        <p>Click <strong>Roadmap</strong> on the slim bar to open the full-screen <strong>Parallel Branch Graph</strong> (or <strong>↗ Pop Out</strong>), switch Autonomy, or click <strong>✏️ Revise M#</strong> to re-run just one milestone with feedback.</p>
+        <div class="analogy"><strong>Like:</strong> Opening the director's monitor to tweak Scene 2 without re-shooting Scene 1.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">🔍</div>
+          <span class="cmd-pill c-pink">/review</span>
+        </div>
+        <h3>Spot-Check &amp; Proofread</h3>
+        <p>Asks an agent to inspect outputs for bugs, typos, or missing pieces.</p>
+        <div class="analogy"><strong>Like:</strong> A second pair of eyes before you hit Publish.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">🔀</div>
+          <span class="cmd-pill c-green">Merge → Parent</span>
+        </div>
+        <h3>Hand Finished Files Back</h3>
+        <p>Copies selected deliverables &amp; a short summary from a branch back to the main room.</p>
+        <div class="analogy"><strong>Like:</strong> Bringing finished dishes to the main serving table.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">💡</div>
+          <span class="cmd-pill c-purple">/advise</span>
+        </div>
+        <h3>Smart Next-Step Hint</h3>
+        <p>Instantly reads your room + branches and shows a 1-click recommended action.</p>
+        <div class="analogy"><strong>Like:</strong> A GPS saying "Take the next right." (Zero extra AI tokens!)</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">🗜️</div>
+          <span class="cmd-pill c-purple">/compact</span>
+        </div>
+        <h3>Tidy Up Long Chats</h3>
+        <p>Summarizes old messages into memory so the room stays fast and focused.</p>
+        <div class="analogy"><strong>Like:</strong> Clearing sticky notes off a crowded desk into one folder.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">⏰</div>
+          <span class="cmd-pill c-teal">/schedule</span>
+        </div>
+        <h3>Repeat Jobs Automatically</h3>
+        <p>Opens the Scheduler form to set daily, weekly, or one-time reminders &amp; agent tasks.</p>
+        <div class="analogy"><strong>Like:</strong> Setting a morning alarm that also makes the coffee for you.</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">⚡</div>
+          <span class="cmd-pill c-green">/preflight</span>
+        </div>
+        <h3>Safety Check Before Acting</h3>
+        <p>Cycles whether agents start immediately (<strong>Instant 0s</strong>), show a <strong>15s Check</strong> countdown, or <strong>Hold</strong> for your click.</p>
+        <div class="analogy"><strong>Like:</strong> Choosing between "auto-send" vs "let me preview for 15 seconds first."</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-top">
+          <div class="step-icon">⏸️</div>
+          <span class="cmd-pill c-rose">/pause</span>
+        </div>
+        <h3>Stop Auto-Pilot Right Now</h3>
+        <p>Immediately pauses a running <code>/goal</code> loop (or interrupts the current turn) so you can steer.</p>
+        <div class="analogy"><strong>Like:</strong> Stepping off cruise control and grabbing the steering wheel.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. EXECUTION MODES -->
+  <section id="modes">
+    <div class="sec-head">
+      <span class="sec-num">3</span>
+      <h2>Composer Buttons: Turns vs Swarm vs Lead</h2>
+    </div>
+    <p class="lead">These control <strong>who speaks and when</strong> inside the current room.</p>
+
+    <div class="panel svg-scroll" style="margin-bottom:16px">
+      <svg viewBox="0 0 900 130" width="100%" style="min-width:650px;display:block" xmlns="http://www.w3.org/2000/svg">
+        <!-- Turns -->
+        <rect x="10" y="10" width="275" height="110" rx="14" fill="#161d2c" stroke="rgba(255,255,255,0.12)"/>
+        <text x="147" y="34" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">Turns (One by One)</text>
+        <circle cx="65" cy="74" r="20" fill="#1e293b" stroke="#60a5fa" stroke-width="2"/>
+        <text x="65" y="79" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="700">A</text>
+        <line x1="88" y1="74" x2="122" y2="74" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+        <circle cx="147" cy="74" r="20" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+        <text x="147" y="79" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">B</text>
+        <line x1="170" y1="74" x2="204" y2="74" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+        <circle cx="229" cy="74" r="20" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+        <text x="229" y="79" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">C</text>
+        <text x="147" y="108" text-anchor="middle" fill="#94a3b8" font-size="11">Order matters (write → proofread)</text>
+
+        <!-- Swarm -->
+        <rect x="312" y="10" width="275" height="110" rx="14" fill="#161d2c" stroke="rgba(255,255,255,0.12)"/>
+        <text x="449" y="34" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">Swarm (All Together)</text>
+        <circle cx="385" cy="74" r="20" fill="#1e293b" stroke="#60a5fa" stroke-width="2"/>
+        <text x="385" y="79" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="700">A</text>
+        <circle cx="449" cy="74" r="20" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+        <text x="449" y="79" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">B</text>
+        <circle cx="513" cy="74" r="20" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+        <text x="513" y="79" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">C</text>
+        <text x="449" y="108" text-anchor="middle" fill="#94a3b8" font-size="11">Fast brainstorm / parallel opinions</text>
+
+        <!-- Lead -->
+        <rect x="614" y="10" width="275" height="110" rx="14" fill="#161d2c" stroke="rgba(255,255,255,0.12)"/>
+        <text x="751" y="34" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">Lead (Boss + Team)</text>
+        <circle cx="678" cy="74" r="22" fill="#1e293b" stroke="#22d3ee" stroke-width="2.5"/>
+        <text x="678" y="79" text-anchor="middle" fill="#67e8f0" font-size="11" font-weight="800">LEAD</text>
+        <line x1="702" y1="68" x2="764" y2="54" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="702" y1="80" x2="764" y2="92" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+        <circle cx="792" cy="52" r="15" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+        <text x="792" y="56" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700">B</text>
+        <circle cx="792" cy="92" r="15" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+        <text x="792" y="96" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="700">C</text>
+        <text x="751" y="114" text-anchor="middle" fill="#94a3b8" font-size="10.5">Boss assigns work, helpers run fast</text>
+      </svg>
+    </div>
+
+    <div class="modes">
+      <div class="mode-card">
+        <h3>🚶 Turns</h3>
+        <div class="when">Best for: Normal chat &amp; handoffs</div>
+        <p>Agent A finishes, then Agent B goes. Clean and cheapest on tokens.</p>
+      </div>
+      <div class="mode-card">
+        <h3>🐝 Swarm</h3>
+        <div class="when">Best for: Getting 2–3 opinions fast</div>
+        <p>Everyone answers at the exact same time. Don't use if you want only 1 agent working.</p>
+      </div>
+      <div class="mode-card">
+        <h3>👑 Lead</h3>
+        <div class="when">Best for: Big task inside 1 room</div>
+        <p>One boss plans first, then sends helpers off in parallel.</p>
+      </div>
+      <div class="mode-card">
+        <h3>👁️ View &amp; ◫ Canvas</h3>
+        <div class="when">Best for: Checking outputs</div>
+        <p><strong>View</strong> = popup preview. <strong>Canvas</strong> = side-by-side next to chat. Both support code, images, SVG, PDFs, tables, <strong>video</strong> (MP4/WebM) &amp; <strong>audio</strong> (MP3/WAV sleek dark player)!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. REAL EXAMPLE USE-CASES -->
+  <section id="cases">
+    <div class="sec-head">
+      <span class="sec-num">4</span>
+      <h2>3 Real-World Examples</h2>
+    </div>
+    <p class="lead">Copy these exact recipes when you start a new project.</p>
+
+    <div class="cases">
+      <div class="case">
+        <div class="case-head">
+          <div class="case-emoji">🎮</div>
+          <div>
+            <h3>Big Multi-Part Project</h3>
+            <div class="tag">Example: Building a game or web app</div>
+          </div>
+        </div>
+        <ul class="flow-list">
+          <li><span>1.</span><span><code>/grill @Claude</code> Lock down rules &amp; style first.</span></li>
+          <li><span>2.</span><span><code>/plan @Claude</code> Approve the milestone checklist.</span></li>
+          <li><span>3.</span><span><code>/branch</code> Split into 3 rooms: <em>code</em>, <em>content</em>, <em>art</em>.</span></li>
+          <li><span>4.</span><span><code>/dispatch</code> Kick off all 3 branches in parallel.</span></li>
+          <li><span>5.</span><span><code>Merge</code> Bring finished files back into the main room.</span></li>
+        </ul>
+      </div>
+
+      <div class="case">
+        <div class="case-head">
+          <div class="case-emoji">📊</div>
+          <div>
+            <h3>Research, Report or Deck</h3>
+            <div class="tag">Example: Market analysis or store audit</div>
+          </div>
+        </div>
+        <ul class="flow-list">
+          <li><span>1.</span><span><code>/plan @Claude</code> Outline sections &amp; data needed.</span></li>
+          <li><span>2.</span><span><code>Lead · 2 Waves</code> Gather data &amp; build charts together.</span></li>
+          <li><span>3.</span><span><code>/review @Solaris</code> Proofread numbers, wording &amp; typos.</span></li>
+          <li><span>4.</span><span><code>◫ Canvas</code> Inspect HTML/PDF side-by-side while tweaking.</span></li>
+          <li><span>5.</span><span><code>/compact</code> Clean up memory before round 2.</span></li>
+        </ul>
+      </div>
+
+      <div class="case">
+        <div class="case-head">
+          <div class="case-emoji">🔧</div>
+          <div>
+            <h3>Quick Fix or Small Edit</h3>
+            <div class="tag">Example: Fixing one bug or tweaking a script</div>
+          </div>
+        </div>
+        <ul class="flow-list">
+          <li><span>1.</span><span>Skip branches! Stay in one room on <code>Turns (1)</code>.</span></li>
+          <li><span>2.</span><span>Tag only the helper you need: <code>@Claude fix X</code>.</span></li>
+          <li><span>3.</span><span>Want a quick double-check? <code>/review @Agy</code>.</span></li>
+          <li><span>4.</span><span>Not sure what's next? Press <code>/advise</code>.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. CHEAT SHEET TABLE -->
+  <section id="cheat">
+    <div class="sec-head">
+      <span class="sec-num">5</span>
+      <h2>10-Second Cheat Sheet</h2>
+    </div>
+    <div class="panel svg-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>If you want to...</th>
+            <th>Use this</th>
+            <th>Quick Tip</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Stop agents from guessing</td>
+            <td><code class="c-amber">/grill @Agent</code></td>
+            <td>Makes them ask 3–4 short questions first.</td>
+          </tr>
+          <tr>
+            <td>See &amp; edit the plan before work starts</td>
+            <td><code class="c-blue">/plan @Agent</code></td>
+            <td>Add <code>--deep</code> for real CLI file inspection; edit DoD &amp; owners before approving.</td>
+          </tr>
+          <tr>
+            <td>Keep main chat clean for a big side job</td>
+            <td><code class="c-cyan">/branch</code></td>
+            <td>Give each branch its own small team of agents.</td>
+          </tr>
+          <tr>
+            <td>Start all open branches without tab-hopping</td>
+            <td><code class="c-teal">/dispatch</code></td>
+            <td>Run this from the <strong>parent</strong> War Room.</td>
+          </tr>
+          <tr>
+            <td>Let an agent work until milestones are done</td>
+            <td><code class="c-green">/goal @Agent</code></td>
+            <td>Pick <em>Co-Pilot</em>, <em>Milestone Gates</em>, or <em>Full Auto</em> — switch live anytime.</td>
+          </tr>
+          <tr>
+            <td>Run ALL room agents together for N rounds</td>
+            <td><code class="c-green">/goal --rounds 8</code></td>
+            <td>Built-in <strong>Parallel Rounds</strong> loop (playtests, audits, debates) + optional State/Stop hooks.</td>
+          </tr>
+          <tr>
+            <td>View full graph, pop out, or revise 1 milestone</td>
+            <td><code class="c-cyan">Roadmap</code> button</td>
+            <td>Opens the unified graph modal with <strong>✏️ Revise M#</strong>, <strong>▶ Next Milestone</strong> &amp; <strong>↗ Pop Out</strong>.</td>
+          </tr>
+          <tr>
+            <td>Proofread or hunt for bugs</td>
+            <td><code class="c-pink">/review @Agent</code></td>
+            <td>Great for Solaris (proofreading) or Agy (QA).</td>
+          </tr>
+          <tr>
+            <td>Bring finished branch files to main room</td>
+            <td><code class="c-green">Merge → Parent</code></td>
+            <td>Uncheck Auto-archive if you'll keep fixing it.</td>
+          </tr>
+          <tr>
+            <td>Ask "what should I press right now?"</td>
+            <td><code class="c-purple">/advise</code></td>
+            <td>Instant hint card — 0 extra tokens!</td>
+          </tr>
+          <tr>
+            <td>Summarize a long chat to save memory</td>
+            <td><code class="c-purple">/compact [focus]</code></td>
+            <td>Keeps decisions pinned while shrinking old turns.</td>
+          </tr>
+          <tr>
+            <td>Run a task every day / week automatically</td>
+            <td><code class="c-teal">/schedule</code></td>
+            <td>Opens a form to pick frequency, time &amp; agent.</td>
+          </tr>
+          <tr>
+            <td>Pause or check before agents run</td>
+            <td><code class="c-green">/preflight</code></td>
+            <td>Cycles: <em>Instant (0s)</em> → <em>15s Check</em> → <em>Hold</em>.</td>
+          </tr>
+          <tr>
+            <td>Stop everything right now</td>
+            <td><code class="c-rose">/pause</code></td>
+            <td>Pauses active <code>/goal</code> loop immediately.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- GOLDEN RULES -->
+  <section>
+    <div class="sec-head">
+      <span class="sec-num">★</span>
+      <h2>3 Golden Rules to Remember</h2>
+    </div>
+    <div class="rules">
+      <div class="rule">
+        <strong>1. Don't wake everyone up</strong>
+        Tag only the agent(s) you need. Leaving backup agents untagged saves time and tokens.
+      </div>
+      <div class="rule">
+        <strong>2. One branch = one clear job</strong>
+        Keep the main room for planning and merging. Put heavy building inside branches.
+      </div>
+      <div class="rule">
+        <strong>3. Merge when ready, not forever</strong>
+        You can always re-open and <em>Re-Merge</em> a branch if you need fixes later.
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /#tab-guide -->
+
+  <!-- TAB 2: DEDICATED PROMPT EXAMPLES & OUTPUTS -->
+  <div id="tab-examples" class="tab-pane">
+    <section style="margin-top:16px">
+      <div class="sec-head">
+        <span class="sec-num">★</span>
+        <h2>Copy-Paste Prompts, Where to Post &amp; Sample Outputs</h2>
+      </div>
+      <p class="lead">Pick a scenario below. Every card shows <strong>exactly where to type it</strong> (<span class="where-badge where-main">🏛️ Main Room</span> or <span class="where-badge where-branch">🌿 Branch</span>), the exact prompt, and what comes back.</p>
+
+      <div class="scenario-bar">
+        <button type="button" class="scenario-pill active" onclick="switchScenario('project', this)">🎮 1. Game / App Project</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('report', this)">📊 2. Research &amp; Report</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('bugfix', this)">🔧 3. Quick Bug Fix</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('media', this)">🎬 4. Video / Content Campaign</button>
+        <button type="button" class="scenario-pill" onclick="switchScenario('auto', this)">⏰ 5. Daily Automation</button>
+      </div>
+
+      <!-- SCENARIO 1: BIG PROJECT -->
+      <div id="scenario-project" class="ex-group active">
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 1</span>
+              <strong>Clarify Before Building</strong>
+              <span class="cmd-pill c-amber">/grill</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room (Turns)</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">/grill @Claude I want to build an educational 2.5D isometric city game for kids teaching money &amp; trade. Ask me what you need before planning.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output</span></div>
+              <p class="output-txt">1. Target age group? (A) 7–9  (B) 10–12  (C) 13+
+2. Language? (A) English  (B) Indonesian  (C) Both EN+ID
+3. First country slice? (A) Indonesia  (B) Singapore
+4. Art style? (A) Cozy 2.5D isometric  (B) Flat cartoon
+
+Reply with e.g. "1B, 2C, 3A, 4A".</p>
+            </div>
+          </div>
+          <p class="ex-note">💡 <strong>Why here:</strong> Stops the AI from guessing wrong before any work starts.</p>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 2</span>
+              <strong>Draft an Editable Plan (Fast or Deep)</strong>
+              <span class="cmd-pill c-blue">/plan</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room (Turns)</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">/plan --deep @Claude Build Milestone 1 using 1B, 2C, 3A, 4A. Claude &amp; Agy do heavy work, Codex easy tasks, Solaris proofread only, OpenCode backup.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output (Unified Roadmap Modal)</span></div>
+              <p class="output-txt">📋 DEEP PLAN BY @CLAUDE (4 milestones + DoD)
+M1. Engine skeleton &amp; isometric board   [Claude]
+M2. Indonesia data &amp; 40 events JSON     [Claude]
+M3. 4 isometric buildings &amp; Coach Kai   [Agy]
+M4. Proofread content &amp; copy            [Solaris]
+
+Autonomy Dial: [Co-Pilot | ● Milestone Gates | Full Auto]
+Buttons: [Approve &amp; Run Goal]  [✏️ Revise M#]  [▶ Next Milestone]</p>
+            </div>
+          </div>
+          <p class="ex-note">💡 <strong>Tip:</strong> Omit <code>--deep</code> for an instant 2-second Fast Draft. While running, click <strong>Roadmap</strong> anytime to inspect the Parallel Branch Graph, switch the Autonomy Dial live, or click <strong>✏️ Revise M#</strong> to fix just one milestone.</p>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 3</span>
+              <strong>Split Into Isolated Side Rooms</strong>
+              <span class="cmd-pill c-cyan">/branch</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">@Claude Propose 3 branches for Milestone 1: dev-net (code), curriculum (data/events), and art-audio (visuals). Assign only the agents each branch needs.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output (Approval Card)</span></div>
+              <p class="output-txt">🌿 Suggested Branches (3):
+• game-code         [Claude, Codex]
+• game-content      [Claude, Solaris]
+• game-art          [Agy, Claude]
+
+Button: [🌿 Approve All (3 Branches)]</p>
+            </div>
+          </div>
+          <p class="ex-note">💡 <strong>Result:</strong> 3 clean sub-rooms appear indented under your Main Room in the left sidebar.</p>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 4</span>
+              <strong>Start All 3 Branches at Once</strong>
+              <span class="cmd-pill c-teal">/dispatch</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">/dispatch Start M1 in parallel. Keep Solaris for proofreading only.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output (Dispatch Modal + Rollup)</span></div>
+              <p class="output-txt">[✓] game-code         · Goal @Claude (8 turns)
+[✓] game-content      · Turns @Claude (2 turns)
+[✓] game-art          · Goal @Agy (8 turns)
+
+After clicking [Launch Selected (3)]:
+⚡ DISPATCH  ● dev-net   ✓ curriculum [Merge]   ● art-audio</p>
+            </div>
+          </div>
+          <p class="ex-note">💡 <strong>Zero tab-hopping:</strong> Watch all 3 live dots from your Main Room!</p>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 5</span>
+              <strong>Quality Check Inside a Branch</strong>
+              <span class="cmd-pill c-pink">/review</span>
+            </div>
+            <span class="where-badge where-branch">🌿 Post in: Branch (e.g. game-content)</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">/review @Solaris Proofread all 40 events in deliverables/ for age-appropriate wording, typos, and EN+ID consistency.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output</span></div>
+              <p class="output-txt">✅ Proofread complete (40 events checked):
+• Found 2 typos in id_text (events #14, #29)
+• Replaced 1 real brand name with generic term
+• Verified schema fields source &amp; as_of present
+Ready to merge.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 6</span>
+              <strong>Bring Finished Work Home</strong>
+              <span class="cmd-pill c-green">Merge → Parent</span>
+            </div>
+            <span class="where-badge where-merge">🔀 Action: Click Merge Button</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>What You Do</span></div>
+              <p class="output-txt">Click the green <strong>Merge</strong> button on the Dispatch strip (or inside the branch banner).
+• Review the short summary
+• Check which deliverable files to copy
+• Uncheck "Auto-archive" if you'll still tweak later</p>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output in Main Room</span></div>
+              <p class="output-txt">🔀 Merged from game-content:
+Summary: Completed 40 EN+ID events &amp; countries.json v1.1. Proofread by Solaris.
+Copied 6 deliverables into Main Room deliverables/.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENARIO 2: RESEARCH & REPORT -->
+      <div id="scenario-report" class="ex-group">
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 1</span>
+              <strong>Outline First</strong>
+              <span class="cmd-pill c-blue">/plan</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room (No branches needed)</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">/plan @Claude Create a 1-page market summary HTML report comparing 3 competitors in Southeast Asia.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output</span></div>
+              <p class="output-txt">📋 PLAN READY (3 steps)
+1. Gather pricing &amp; features for 3 competitors  [Agy]
+2. Build HTML report with comparison chart     [Claude]
+3. Fact-check numbers &amp; polish copy            [Solaris]</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 2</span>
+              <strong>Run Together With a Boss</strong>
+              <span class="cmd-pill c-cyan">Lead · 2 Waves</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room (Mode: Lead)</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">@Claude @Agy Execute the approved plan and save deliverables/competitor_report.html.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output</span></div>
+              <p class="output-txt">Wave 1: @Claude delegates data gathering to @Agy.
+Wave 2: @Claude builds deliverables/competitor_report.html.
+📎 Card appears below — click [◫ Canvas] to view it live next to chat!</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 3</span>
+              <strong>Proofread + Tidy Memory</strong>
+              <span class="cmd-pill c-pink">/review</span>
+              <span class="cmd-pill c-purple">/compact</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">/review @Solaris Check competitor_report.html for typos, unclear phrasing, and missing source dates.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output</span></div>
+              <p class="output-txt">• Fixed 1 percentage mismatch in Table 2
+• Added "as of Dec 2026" footnote
+Then run /compact to shrink chat history before Round 2.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENARIO 3: QUICK BUG FIX -->
+      <div id="scenario-bugfix" class="ex-group">
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 1</span>
+              <strong>Direct One-Shot Fix</strong>
+              <span class="cmd-pill c-blue">Turns (1)</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room (No branches!)</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">@Claude The Save button in settings.html does nothing when clicked. Find the bug, fix it, and show me the exact line changed.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output</span></div>
+              <p class="output-txt">Fixed onclick typo in settings.html:142
+- onclick="saveSetting()"
++ onclick="saveSettings()"
+Verified syntax OK. No other agents woken up.</p>
+            </div>
+          </div>
+          <p class="ex-note">💡 <strong>Why simple wins:</strong> Tagging only <code>@Claude</code> on <code>Turns (1)</code> is fastest and cheapest.</p>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 2</span>
+              <strong>Not Sure What's Next?</strong>
+              <span class="cmd-pill c-purple">/advise</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main or Branch</span>
+          </div>
+          <p class="ex-note"><strong>Purpose:</strong> When you're unsure what button or mode to use next, let NexusDesk inspect the room &amp; branches and suggest the best move (zero extra AI tokens).</p>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">/advise</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output (Instant Strip)</span></div>
+              <p class="output-txt">💡 Advice: Use Turns (2) or /goal @Claude
+Focused room with 2 panelists. Sequential turns keep context tight with low token burn.
+Buttons: [Apply Turns (2)]  [/goal @Claude]</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENARIO 4: VIDEO / CONTENT CAMPAIGN -->
+      <div id="scenario-media" class="ex-group">
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 1</span>
+              <strong>Lock Down Tone &amp; Audience</strong>
+              <span class="cmd-pill c-amber">/grill</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room (Turns)</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">/grill @Claude I want to make a 60-second product promo video and 3 social captions for our launch.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output</span></div>
+              <p class="output-txt">1. Format? (A) Vertical 9:16  (B) Landscape 16:9
+2. Tone? (A) Crisp &amp; bold  (B) Friendly &amp; playful
+3. Call-to-action? (A) Visit site  (B) Join waitlist
+Reply e.g. "1A, 2B, 3A".</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 2</span>
+              <strong>Produce Script + Visuals in Parallel</strong>
+              <span class="cmd-pill c-cyan">Lead · 2 Waves</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room (Mode: Lead)</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">@Claude @Agy Using 1A, 2B, 3A: write the 60s script &amp; 3 captions, render the promo video to deliverables/promo.mp4, and summarize scene timings.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output</span></div>
+              <p class="output-txt">Wave 1: @Claude drafts script + captions; @Agy prepares visuals.
+Wave 2: Video saved to deliverables/promo.mp4.
+🎬 Click [👁️ View] or [◫ Canvas] to play the video right inside NexusDesk!</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 3</span>
+              <strong>Polish Copy Before Posting</strong>
+              <span class="cmd-pill c-pink">/review</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">/review @Solaris Check all 3 social captions for grammar, hook strength, and clear CTA.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output</span></div>
+              <p class="output-txt">• Shortened Caption #1 hook to fit above the fold
+• Fixed typo in Caption #2
+• Verified CTA matches launch URL</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENARIO 5: DAILY AUTOMATION -->
+      <div id="scenario-auto" class="ex-group">
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 1</span>
+              <strong>Test the Check Once Manually</strong>
+              <span class="cmd-pill c-blue">Turns (1)</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room</span>
+          </div>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Your Prompt</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">@Claude Check server disk, memory, and service status. Save a short health summary in deliverables/daily_status.md.</pre>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Example Output</span></div>
+              <p class="output-txt">✅ Health check OK:
+• RAM: 6.3 / 17 GiB used
+• Disk: 20% used
+• Services: all active
+Saved deliverables/daily_status.md.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta">
+            <div class="ex-title-row">
+              <span class="ex-step-num">Step 2</span>
+              <strong>Put It on a Daily Schedule</strong>
+              <span class="cmd-pill c-teal">/schedule</span>
+            </div>
+            <span class="where-badge where-main">🏛️ Post in: Main Room</span>
+          </div>
+          <p class="ex-note"><strong>Purpose:</strong> Turn the tested check into an automatic recurring job so you don't have to ask manually every morning.</p>
+          <div class="ex-grid">
+            <div class="ex-box">
+              <div class="ex-box-head"><span>Option A: Open the Form</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt">/schedule</pre>
+              <p class="output-txt" style="margin-top:6px;color:#9aa7bc">This opens the <strong>Scheduler popup form</strong>. Fill in:
+• Title: Daily Health Check
+• Frequency: Daily
+• Time: 08:30
+• Target Agent: @Claude
+• Prompt: Check server disk, memory &amp; services and save deliverables/daily_status.md.</p>
+            </div>
+            <div class="ex-box ex-output-box">
+              <div class="ex-box-head"><span>Option B: Ask in Plain English</span><button type="button" class="copy-btn" onclick="copyExPrompt(this)">Copy</button></div>
+              <pre class="prompt-txt" style="color:#6ee7b7;margin-bottom:6px">@Claude Schedule a daily job at 08:30 to check server disk, memory, and services, and post the summary in this room.</pre>
+              <p class="output-txt">⏰ New Schedule Saved:
+• Job: Daily Health Check
+• Runs: Every day at 08:30
+• Target: @Claude
+Posts the health summary automatically in this room.</p>
+            </div>
+          </div>
+          <p class="ex-note">💡 <strong>Tip:</strong> Run <code>/compact</code> once a week in long-running rooms to keep memory tidy.</p>
+        </div>
+      </div>
+    </section>
+  </div><!-- /#tab-examples -->
+
+  <div class="footer">
+    NexusDesk War Room Visual Guide • Self-contained HTML (works offline &amp; inside NexusDesk <strong>Canvas</strong> / <strong>View</strong>)
+  </div>
+</div>
+<script>
+  function switchGuideTab(name, btn) {
+    document.querySelectorAll('.main-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const pane = document.getElementById('tab-' + name);
+    if (pane) pane.classList.add('active');
+    const nav = document.getElementById('guide-jump-nav');
+    if (nav) nav.style.display = (name === 'guide') ? 'flex' : 'none';
+  }
+  function switchScenario(name, btn) {
+    document.querySelectorAll('.scenario-pill').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.ex-group').forEach(g => g.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const grp = document.getElementById('scenario-' + name);
+    if (grp) grp.classList.add('active');
+  }
+  function copyExPrompt(btn) {
+    const pre = btn.closest('.ex-box')?.querySelector('.prompt-txt');
+    if (!pre) return;
+    navigator.clipboard?.writeText(pre.textContent || '').then(() => {
+      const orig = btn.textContent;
+      btn.textContent = '✓ Copied';
+      setTimeout(() => { btn.textContent = orig; }, 1400);
+    }).catch(() => {});
+  }
+</script>
+</body>
+</html>

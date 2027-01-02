@@ -13,9 +13,11 @@ from core.config import broadcast_event
 from services.war_room.execution import (
     read_war_room_history,
     append_war_room_message,
+    diff_war_room_deliverables,
     execute_agent_war_room_turn,
     extract_shout_snippet,
-    get_interrupt_gen
+    get_interrupt_gen,
+    snapshot_war_room_deliverables,
 )
 
 ACTIVE_ROUNDTABLE_TASKS: Dict[str, asyncio.Task] = {}
@@ -60,6 +62,7 @@ async def run_roundtable_deliberation(
                     f"Round {r} of {rounds} discussion on topic: '{topic}'. "
                     f"Analyze the problem, evaluate previous points from colleagues, and propose your concrete angle."
                 )
+                pre_deliv = snapshot_war_room_deliverables(room_id)
                 reply = await execute_agent_war_room_turn(
                     agent=agent,
                     directive_text=directive,
@@ -68,6 +71,7 @@ async def run_roundtable_deliberation(
                     room_participants=selected_agents,
                     interrupt_gen=chain_gen
                 )
+                turn_artifacts = diff_war_room_deliverables(pre_deliv, snapshot_war_room_deliverables(room_id))
 
                 msg_entry = {
                     "id": str(uuid.uuid4()),
@@ -81,6 +85,8 @@ async def run_roundtable_deliberation(
                     "timestamp": time.time(),
                     "round_info": {"round": r, "total": rounds}
                 }
+                if turn_artifacts:
+                    msg_entry["artifacts"] = turn_artifacts
                 append_war_room_message(msg_entry, room_id=room_id)
                 await broadcast_event("war_room_message", msg_entry)
 
@@ -124,6 +130,7 @@ async def run_roundtable_deliberation(
         synthesis_directive = (
             f"The roundtable on '{topic}' has concluded. As Lead Synthesizer, synthesize all panelists' arguments into a structured, executive action plan with clear deliverables and next steps."
         )
+        pre_synth_deliv = snapshot_war_room_deliverables(room_id)
         synth_reply = await execute_agent_war_room_turn(
             agent=lead_agent,
             directive_text=synthesis_directive,
@@ -132,6 +139,7 @@ async def run_roundtable_deliberation(
             room_participants=selected_agents,
             interrupt_gen=chain_gen
         )
+        synth_artifacts = diff_war_room_deliverables(pre_synth_deliv, snapshot_war_room_deliverables(room_id))
 
         synth_entry = {
             "id": str(uuid.uuid4()),
@@ -145,6 +153,8 @@ async def run_roundtable_deliberation(
             "timestamp": time.time(),
             "is_synthesis": True
         }
+        if synth_artifacts:
+            synth_entry["artifacts"] = synth_artifacts
         append_war_room_message(synth_entry, room_id=room_id)
         await broadcast_event("war_room_message", synth_entry)
 

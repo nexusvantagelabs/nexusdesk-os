@@ -584,27 +584,8 @@ def _get_all_fast_llm_candidates(cfg: Dict[str, Any], inst_key: Optional[str] = 
                 "base_url": b_url,
             })
 
-    # 1. Configured primary (agent or provider)
-    pref_model = cfg.get("llm_model", "gemini-2.5-flash")
-    if cfg.get("llm_source", "agent") == "agent":
-        agent_creds = resolve_agent_model_creds(
-            cfg.get("llm_agent_name", "Agy"),
-            model_override=cfg.get("llm_agent_model", ""),
-        )
-        if agent_creds and agent_creds.get("api_key"):
-            _add(
-                agent_creds.get("provider", "abacus"),
-                agent_creds.get("model", pref_model),
-                agent_creds["api_key"],
-                agent_creds.get("base_url", ""),
-            )
-
-    pref_prov = cfg.get("llm_provider", "abacus")
-    p_creds = get_llm_provider_creds(pref_prov, inst_key=inst_key)
-    if p_creds and p_creds.get("api_key"):
-        _add(pref_prov, pref_model, p_creds["api_key"], p_creds.get("base_url", ""))
-
-    # 2. Multi-provider failover from hermes config.yaml (openrouter -> nvidia -> abacus)
+    # 1. Read Hermes providers config.yaml directly (<2ms; avoids 8s cross-fleet scan)
+    providers: Dict[str, Any] = {}
     try:
         import yaml
         ctx = get_instance_user_context(inst_key)
@@ -613,18 +594,30 @@ def _get_all_fast_llm_candidates(cfg: Dict[str, Any], inst_key: Optional[str] = 
             with open(cfg_file, "r", encoding="utf-8") as f:
                 h_cfg = yaml.safe_load(f) or {}
             providers = h_cfg.get("providers", {}) or {}
-            fallback_specs = [
-                ("openrouter", "deepseek/deepseek-chat", "https://openrouter.ai/api/v1"),
-                ("openrouter", "google/gemini-2.5-flash", "https://openrouter.ai/api/v1"),
-                ("nvidia", "nvidia/nemotron-3-ultra-550b-a55b", "https://integrate.api.nvidia.com/v1"),
-                ("abacus", "gemini-2.5-flash", "https://routellm.abacus.ai/v1"),
-            ]
-            for p_name, f_model, default_url in fallback_specs:
-                p_info = providers.get(p_name) or {}
-                if p_info.get("api_key"):
-                    _add(p_name, f_model, p_info["api_key"], p_info.get("base_url") or default_url)
     except Exception:
-        pass
+        providers = {}
+
+    pref_prov = (cfg.get("llm_provider") or "").lower().strip()
+    pref_model = (cfg.get("llm_agent_model") or cfg.get("llm_model") or "gemini-2.5-flash").strip()
+    if pref_prov in providers and (providers[pref_prov] or {}).get("api_key") and pref_model and pref_model != "gpt-6-luna":
+        p_info = providers[pref_prov]
+        _add(pref_prov, pref_model, p_info["api_key"], p_info.get("base_url", ""))
+
+    # 2. Fast sub-second / low-latency multi-provider fallbacks (groq -> nvidia fast -> openrouter -> abacus)
+    fallback_specs = [
+        ("groq", "openai/gpt-oss-120b", "https://api.groq.com/openai/v1"),
+        ("groq", "llama-3.3-70b-versatile", "https://api.groq.com/openai/v1"),
+        ("nvidia", "deepseek-ai/deepseek-v4.1-flash", "https://integrate.api.nvidia.com/v1"),
+        ("nvidia", "nvidia/nemotron-3-super-120b-a12b", "https://integrate.api.nvidia.com/v1"),
+        ("openrouter", "google/gemini-2.5-flash", "https://openrouter.ai/api/v1"),
+        ("openrouter", "deepseek/deepseek-chat", "https://openrouter.ai/api/v1"),
+        ("nvidia", "nvidia/nemotron-3-ultra-550b-a55b", "https://integrate.api.nvidia.com/v1"),
+        ("abacus", "gemini-2.5-flash", "https://routellm.abacus.ai/v1"),
+    ]
+    for p_name, f_model, default_url in fallback_specs:
+        p_info = providers.get(p_name) or {}
+        if p_info.get("api_key"):
+            _add(p_name, f_model, p_info["api_key"], p_info.get("base_url") or default_url)
 
     return candidates
 
@@ -643,7 +636,7 @@ def _call_fast_dispatcher_llm(
         if not candidates:
             return None
 
-        per_try_timeout = min(max(timeout, 2.0), 4.0)
+        per_try_timeout = min(max(timeout, 2.0), 6.0)
         for cand in candidates:
             try:
                 url = f"{cand['base_url']}/chat/completions"
@@ -666,10 +659,17 @@ def _call_fast_dispatcher_llm(
                 )
                 with urllib.request.urlopen(req, timeout=per_try_timeout) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
-                    content = (data["choices"][0]["message"]["content"] or "").strip()
+                    msg = (data.get("choices") or [{}])[0].get("message") or {}
+                    content = (msg.get("content") or "").strip()
+                    if not content and msg.get("reasoning_content"):
+                        rc_txt = str(msg.get("reasoning_content") or "")
+                        m_json = re.search(r"\{[\s\S]*\}", rc_txt)
+                        if m_json:
+                            content = m_json.group(0).strip()
                     if content:
                         return content
-            except Exception:
+            except Exception as cand_err:
+                print(f"[WAR_ROOM_PREFLIGHT] Candidate {cand['provider']}/{cand['model']} failed: {cand_err}")
                 continue
         return None
     except Exception:
@@ -693,6 +693,30 @@ def _looks_like_phase1_already_completed(phase1_reply: str) -> bool:
         if not any(pc in low for pc in plan_only_cues):
             return True
     return False
+
+
+def directive_requires_multi_actor_swarm(directive_text: str) -> bool:
+    """
+    BL-WAR-75: Returns True when the directive explicitly instructs multiple agents
+    or all participants to act (e.g. Parallel Rounds, multi-player turns, everyone),
+    preventing Swarm Deduplication Guard from starving peers down to 1 agent.
+    """
+    txt = (directive_text or "").strip()
+    if not txt:
+        return False
+    if "[PARALLEL ROUND" in txt.upper():
+        return True
+    return bool(
+        re.search(
+            r"\b(?:all\s+(?:two|three|four|five|six|\d+|players|agents|seats|panelists|members)|"
+            r"each\s+(?:player|agent|seat|panelist|member)|"
+            r"every\s+(?:player|agent|seat|panelist|member)|"
+            r"everyone|from\s+their\s+own\s+seats?|own\s+seats?|"
+            r"in\s+parallel|simultaneously|round[\-\s]?robin)\b",
+            txt,
+            re.IGNORECASE,
+        )
+    )
 
 
 def coordinate_swarm_dispatch(
@@ -757,7 +781,8 @@ def coordinate_swarm_dispatch(
             "Multiple agents are about to run in parallel on the Operator Directive below.\n"
             "Prevent duplicate work and repeated replies:\n"
             "1. If the directive is a single-shot external action (e.g. publish 1 social post, send 1 WhatsApp/email, run 1 single command) or a single-fact check already answered in recent messages, "
-            "assign ONLY the 1 best-suited agent (do NOT assign 3 agents to post or check the same thing!).\n"
+            "assign ONLY the 1 best-suited agent (do NOT assign 3 agents to post or check the same thing!). "
+            "HOWEVER, NEVER narrow to 1 agent when the operator explicitly asks all players/agents/everyone/each seat to participate (even if one agent performs a setup/host action first).\n"
             "2. If the directive has multiple distinct angles (e.g. code/backend, UI/frontend, QA/testing, research/analysis), split it into strictly NON-OVERLAPPING per-agent `task` instructions matched to each agent's role.\n"
             "3. Every assigned `task` MUST specify the exact distinct scope and forbid repeating peers' work.\n"
             "Return ONLY valid JSON: `{\"action\": \"dispatch\", \"reason\": \"<short reason>\", \"tasks\": [{\"agent\": \"<Name>\", \"task\": \"<unique scoped sub-task>\"}]}`."
@@ -903,10 +928,30 @@ def _build_deterministic_preflight_brief(
             steps.append(f"Load and validate input data{f' ({files_lbl})' if files_lbl else ''} in the shared sandbox")
             steps.append("Execute the processing/update pipeline and verify all generated deliverables")
         else:
-            short_goal = clean_no_mentions[:140] + ("..." if len(clean_no_mentions) > 140 else "")
-            understanding_parts.append(f"Fulfill operator directive: {short_goal}" if short_goal else f"Execute assigned {agent_role} task")
-            steps.append(f"Inspect relevant sandbox files{f' ({files_lbl})' if files_lbl else ''} and room context")
-            steps.append("Execute the required analysis/actions and report verified results")
+            numbered_items = re.findall(r"(?:^|\s)\d+[\.\)]\s*([^\n;]+?)(?=(?:\s+\d+[\.\)]\s)|$)", clean_no_mentions)
+            has_search_quota = bool(re.search(r"\b(tavily|search|quota|quato|brave|serper|duckduckgo)\b", low))
+            has_ui_layout = bool(re.search(r"\b(scroll|mindmap|network|menu|layout|clutter|crowd|overflow|css|html|ui)\b", low))
+            if len(numbered_items) >= 2:
+                understanding_parts.append(
+                    f"Address all {len(numbered_items[:4])} requested items"
+                    + (f" ({files_lbl})" if files_lbl else "")
+                )
+                for item_txt in numbered_items[:3]:
+                    steps.append(item_txt.strip().rstrip(".")[:140])
+                steps.append("Verify the updated output in the live workspace/deliverables")
+            elif has_search_quota:
+                understanding_parts.append("Run the requested Tavily/web search batch within the specified quota")
+                steps.append("Configure the Tavily search script with the requested query quota budget")
+                steps.append("Execute the search queries, save verified sources, and update target data")
+            elif has_ui_layout:
+                understanding_parts.append("Fix the UI scrolling, layout spacing, and navigation clutter issues")
+                steps.append(f"Inspect container overflow/layout styles{f' in {files_lbl}' if files_lbl else ''}")
+                steps.append("Adjust scroll behavior and declutter the top menu, then verify live rendering")
+            else:
+                short_goal = clean_no_mentions[:140] + ("..." if len(clean_no_mentions) > 140 else "")
+                understanding_parts.append(f"Execute: {short_goal}" if short_goal else f"Execute assigned {agent_role} task")
+                steps.append(f"Review relevant files{f' ({files_lbl})' if files_lbl else ''} for this directive")
+                steps.append("Implement the requested changes and report verified results")
 
         if has_async_monitor and not any("async" in s.lower() or "progress" in s.lower() for s in steps):
             understanding_parts.append("track background async task progress regularly")
@@ -982,7 +1027,7 @@ def generate_pre_execution_brief(
         f"{{\"understanding\": \"<1 clear sentence summarizing what the operator wants and why>\", \"plan_steps\": [\"<concrete step 1>\", \"<concrete step 2>\", \"<concrete step 3>\"]}}"
     )
     usr_p = f"{recent_ctx}Operator Directive:\n{short_dir}\n\nJSON pre-flight brief:"
-    raw = _call_fast_dispatcher_llm(sys_p, usr_p, max_tokens=220, timeout=4.0, temperature=0.15)
+    raw = _call_fast_dispatcher_llm(sys_p, usr_p, max_tokens=420, timeout=6.0, temperature=0.15)
     if raw:
         try:
             cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE).strip()

@@ -466,56 +466,73 @@ function appendWarRoomMessage(msg) {
         ${swarmDispatchHtml}
         <div class="prose prose-invert prose-xs text-[13px] font-sans text-slate-200 leading-relaxed">${parsedHtml}</div>
         ${(() => {
-          if (!msg.branch_proposal || !msg.branch_proposal.name || !canBranchFromHere) return '';
+          const rawBpList = (Array.isArray(msg.branch_proposals) && msg.branch_proposals.length > 0)
+            ? msg.branch_proposals
+            : ((msg.branch_proposal && msg.branch_proposal.name) ? [msg.branch_proposal] : []);
+          if (!rawBpList.length || !canBranchFromHere) return '';
           window._branchProposalPayloads = window._branchProposalPayloads || {};
-          const bpKey = String(msg.id || `bp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`).replace(/[^a-zA-Z0-9_\-:.]/g, '');
-          window._branchProposalPayloads[bpKey] = msg.branch_proposal;
+          window._branchProposalListPayloads = window._branchProposalListPayloads || {};
           const escBp = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-          const bp = msg.branch_proposal;
-          const bpAgents = Array.isArray(bp.agents) && bp.agents.length > 0 ? bp.agents.join(', ') : 'Inherited from parent';
-          const parentRid = bp.parent_room_id || msg.room_id || (typeof activeWarRoomId !== 'undefined' ? activeWarRoomId : 'general');
-          const existingBranchTab = (typeof consoleTabs !== 'undefined' && Array.isArray(consoleTabs) && typeof getRoomMeta === 'function')
-            ? consoleTabs.find(t => {
-                if (t.type !== 'warroom') return false;
-                const m = getRoomMeta(t.roomId || 'general');
-                if (!m || m.parentRoomId !== parentRid) return false;
-                if (msg.id && m.branchFromMsgId && m.branchFromMsgId === msg.id) return true;
-                const dName = typeof roomDisplayName === 'function' ? roomDisplayName(t) : (t.title || '');
-                return dName.trim().toLowerCase() === String(bp.name || '').trim().toLowerCase();
-              })
-            : null;
-          if (existingBranchTab) {
-            const safeTabId = String(existingBranchTab.id || '').replace(/'/g, "\\'");
-            const bMeta = getRoomMeta(existingBranchTab.roomId || 'general');
-            const isMerged = bMeta && bMeta.branchStatus === 'merged';
+          const baseKey = String(msg.id || `bp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`).replace(/[^a-zA-Z0-9_\-:.]/g, '');
+          const pendingForBatch = [];
+
+          const cardsHtml = rawBpList.map((bp, idx) => {
+            const bpKey = `${baseKey}_${idx}`;
+            window._branchProposalPayloads[bpKey] = bp;
+            const bpAgents = Array.isArray(bp.agents) && bp.agents.length > 0 ? bp.agents.join(', ') : 'Inherited from parent';
+            const parentRid = bp.parent_room_id || msg.room_id || (typeof activeWarRoomId !== 'undefined' ? activeWarRoomId : 'general');
+            const existingBranchTab = (typeof consoleTabs !== 'undefined' && Array.isArray(consoleTabs) && typeof getRoomMeta === 'function')
+              ? consoleTabs.find(t => {
+                  if (t.type !== 'warroom') return false;
+                  const m = getRoomMeta(t.roomId || 'general');
+                  if (!m || m.parentRoomId !== parentRid) return false;
+                  const dName = typeof roomDisplayName === 'function' ? roomDisplayName(t) : (t.title || '');
+                  return dName.trim().toLowerCase() === String(bp.name || '').trim().toLowerCase();
+                })
+              : null;
+            if (existingBranchTab) {
+              const safeTabId = String(existingBranchTab.id || '').replace(/'/g, "\\'");
+              const bMeta = getRoomMeta(existingBranchTab.roomId || 'general');
+              const isMerged = bMeta && bMeta.branchStatus === 'merged';
+              return `
+                <div class="p-2.5 rounded-xl bg-emerald-950/20 border border-emerald-500/35 flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-2 text-[11.5px] font-semibold text-emerald-200 min-w-0">
+                    <span class="text-emerald-400">✓</span>
+                    <span class="truncate">Branch ${isMerged ? 'Merged' : 'Created'}: <code class="text-white bg-white/[0.06] px-1.5 py-0.5 rounded">${escBp(bp.name)}</code></span>
+                  </div>
+                  <button type="button" onclick="activateConsoleTab('${safeTabId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-semibold transition cursor-pointer shrink-0">Open Branch →</button>
+                </div>`;
+            }
+            pendingForBatch.push(bp);
             return `
-              <div class="mt-2.5 p-2.5 rounded-xl bg-emerald-950/20 border border-emerald-500/35 flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-2 text-[11.5px] font-semibold text-emerald-200 min-w-0">
-                  <span class="text-emerald-400">✓</span>
-                  <span class="truncate">Branch ${isMerged ? 'Merged' : 'Created'}: <code class="text-white bg-white/[0.06] px-1.5 py-0.5 rounded">${escBp(bp.name)}</code></span>
+              <div class="p-2.5 rounded-xl bg-cyan-950/25 border border-cyan-500/35 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-1.5 text-[11.5px] font-semibold text-cyan-200">
+                    <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+                    <span>Suggested Branch: <code class="text-white bg-white/[0.06] px-1.5 py-0.5 rounded">${escBp(bp.name)}</code></span>
+                  </div>
+                  <span class="text-[10px] font-mono text-slate-400">Agents: ${escBp(bpAgents)}</span>
                 </div>
-                <button type="button" onclick="activateConsoleTab('${safeTabId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-semibold transition cursor-pointer shrink-0">Open Branch →</button>
-              </div>
-            `;
+                ${bp.topic ? `<p class="text-[11px] text-slate-300 leading-snug">${escBp(bp.topic)}</p>` : ''}
+                ${bp.reason ? `<p class="text-[10.5px] font-mono text-cyan-300/90 leading-snug"><span class="text-slate-400">Why:</span> ${escBp(bp.reason)}</p>` : ''}
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="approveProposedBranchByKey('${bpKey}', this)" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition cursor-pointer shadow-sm">🌿 Approve &amp; Create</button>
+                  <button type="button" onclick="customizeProposedBranchByKey('${bpKey}')" class="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-white text-[11px] font-mono transition cursor-pointer">✏️ Customize</button>
+                </div>
+              </div>`;
+          }).join('');
+
+          let batchBtnHtml = '';
+          if (pendingForBatch.length > 1) {
+            window._branchProposalListPayloads[baseKey] = pendingForBatch;
+            batchBtnHtml = `
+              <div class="flex items-center justify-end">
+                <button type="button" onclick="approveAllProposedBranchesByKey('${baseKey}', this)" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition cursor-pointer shadow-sm">🌿 Approve All (${pendingForBatch.length} Branches)</button>
+              </div>`;
           }
-          return `
-            <div class="mt-2.5 p-2.5 rounded-xl bg-cyan-950/25 border border-cyan-500/35 flex flex-col gap-2">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-1.5 text-[11.5px] font-semibold text-cyan-200">
-                  <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-                  <span>Suggested Branch: <code class="text-white bg-white/[0.06] px-1.5 py-0.5 rounded">${escBp(bp.name)}</code></span>
-                </div>
-                <span class="text-[10px] font-mono text-slate-400">Agents: ${escBp(bpAgents)}</span>
-              </div>
-              ${bp.topic ? `<p class="text-[11px] text-slate-300 leading-snug">${escBp(bp.topic)}</p>` : ''}
-              ${bp.reason ? `<p class="text-[10.5px] font-mono text-cyan-300/90 leading-snug"><span class="text-slate-400">Why:</span> ${escBp(bp.reason)}</p>` : ''}
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="approveProposedBranchByKey('${bpKey}', this)" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition cursor-pointer shadow-sm">🌿 Approve &amp; Create Branch</button>
-                <button type="button" onclick="customizeProposedBranchByKey('${bpKey}')" class="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-white text-[11px] font-mono transition cursor-pointer">✏️ Customize</button>
-              </div>
-            </div>
-          `;
+          return `<div class="mt-2.5 space-y-2">${cardsHtml}${batchBtnHtml}</div>`;
         })()}
+        ${typeof renderInlineNextSuggestionCardHtml === 'function' ? renderInlineNextSuggestionCardHtml(msg) : ''}
         ${contextActionsHtml}
         ${(() => {
           // Quick jump navigation footer on substantive turns: jump up to operator request
@@ -552,7 +569,7 @@ function appendWarRoomMessage(msg) {
             </div>
           `;
         })()}
-        ${renderServerArtifactsCards(extractServerFilePaths(rawText, roomId, msg.artifacts), roomId)}
+        ${renderServerArtifactsCards(extractServerFilePaths(rawText, roomId, msg.artifacts, { artifactsTracked: Boolean(msg.artifacts_tracked), allowTextLinks: Boolean(msg.allow_text_artifact_links) }), roomId)}
       </div>
     `;
   }
@@ -1254,16 +1271,16 @@ function renderWarRoomPreflightButton() {
   const btn = document.getElementById('btn-warroom-review-plan');
   if (!btn) return;
   if (warRoomPreflightMode === 'countdown') {
-    btn.className = 'flex h-[30px] px-2.5 rounded-lg bg-amber-950/80 hover:bg-amber-900/80 border border-amber-500/70 text-amber-200 text-[10px] font-mono font-bold transition cursor-pointer items-center gap-1 whitespace-nowrap shrink-0';
-    btn.innerHTML = '<span>⏱️</span><span>15s Check</span>';
+    btn.className = 'w-full text-left px-3 py-2 text-amber-200 hover:bg-slate-800 flex items-center justify-between gap-2 transition cursor-pointer';
+    btn.innerHTML = '<span class="flex items-center gap-2"><span>⏱️</span><span>Pre-Flight</span></span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-500/60 text-amber-200 font-semibold">15s Check</span>';
     btn.title = 'Pre-Flight Plan: 15s Check (shows Plan card for 15s before auto-proceeding). Click to switch to Hold.';
   } else if (warRoomPreflightMode === 'hold') {
-    btn.className = 'flex h-[30px] px-2.5 rounded-lg bg-rose-950/80 hover:bg-rose-900/80 border border-rose-500/70 text-rose-200 text-[10px] font-mono font-bold transition cursor-pointer items-center gap-1 whitespace-nowrap shrink-0';
-    btn.innerHTML = '<span>⏸️</span><span>Hold</span>';
+    btn.className = 'w-full text-left px-3 py-2 text-rose-200 hover:bg-slate-800 flex items-center justify-between gap-2 transition cursor-pointer';
+    btn.innerHTML = '<span class="flex items-center gap-2"><span>⏸️</span><span>Pre-Flight</span></span><span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950/80 border border-rose-500/60 text-rose-200 font-semibold">Hold</span>';
     btn.title = 'Pre-Flight Plan: Hold (pauses until you click Proceed Now). Click to switch to Instant (0s).';
   } else {
-    btn.className = 'flex h-[30px] px-2.5 rounded-lg bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-500/60 text-emerald-200 text-[10px] font-mono font-bold transition cursor-pointer items-center gap-1 whitespace-nowrap shrink-0';
-    btn.innerHTML = '<span>⚡</span><span>Instant (0s)</span>';
+    btn.className = 'w-full text-left px-3 py-2 text-emerald-300 hover:bg-slate-800 flex items-center justify-between gap-2 transition cursor-pointer';
+    btn.innerHTML = '<span class="flex items-center gap-2"><span>⚡</span><span>Pre-Flight</span></span><span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-200 font-semibold">Instant (0s)</span>';
     btn.title = 'Pre-Flight Plan: Instant (0s) — skips the AI Plan Brief (0 extra tokens) and runs immediately. Click to cycle: Instant (0s) -> 15s Check -> Hold.';
   }
 }
@@ -1276,6 +1293,10 @@ window.toggleWarRoomReviewPlan = function() {
     localStorage.setItem(WARROOM_PREFLIGHT_STORAGE_KEY, warRoomPreflightMode);
   } catch (_) {}
   renderWarRoomPreflightButton();
+  if (typeof showToast === 'function') {
+    const label = warRoomPreflightMode === 'countdown' ? '15s Check' : (warRoomPreflightMode === 'hold' ? 'Hold' : 'Instant (0s)');
+    showToast(`Pre-Flight mode: ${label}`, 'info');
+  }
 };
 
 if (typeof document !== 'undefined') {
@@ -1527,13 +1548,16 @@ async function sendWarRoomChat() {
   }
 
   // BL-WAR-23 & BL-EVO-29: Periodic incremental sync every 3.5s while turn is in-flight,
-  // and every 7s actively poll /api/war-room/state to reconcile if server finished while client connection lagged
+  // and every 7s actively poll /api/war-room/state to reconcile if server finished while client connection lagged.
+  // Wait until dispatchedAsync is confirmed before syncing so we don't compete for HTTP/1.1 connections during POST dispatch.
   let inFlightTick = 0;
+  let dispatchedAsync = false;
   const inFlightSyncTimer = setInterval(async () => {
     if (!isAgentTurnInFlight) {
       clearInterval(inFlightSyncTimer);
       return;
     }
+    if (!dispatchedAsync) return;
     syncWarRoomMessages(activeWarRoomId);
     inFlightTick++;
     if (inFlightTick % 2 === 0) {
@@ -1556,9 +1580,8 @@ async function sendWarRoomChat() {
     }
   }, 3500);
 
-  let dispatchedAsync = false;
   const dispatchAbort = new AbortController();
-  const dispatchAckTimer = setTimeout(() => dispatchAbort.abort(), 15000);
+  const dispatchAckTimer = setTimeout(() => dispatchAbort.abort(), 25000);
 
   try {
     const res = await fetch('/api/war-room/chat', {
@@ -1633,7 +1656,7 @@ async function sendWarRoomChat() {
       appendWarRoomMessage({
         sender: 'NexusDesk Moderator',
         sender_type: 'system',
-        text: `⚠️ Could not confirm prompt delivery (${e && e.name === 'AbortError' ? '15s dispatch timeout' : e}). Your prompt was restored to the input box so nothing was lost.`,
+        text: `⚠️ Could not confirm prompt delivery (${e && e.name === 'AbortError' ? '25s dispatch timeout' : e}). Your prompt was restored to the input box so nothing was lost.`,
         timestamp: Date.now() / 1000
       });
     } else if (mySeq === warRoomDispatchSeq) {

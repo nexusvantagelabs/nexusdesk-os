@@ -200,6 +200,23 @@ async def create_war_room_branch(parent_room_id: str, req: WarRoomBranchCreateRe
             detail="Branching is strictly limited to 1 level (Parent -> Child only). Cannot create a sub-room inside an existing branch.",
         )
 
+    # Prevent duplicate open branch with the same name under the same parent
+    dup_branch = next(
+        (
+            r for r in rooms
+            if r.get("parent_room_id") == pid
+            and str(r.get("name") or "").strip().lower() == name.lower()
+            and r.get("branch_status", "open") != "merged"
+            and not r.get("archived")
+        ),
+        None,
+    )
+    if dup_branch:
+        raise HTTPException(
+            status_code=409,
+            detail=f"An open branch named '{name}' already exists under this War Room ({dup_branch.get('id')}).",
+        )
+
     if NEXUSDESK_MAX_CUSTOM_WAR_ROOMS > 0:
         custom_count = sum(1 for r in rooms if r.get("id") != "general" and not r.get("is_default"))
         if custom_count >= NEXUSDESK_MAX_CUSTOM_WAR_ROOMS:
@@ -250,6 +267,20 @@ async def create_war_room_branch(parent_room_id: str, req: WarRoomBranchCreateRe
     )
 
     await broadcast_event("war_room_room_created", new_branch)
+
+    # BL-WAR-65: Post concise branch-created notice into parent War Room transcript
+    try:
+        panel_str = ", ".join(inherited_participants)
+        parent_notice = append_war_room_message(
+            sender="System",
+            sender_type="system",
+            text=f"🌿 **Branch Created**: **{name}** (`{branch_id}`) — isolated sub-room with panelists [{panel_str}].",
+            room_id=pid,
+        )
+        await broadcast_event("war_room_message", parent_notice)
+    except Exception:
+        pass
+
     return {
         "status": "created",
         "room": new_branch,

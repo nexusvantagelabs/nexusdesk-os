@@ -186,7 +186,7 @@
       "oss": "Included",
       "pro": "Included",
       "hero": true,
-      "note": "Live HTML, Markdown, hljs code, SVG, CSV/XLSX tables, PDFs, archives, inline edit & video seeking."
+      "note": "Live HTML, Markdown, hljs code, SVG, CSV/XLSX tables, PDFs, archives, inline edit, video & custom dark audio player."
     },
     {
       "group": "shared",
@@ -515,8 +515,8 @@
       "summary": "Complete reference for all 11 War Room slash commands grouped into Mission, Collaborate, and Room Tools.",
       "steps": [
         {
-          "title": "Mission: /goal, /plan, /pause",
-          "detail": "/goal [@Agent] <objective> starts an autonomous loop (10-turn cap, 2-strike auto-pause). /plan [@Agent] <objective> drafts an editable milestone checklist approval gate before executing. /pause stops the active /goal loop immediately."
+          "title": "Mission: /goal, /goal --rounds, /plan, /pause & Unified Roadmap Modal",
+          "detail": "/goal [@Agent] <objective> starts an autonomous milestone loop (Sequential Milestones) with a Live Autonomy Dial — Co-Pilot (pauses after every step), Milestone Gates (default: pauses after each milestone for review), or Full Auto (runs M1→Mn end-to-end) — switchable live mid-mission without restarting. Use /goal --rounds [N] <objective> (or toggle Parallel Rounds inside the Roadmap launcher) to run ALL room agents in parallel across rounds R1→RN with optional sandbox State Hook (state_cmd) and Stop Hook (stop_cmd, exit 0 ends loop) — zero custom sudo scripts needed for multi-agent playtests, audits, or simulations. /plan [@Agent] <objective> creates an editable milestone checklist with Definition of Done (Fast Draft in ~2s, or add --deep for real @Lead CLI file inspection). Click the single Roadmap button on the slim bar to open the full-screen live SVG Parallel Branch Graph (plus ↗ Pop Out), switch Autonomy, copy the full brief, approve plans, or click ✏️ Revise M# to re-run only one milestone with feedback without resetting the whole goal. /pause stops the active /goal loop immediately."
         },
         {
           "title": "Collaborate: /grill, /review, /branch, /advise, /dispatch",
@@ -539,7 +539,13 @@
         "slash command",
         "slash commands",
         "/goal",
+        "/goal --rounds",
+        "parallel rounds",
+        "state_cmd",
+        "stop_cmd",
         "/plan",
+        "/plan --deep",
+        "deep plan",
         "/pause",
         "/grill",
         "/review",
@@ -549,13 +555,19 @@
         "/compact",
         "/schedule",
         "/preflight",
+        "autonomy dial",
+        "milestone gates",
+        "co-pilot",
+        "full auto",
+        "roadmap",
+        "revise milestone",
         "suggest_next",
         "command palette"
       ],
       "sampleQuestions": [
-        "What is the difference between /plan and Lead mode?",
-        "How does /grill help before building?",
-        "How do /dispatch and /advise work?"
+        "What is the Live Autonomy Dial?",
+        "How do I revise a single milestone without restarting the whole /goal?",
+        "What is the difference between Fast Draft and /plan --deep?"
       ]
     },
     {
@@ -579,8 +591,8 @@
           "detail": "Clicking Merge opens a preview modal where you edit the executive summary, choose which deliverables to copy into the parent room, and decide whether to auto-archive. It does not dump raw branch chat history into the parent or delete branch files. Uncheck auto-archive (or restore later) to continue fixing and Re-Merge → Parent."
         },
         {
-          "title": "Canvas vs View (Universal Previewers)",
-          "detail": "View opens a popup modal; Canvas opens the right Split-Canvas drawer side-by-side next to chat. Both support syntax-highlighted code with line numbers (hljs), Markdown (rendered/raw), HTML (live/source), PDFs, images (.png/.jpg/.webp/.gif/.svg/.ico with SVG source toggle), CSV/TSV/Excel tables, zip/tar archives, inline editing, and video playback (.mp4/.webm/.mov/.m4v/.ogv/.mkv with seeking). Deliverable cards use a uniform icon-only Download button and @container queries so icons never clip when the drawer is open."
+          "title": "Canvas vs View (Universal Previewers + Video & Audio)",
+          "detail": "View opens a popup modal; Canvas opens the right Split-Canvas drawer side-by-side next to chat. Both support syntax-highlighted code with line numbers (hljs), Markdown (rendered/raw), HTML (live/source), PDFs, images (.png/.jpg/.webp/.gif/.svg/.ico with SVG source toggle), CSV/TSV/Excel tables, zip/tar archives, inline editing, video playback (.mp4/.webm/.mov/.m4v/.ogv/.mkv with seeking), and audio playback (.mp3/.wav/.m4a/.aac/.ogg/.opus/.flac/.weba with a sleek custom Obsidian dark player). Deliverable cards use a uniform icon-only Download button and @container queries so icons never clip when the drawer is open."
         }
       ],
       "tips": [
@@ -605,6 +617,9 @@
         "preview",
         "video",
         "mp4",
+        "audio",
+        "mp3",
+        "wav",
         "svg",
         "png",
         "jpg",

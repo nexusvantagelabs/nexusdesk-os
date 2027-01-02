@@ -92,7 +92,7 @@ def get_all_conference_participants() -> List[Dict[str, Any]]:
 
     all_instances = discover_instances()
     for inst_key, inst_info in all_instances.items():
-        ctx = get_instance_user_context(inst_key)
+        ctx = get_instance_user_context(inst_key, all_instances=all_instances)
         cfg_file = ctx["home"] / "config.yaml"
         cfg = safe_read_yaml_file(cfg_file)
         
@@ -143,53 +143,67 @@ def get_all_conference_participants() -> List[Dict[str, Any]]:
                 "workspace_dir": a.get("workspace_dir") or str(ctx["workspace"])
             })
 
-    # Auto-detect installed CLI specialists dynamically on this host (only includes engines whose binaries actually exist)
     default_fleet = get_default_instance_key(all_instances)
+
+    # Auto-detect installed CLI specialists dynamically (works on both multi-user servers and single-user hosts)
     specialist_specs = [
         ("Claude", "Architect & Systems Engineering Specialist", "claude"),
         ("Agy", "Research & Antigravity Autonomy Specialist", "agy"),
         ("OpenCode", "Open-Source Multi-Model Code Specialist", "opencode"),
         ("Codex", "OpenAI Codex Autonomous Engineering Specialist", "codex"),
     ]
+    specialists: List[Dict[str, Any]] = []
     for sp_name, sp_role, sp_eng in specialist_specs:
         owner_u, bin_path = find_engine_owner_and_binary(sp_eng)
         if not bin_path:
             continue
-        lower_name = sp_name.lower()
-        if lower_name in seen_names:
-            continue
         resolved_u = owner_u or default_fleet
         resolved_fleet = resolved_u if resolved_u in all_instances else default_fleet
-        sp = {
+        specialists.append({
             "name": sp_name,
             "role": sp_role,
             "engine": sp_eng,
             "fleet": resolved_fleet,
             "user": resolved_u,
-            "model": get_engine_active_model(sp_eng, resolved_u, agent_name=lower_name),
-        }
+            "model": get_engine_active_model(sp_eng, resolved_u, agent_name=sp_name.lower()),
+        })
+
+    if "desktop" in all_instances:
+        specialists.append({
+            "name": "Desktop",
+            "role": "Local Workstation & GUI Automation Specialist",
+            "engine": "hermes",
+            "fleet": "desktop",
+            "user": "desktop",
+            "model": get_engine_active_model("hermes", "desktop", agent_name="desktop"),
+        })
+
+    for sp in specialists:
+        lower_name = sp["name"].lower()
         if lower_name in overrides and isinstance(overrides[lower_name], dict):
             sp.update({k: v for k, v in overrides[lower_name].items() if v})
-        palette = AGENT_PALETTE.get(lower_name, {
-            "color": "#38bdf8",
-            "theme": "sky",
-            "voice": {"pitch": 1.0, "rate": 1.0, "gender": "neutral"},
-        })
-        ctx = get_instance_user_context(sp["fleet"], all_instances=all_instances)
-        participants.append({
-            "id": lower_name,
-            "name": sp["name"],
-            "role": sp["role"],
-            "engine": sp["engine"],
-            "model": sp.get("model") or get_engine_active_model(sp["engine"], sp["user"], agent_name=sp["name"]),
-            "fleet": sp["fleet"],
-            "user": sp["user"],
-            "color": palette["color"],
-            "theme": palette["theme"],
-            "voice": palette["voice"],
-            "workspace_dir": str(ctx["workspace"]),
-        })
-        seen_names.add(lower_name)
+
+        if lower_name not in seen_names:
+            palette = AGENT_PALETTE.get(lower_name, {
+                "color": "#38bdf8",
+                "theme": "sky",
+                "voice": {"pitch": 1.0, "rate": 1.0, "gender": "neutral"}
+            })
+            ctx = get_instance_user_context(sp["fleet"], all_instances=all_instances)
+            participants.append({
+                "id": lower_name,
+                "name": sp["name"],
+                "role": sp["role"],
+                "engine": sp["engine"],
+                "model": sp.get("model") or get_engine_active_model(sp["engine"], sp["user"], agent_name=sp["name"]),
+                "fleet": sp["fleet"],
+                "user": sp["user"],
+                "color": palette["color"],
+                "theme": palette["theme"],
+                "voice": palette["voice"],
+                "workspace_dir": str(ctx["workspace"])
+            })
+            seen_names.add(lower_name)
 
     # Include non-Hermes CLI Registry Agents (backend/data/cli_agents.json)
     try:
@@ -207,6 +221,7 @@ def get_all_conference_participants() -> List[Dict[str, Any]]:
             if isinstance(ov, dict) and ov.get("model"):
                 ca_model = ov["model"]
             _owner_u, _ = find_engine_owner_and_binary(ca_eng, preferred_user=ca.get("instance"))
+            _resolved_user = _owner_u or default_fleet
             participants.append({
                 "id": ca_id,
                 "name": ca_name,
@@ -214,7 +229,7 @@ def get_all_conference_participants() -> List[Dict[str, Any]]:
                 "engine": ca_eng,
                 "model": ca_model,
                 "fleet": ca.get("instance") or "cli_registry",
-                "user": _owner_u or default_fleet,
+                "user": _resolved_user,
                 "color": ca.get("color") or "#a855f7",
                 "theme": ca.get("theme") or "developer",
                 "voice": ca.get("voice") or {"pitch": 1.0, "rate": 1.0, "gender": "female"},
@@ -269,11 +284,14 @@ def get_room_participants(room_id: str) -> List[Dict[str, Any]]:
     else:
         allowed_names = matched_room.get("participants")
         if allowed_names is None or not isinstance(allowed_names, list) or len(allowed_names) == 0:
-            res = all_participants[:3]
+            allowed_names = DEFAULT_WARROOM_PANEL
+        allowed_set = {n.lower().strip() for n in allowed_names}
+        filtered = [p for p in all_participants if p["name"].lower().strip() in allowed_set or p["id"].lower().strip() in allowed_set]
+        if filtered:
+            res = filtered
         else:
-            allowed_set = {n.lower().strip() for n in allowed_names}
-            filtered = [p for p in all_participants if p["name"].lower().strip() in allowed_set or p["id"].lower().strip() in allowed_set]
-            res = filtered if filtered else all_participants[:3]
+            default_panel = [p for p in all_participants if p["id"] in DEFAULT_WARROOM_PANEL]
+            res = default_panel if default_panel else all_participants[:3]
 
     if matched_room and isinstance(matched_room.get("model_overrides"), dict):
         room_models = matched_room["model_overrides"]

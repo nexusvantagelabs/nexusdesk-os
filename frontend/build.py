@@ -140,6 +140,7 @@ JS_MODULES = [
     "modules/chat/war_room_stage.js",
     "modules/chat/war_room_mentions_search.js",
     "modules/chat/war_room_goal_slash.js",
+    "modules/chat/war_room_dispatch.js",
     "modules/chat/war_room_artifact_drawer.js",
     "modules/chat/war_room_inquiries.js",
     "modules/chat/war_room_reminders_tasks.js",

@@ -105,7 +105,12 @@ async function createNewWarRoomTabPrompt() {
   }
 
   const pool = await fetchGlobalConferencePool(true);
-  const defaultIds = pool.slice(0, 3).map(p => (p.id || p.name || '').toLowerCase()).filter(Boolean);
+  const coreIds = ['solaris', 'claude', 'agy'];
+  const poolIds = new Set(pool.map(p => (p.id || p.name || '').toLowerCase()));
+  const matchedCore = coreIds.filter(id => poolIds.has(id));
+  const defaultIds = matchedCore.length > 0
+    ? matchedCore
+    : pool.slice(0, 3).map(p => (p.id || p.name || '').toLowerCase()).filter(Boolean);
   renderCreateWarRoomParticipantsList(pool, defaultIds);
 }
 
@@ -202,10 +207,18 @@ window.updateCreateWarRoomSelectionCount = function() {
 
 window.selectCreateWarRoomPreset = function(preset) {
   const cbs = Array.from(document.querySelectorAll('.create-warroom-cb'));
+  const coreIds = ['solaris', 'claude', 'agy'];
+  const codingIds = ['claude', 'agy', 'opencode', 'codex'];
+  const hasCore = cbs.some(cb => coreIds.includes((cb.value || '').toLowerCase()));
+
   cbs.forEach((cb, idx) => {
+    const val = (cb.value || '').toLowerCase();
     const eng = (cb.getAttribute('data-engine') || '').toLowerCase();
+
     if (preset === 'core') {
-      cb.checked = idx < 3;
+      cb.checked = hasCore ? coreIds.includes(val) : idx < 3;
+    } else if (preset === 'coding') {
+      cb.checked = codingIds.includes(val) || ['claude', 'agy', 'opencode', 'codex'].includes(eng);
     } else if (preset === 'native') {
       cb.checked = eng === 'native';
     } else if (preset === 'all') {
@@ -837,13 +850,13 @@ window.submitMergeBranchModal = async function() {
 // ==============================================================
 // --- BL-WAR-62: AGENT-PROPOSED BRANCH APPROVAL (HUMAN-IN-LOOP) ---
 // ==============================================================
-window.approveProposedBranch = async function(proposal, inquiryId = null, agentName = null, btnEl = null) {
-  if (!proposal || !proposal.name) return;
+window.approveProposedBranch = async function(proposal, inquiryId = null, agentName = null, btnEl = null, opts = {}) {
+  if (!proposal || !proposal.name) return null;
   const parentId = proposal.parent_room_id || (typeof activeWarRoomId !== 'undefined' && activeWarRoomId) || 'general';
   const prevText = btnEl ? btnEl.textContent : '';
   if (btnEl) {
     btnEl.disabled = true;
-    btnEl.textContent = 'Creating branch...';
+    btnEl.textContent = 'Creating...';
   }
   try {
     const res = await fetch(`/api/war-room/rooms/${encodeURIComponent(parentId)}/branch`, {
@@ -859,25 +872,84 @@ window.approveProposedBranch = async function(proposal, inquiryId = null, agentN
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
 
-    if (inquiryId && typeof resolveInquiry === 'function') {
+    if (inquiryId && !opts.keepInquiry && typeof resolveInquiry === 'function') {
       await resolveInquiry(inquiryId, agentName || proposal.proposed_by || '');
     }
     const created = data.room;
     if (created && created.id) {
       if (typeof syncRoomRecordFromApi === 'function') syncRoomRecordFromApi(created);
-      activateConsoleTab('tab-warroom-' + created.id);
-      if (typeof showToast === 'function') {
+      if (!opts.stayInParent) {
+        activateConsoleTab('tab-warroom-' + created.id);
+      } else {
+        renderConsoleTabs();
+      }
+      if (!opts.silent && typeof showToast === 'function') {
         showToast(`Approved & created branch "${created.name}".`, 'success');
       }
+      return created;
     }
+    return null;
   } catch (e) {
-    if (typeof showToast === 'function') showToast(`Branch creation failed: ${e.message}`, 'error');
-    else alert(`Branch creation failed: ${e.message}`);
+    if (!opts.silent) {
+      if (typeof showToast === 'function') showToast(`Branch creation failed: ${e.message}`, 'error');
+      else alert(`Branch creation failed: ${e.message}`);
+    }
     if (btnEl) {
       btnEl.disabled = false;
-      btnEl.textContent = prevText || 'Approve & Create Branch';
+      btnEl.textContent = prevText || 'Approve';
     }
+    return null;
   }
+};
+
+window.approveAllProposedBranches = async function(proposals, inquiryId = null, agentName = null, btnEl = null) {
+  const list = Array.isArray(proposals) ? proposals.filter(p => p && p.name) : [];
+  if (!list.length) return;
+  const prevText = btnEl ? btnEl.textContent : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = `Creating 0/${list.length}...`;
+  }
+  const createdNames = [];
+  for (let i = 0; i < list.length; i++) {
+    if (btnEl) btnEl.textContent = `Creating ${i + 1}/${list.length}...`;
+    const created = await approveProposedBranch(list[i], null, agentName, null, {
+      stayInParent: true,
+      keepInquiry: true,
+      silent: true
+    });
+    if (created && created.name) createdNames.push(created.name);
+  }
+  if (inquiryId && typeof resolveInquiry === 'function') {
+    await resolveInquiry(inquiryId, agentName || list[0].proposed_by || '');
+  }
+  renderConsoleTabs();
+  if (typeof loadWarRoomMessages === 'function' && activeWarRoomId) {
+    loadWarRoomMessages(activeWarRoomId);
+  }
+  if (typeof showToast === 'function') {
+    showToast(
+      createdNames.length
+        ? `Created ${createdNames.length} branch${createdNames.length === 1 ? '' : 'es'}: ${createdNames.join(', ')}`
+        : 'All proposed branches already exist.',
+      createdNames.length ? 'success' : 'info'
+    );
+  }
+  if (btnEl) {
+    btnEl.disabled = false;
+    btnEl.textContent = prevText || 'Approve All';
+  }
+};
+
+window.approveAllProposedBranchesByKey = function(key, btnEl = null) {
+  const list = window._branchProposalListPayloads && window._branchProposalListPayloads[key];
+  if (!Array.isArray(list) || !list.length) return;
+  let matchedInqId = null;
+  if (typeof activeRoomInquiries !== 'undefined' && Array.isArray(activeRoomInquiries)) {
+    const found = activeRoomInquiries.find(i => i && (i.branch_proposals || i.branch_proposal));
+    if (found) matchedInqId = found.id;
+  }
+  approveAllProposedBranches(list, matchedInqId, list[0].proposed_by || null, btnEl);
 };
 
 window.customizeProposedBranch = async function(proposal) {

@@ -1,6 +1,6 @@
 <!-- MODAL: WAR ROOM SCHEDULER, REMINDERS & ASYNC BACKGROUND JOBS -->
   <div id="modal-warroom-reminders" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[130] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-hidden" onclick="if(event.target===this) closeWarRoomRemindersModal()">
-    <div class="bg-[#161b22] border border-[#30363d] rounded-2xl max-w-2xl w-full shadow-2xl flex flex-col max-h-[88vh] overflow-hidden font-sans">
+    <div class="bg-[#161b22] border border-[#30363d] rounded-2xl max-w-3xl w-full shadow-2xl flex flex-col max-h-[88vh] overflow-hidden font-sans">
       <!-- Modal Header -->
       <div class="flex justify-between items-center px-5 py-3.5 border-b border-[#30363d] bg-[#0d1117] shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -29,21 +29,36 @@
       </div>
 
       <!-- Modal Scrollable Body -->
-      <div class="p-4 sm:p-5 overflow-y-auto flex-1 custom-scrollbar space-y-5 text-xs">
+      <div id="wrs-modal-scroll-body" class="p-4 sm:p-5 overflow-y-auto flex-1 custom-scrollbar space-y-5 text-xs">
 
         <!-- TAB 1: SCHEDULES & REMINDERS -->
         <div id="wrs-pane-schedules" class="space-y-5">
           <!-- Quick Composer -->
-          <div class="p-4 rounded-xl bg-[#0d1117] border border-[#30363d] space-y-3">
+          <div id="wrs-composer-card" class="p-4 rounded-xl bg-[#0d1117] border border-[#30363d] space-y-3 transition-colors">
             <div class="flex items-center justify-between gap-2">
               <span id="wrs-composer-heading" class="text-[11px] font-semibold uppercase tracking-wider text-[#58a6ff]">Quick Composer</span>
-              <button type="button" id="wrs-cancel-edit-btn" onclick="resetWarRoomScheduleForm()" class="hidden text-[11px] text-[#8b949e] hover:text-white underline cursor-pointer">Cancel Edit</button>
+              <div class="flex items-center gap-3">
+                <button type="button" id="wrs-expand-prompt-btn" onclick="toggleWrsPromptExpand()" class="text-[11px] text-[#8b949e] hover:text-[#58a6ff] bg-[#161b22] border border-[#30363d] rounded-md px-2 py-0.5 cursor-pointer transition" title="Toggle expanded task editor">⤢ Expand</button>
+                <button type="button" id="wrs-cancel-edit-btn" onclick="resetWarRoomScheduleForm()" class="hidden text-[11px] text-[#8b949e] hover:text-white underline cursor-pointer">Cancel Edit</button>
+              </div>
             </div>
             <input type="hidden" id="wrs-edit-id" value="" />
 
-            <!-- Task / Directive Input -->
-            <div>
-              <input id="wrs-input-prompt" type="text" placeholder="What should happen? e.g. Refresh UMKM CGS catalog & verify deliverables, or ask @Solaris..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); saveWarRoomScheduleFromModal(); }" class="w-full bg-[#161b22] border border-[#30363d] focus:border-[#58a6ff] rounded-xl px-3.5 py-2.5 text-xs text-[#f0f6fc] placeholder-[#6e7681] focus:outline-none transition" />
+            <!-- Auto-growing Multi-Line Task / Directive Editor -->
+            <div class="rounded-xl bg-[#161b22] border border-[#30363d] focus-within:border-[#58a6ff] transition overflow-hidden">
+              <textarea
+                id="wrs-input-prompt"
+                rows="2"
+                placeholder="What should happen? e.g. @Agy @Solaris run Weekly War Room Roundtable:&#10;(1) Review status ...  (2) Verify deliverables ..."
+                oninput="autoResizeWrsPrompt()"
+                onkeydown="if(event.key==='Enter' && (event.ctrlKey || event.metaKey)){ event.preventDefault(); saveWarRoomScheduleFromModal(); }"
+                style="field-sizing: content;"
+                class="w-full bg-transparent px-3.5 pt-2.5 pb-1.5 text-[12.5px] leading-relaxed text-[#f0f6fc] placeholder-[#6e7681] focus:outline-none resize-y min-h-[56px] max-h-[220px] custom-scrollbar block"
+              ></textarea>
+              <div class="flex items-center justify-between px-3.5 py-1 border-t border-[#30363d]/50 bg-[#0d1117]/40 text-[10px] text-[#8b949e] select-none">
+                <span><kbd class="px-1 py-0.2 rounded bg-[#21262d] border border-[#30363d] text-[#c9d1d9] font-mono text-[9.5px]">Enter</kbd> newline · <kbd class="px-1 py-0.2 rounded bg-[#21262d] border border-[#30363d] text-[#c9d1d9] font-mono text-[9.5px]">Ctrl+Enter</kbd> save</span>
+                <span id="wrs-prompt-char-count" class="font-mono text-[10px]">0 chars</span>
+              </div>
             </div>
 
             <!-- Frequency + Time Row -->
@@ -94,6 +109,7 @@
               <span class="text-[11px] text-[#8b949e] mr-0.5">Mode:</span>
               <button type="button" onclick="setWrsMode('agent_dispatch')" id="wrs-mode-agent_dispatch" class="px-2.5 py-1 rounded-lg bg-[#58a6ff]/15 text-[#79c0ff] border border-[#58a6ff]/50 text-[11px] font-semibold cursor-pointer transition">🤖 Dispatch Agents</button>
               <button type="button" onclick="setWrsMode('static_notice')" id="wrs-mode-static_notice" class="px-2.5 py-1 rounded-lg bg-[#161b22] text-[#8b949e] border border-[#30363d] hover:text-white text-[11px] font-medium cursor-pointer transition">💬 Static Notice ($0 AI)</button>
+              <button type="button" onclick="setWrsMode('command')" id="wrs-mode-command" class="px-2.5 py-1 rounded-lg bg-[#161b22] text-[#8b949e] border border-[#30363d] hover:text-white text-[11px] font-medium cursor-pointer transition">⚙️ Shell Command ($0 AI)</button>
               <button type="button" onclick="setWrsMode('roundtable')" id="wrs-mode-roundtable" class="px-2.5 py-1 rounded-lg bg-[#161b22] text-[#8b949e] border border-[#30363d] hover:text-white text-[11px] font-medium cursor-pointer transition">🎯 Roundtable</button>
               <div id="wrs-roundtable-rounds-wrap" class="hidden flex items-center gap-1 ml-1">
                 <span class="text-[10.5px] text-[#8b949e]">Rounds:</span>
@@ -142,14 +158,53 @@
               <span class="text-[11px] uppercase font-semibold tracking-wider text-[#d29922]">One-Off Turn &amp; Quick Reminders</span>
               <button type="button" onclick="cancelWarRoomReminder('all')" class="text-[11px] text-[#f85149] hover:underline cursor-pointer">Cancel All Reminders</button>
             </div>
-            <div class="flex gap-1.5">
-              <input id="warroom-reminder-input" type="text" placeholder="e.g. remind me in 15m to check deliverables, or after @Solaris finishes..." onkeydown="if(event.key==='Enter') submitNewWarRoomReminder()" class="flex-1 bg-[#0d1117] border border-[#30363d] focus:border-[#d29922] rounded-lg px-3 py-1.5 text-xs text-[#f0f6fc] placeholder-[#6e7681] focus:outline-none" />
-              <button type="button" onclick="submitNewWarRoomReminder()" class="px-3.5 py-1.5 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-[#f0f6fc] border border-[#30363d] text-xs font-semibold transition cursor-pointer shrink-0">Add Reminder</button>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="fillReminderPreset('remind me on the next hop to review agent output')" class="px-2 py-0.5 rounded bg-[#0d1117] hover:bg-[#21262d] text-[#79c0ff] border border-[#30363d] text-[10.5px] cursor-pointer">⏭️ Next Hop</button>
-              <button type="button" onclick="fillReminderPreset('remind me after Solaris finishes to check consensus')" class="px-2 py-0.5 rounded bg-[#0d1117] hover:bg-[#21262d] text-[#d2a8ff] border border-[#30363d] text-[10.5px] cursor-pointer">🤖 After @Solaris</button>
-              <button type="button" onclick="fillReminderPreset('remind me in 15m to inspect deliverables')" class="px-2 py-0.5 rounded bg-[#0d1117] hover:bg-[#21262d] text-[#e3b341] border border-[#30363d] text-[10.5px] cursor-pointer">⏱️ In 15m</button>
+            <div id="warroom-reminder-composer-card" class="p-3 rounded-xl bg-[#0d1117] border border-[#30363d] space-y-2.5 transition-colors">
+              <div id="warroom-reminder-edit-bar" class="hidden flex items-center justify-between gap-2">
+                <span id="warroom-reminder-edit-heading" class="text-[10.5px] font-semibold uppercase tracking-wider text-[#e3b341]">Editing Reminder</span>
+                <button type="button" onclick="resetWarRoomReminderForm()" class="text-[11px] text-[#8b949e] hover:text-white underline cursor-pointer">Cancel Edit</button>
+              </div>
+              <input type="hidden" id="warroom-reminder-edit-id" value="" />
+              <div class="rounded-xl bg-[#161b22] border border-[#30363d] focus-within:border-[#d29922] transition overflow-hidden">
+                <textarea
+                  id="warroom-reminder-input"
+                  rows="2"
+                  placeholder="e.g. remind me in 15m to check deliverables, or after @Solaris finishes..."
+                  oninput="autoResizeWarRoomReminderInput()"
+                  onkeydown="if(event.key==='Enter' && (event.ctrlKey || event.metaKey)){ event.preventDefault(); submitNewWarRoomReminder(); }"
+                  style="field-sizing: content;"
+                  class="w-full bg-transparent px-3 pt-2 pb-1.5 text-[12.5px] leading-relaxed text-[#f0f6fc] placeholder-[#6e7681] focus:outline-none resize-y min-h-[54px] max-h-[180px] custom-scrollbar block"
+                ></textarea>
+                <div class="flex items-center justify-between px-3 py-1 border-t border-[#30363d]/50 bg-[#0d1117]/40 text-[10px] text-[#8b949e] select-none">
+                  <span><kbd class="px-1 py-0.2 rounded bg-[#21262d] border border-[#30363d] text-[#c9d1d9] font-mono text-[9.5px]">Enter</kbd> newline · <kbd class="px-1 py-0.2 rounded bg-[#21262d] border border-[#30363d] text-[#c9d1d9] font-mono text-[9.5px]">Ctrl+Enter</kbd> save</span>
+                  <span id="warroom-reminder-char-count" class="font-mono text-[10px]">0 chars</span>
+                </div>
+              </div>
+              <div id="warroom-reminder-edit-controls" class="hidden flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[#8b949e]">Trigger:</span>
+                  <button type="button" id="rem-trig-relative_time" onclick="setWarRoomReminderTriggerMode('relative_time')" class="px-2 py-0.5 rounded-md bg-[#d29922]/15 text-[#e3b341] border border-[#d29922]/50 font-semibold cursor-pointer">⏱️ In mins</button>
+                  <span id="warroom-reminder-delay-wrap" class="inline-flex items-center gap-1">
+                    <input type="number" id="warroom-reminder-delay-mins" min="1" step="1" value="15" class="w-16 bg-[#161b22] border border-[#30363d] focus:border-[#d29922] rounded-md px-2 py-0.5 text-[11px] font-mono text-[#f0f6fc] focus:outline-none" />
+                    <span class="text-[#8b949e]">m</span>
+                  </span>
+                  <button type="button" id="rem-trig-next_hop" onclick="setWarRoomReminderTriggerMode('next_hop')" class="px-2 py-0.5 rounded-md bg-[#161b22] text-[#8b949e] border border-[#30363d] hover:text-white cursor-pointer">⏭️ Next Hop</button>
+                  <button type="button" id="rem-trig-after_agent" onclick="setWarRoomReminderTriggerMode('after_agent')" class="px-2 py-0.5 rounded-md bg-[#161b22] text-[#8b949e] border border-[#30363d] hover:text-white cursor-pointer">🤖 After @Agent</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[#8b949e]">Target:</span>
+                  <select id="warroom-reminder-target-agent" class="bg-[#161b22] border border-[#30363d] focus:border-[#d29922] rounded-md px-2 py-0.5 text-[11px] font-mono text-[#79c0ff] focus:outline-none">
+                    <option value="">None</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="fillReminderPreset('remind me on the next hop to review agent output')" class="px-2 py-0.5 rounded bg-[#161b22] hover:bg-[#21262d] text-[#79c0ff] border border-[#30363d] text-[10.5px] cursor-pointer">⏭️ Next Hop</button>
+                  <button type="button" onclick="fillReminderPreset('remind me after Solaris finishes to check consensus')" class="px-2 py-0.5 rounded bg-[#161b22] hover:bg-[#21262d] text-[#d2a8ff] border border-[#30363d] text-[10.5px] cursor-pointer">🤖 After @Solaris</button>
+                  <button type="button" onclick="fillReminderPreset('remind me in 15m to inspect deliverables')" class="px-2 py-0.5 rounded bg-[#161b22] hover:bg-[#21262d] text-[#e3b341] border border-[#30363d] text-[10.5px] cursor-pointer">⏱️ In 15m</button>
+                </div>
+                <button type="button" id="warroom-reminder-submit-btn" onclick="submitNewWarRoomReminder()" class="w-full sm:w-auto px-3.5 py-1.5 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-[#f0f6fc] border border-[#30363d] text-xs font-semibold transition cursor-pointer shrink-0">+ Add Reminder</button>
+              </div>
             </div>
             <div id="warroom-reminders-modal-list" class="space-y-1.5">
               <!-- Populated dynamically -->

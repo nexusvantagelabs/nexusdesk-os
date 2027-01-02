@@ -13,6 +13,8 @@
 let currentPreviewPath = '';
 let currentPreviewContentText = '';
 
+const NEXUS_DOWNLOAD_SVG = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+
 function _isSharedServerAbsPath(p) {
   if (!p || !p.startsWith('/')) return false;
   const sr = (typeof window.getSharedRootPath === 'function') ? window.getSharedRootPath() : '';
@@ -44,80 +46,100 @@ function prepareAgentMarkdownMedia(text, roomId) {
   });
 }
 
-function extractServerFilePaths(text, roomId) {
-  if (!text || typeof text !== 'string') return [];
+function extractServerFilePaths(text, roomId, structuredArtifacts, opts = {}) {
+  const hasStructured = Array.isArray(structuredArtifacts) && structuredArtifacts.length > 0;
+  const strictTracked = Boolean(opts && opts.artifactsTracked && !opts.allowTextLinks);
+  if ((!text || typeof text !== 'string') && !hasStructured) return [];
+  if (strictTracked && !hasStructured) return [];
+  const safeText = typeof text === 'string' ? text : '';
   const currentRoom = roomId || (typeof activeWarRoomId !== 'undefined' ? activeWarRoomId : 'general');
   const found = new Map(); // baseName -> fullPath
 
-  // 1. Absolute shared/sandbox paths
-  const sr = (typeof window.getSharedRootPath === 'function') ? window.getSharedRootPath() : '';
-  if (sr) {
-    const escapedSr = sr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const ABS_SR_REGEX = new RegExp(`(?:file://)?(${escapedSr}/[a-zA-Z0-9_\\-\\.\\/]+\\.[a-zA-Z0-9]{1,10})`, 'g');
-    let mSr;
-    while ((mSr = ABS_SR_REGEX.exec(text)) !== null) {
-      let p = mSr[1].replace(/^[<(\['"]+|[>)'\]":;,]+$/g, '');
-      const base = p.split('/').pop();
-      if (!found.has(base) || p.includes('/deliverables/')) {
-        found.set(base, p);
-      }
+  const addResolvedPath = (rawPath) => {
+    if (!rawPath || typeof rawPath !== 'string') return;
+    let p = rawPath.trim().replace(/^file:\/\//, '').split('?')[0].replace(/^[<(\['"]+|[>)'\]":;,]+$/g, '');
+    if (!p) return;
+    if (!_isSharedServerAbsPath(p)) {
+      p = p.replace(/^\/+/, '');
+      p = _buildSandboxArtifactPath(currentRoom, p.startsWith('deliverables/') || p.startsWith('scratch/') ? p : `deliverables/${p}`);
     }
-  }
-  const ABS_REGEX = /(?:file:\/\/)?(\/[^\s`'"<>()]+?\/(?:sandboxes|uploads|chat_workspaces)\/[a-zA-Z0-9_\-\.\/]+\.[a-zA-Z0-9]{1,10})/g;
-  let match;
-  while ((match = ABS_REGEX.exec(text)) !== null) {
-    let p = match[1].replace(/^[<(\['"]+|[>)'\]":;,]+$/g, '');
     const base = p.split('/').pop();
+    if (!base) return;
     if (!found.has(base) || p.includes('/deliverables/')) {
       found.set(base, p);
     }
+  };
+
+  // 0. Structured backend-verified turn artifacts (always highest trust)
+  if (hasStructured) {
+    structuredArtifacts.forEach(addResolvedPath);
   }
 
-  // 2. Relative deliverables/ or scratch/ paths
-  const REL_REGEX = /(?:^|[\s\(`'"])((?:deliverables|scratch)\/[a-zA-Z0-9_\-\.\/]+\.[a-zA-Z0-9]{1,10})(?:$|[\s\)`'":;,])/g;
-  while ((match = REL_REGEX.exec(text)) !== null) {
-    let rel = match[1].trim();
-    let absPath = _buildSandboxArtifactPath(currentRoom, rel);
-    const base = rel.split('/').pop();
-    if (!found.has(base) || rel.startsWith('deliverables/')) {
-      found.set(base, absPath);
-    }
-  }
-
-  // 3. Markdown image & link targets: ![alt](url) and [text](url)
-  const MD_REGEX = /!?\[[^\]]*\]\(([^)]+)\)/g;
-  while ((match = MD_REGEX.exec(text)) !== null) {
-    let target = match[1].trim().replace(/^<|>$/g, '');
-    if (_isSharedServerAbsPath(target)) {
-      const p = target.split('?')[0];
-      const base = p.split('/').pop();
-      if (!found.has(base) || p.includes('/deliverables/')) {
-        found.set(base, p);
-      }
-    } else if (target.startsWith('deliverables/') || target.startsWith('scratch/')) {
-      const p = target.split('?')[0];
-      const absPath = _buildSandboxArtifactPath(currentRoom, p);
-      const base = p.split('/').pop();
-      if (!found.has(base) || p.startsWith('deliverables/')) {
-        found.set(base, absPath);
+  // BL-WAR-72: Only scrape text prose for file paths when backend didn't strictly track this turn
+  // OR when the user explicitly asked to show/link existing deliverables.
+  const shouldScrapeText = !strictTracked && (!hasStructured || Boolean(opts && opts.allowTextLinks));
+  if (shouldScrapeText) {
+    // 1. Absolute shared/sandbox paths
+    const sr = (typeof window.getSharedRootPath === 'function') ? window.getSharedRootPath() : '';
+    if (sr) {
+      const escapedSr = sr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const ABS_SR_REGEX = new RegExp(`(?:file://)?(${escapedSr}/[a-zA-Z0-9_\\-\\.\\/]+\\.[a-zA-Z0-9]{1,10})`, 'g');
+      let mSr;
+      while ((mSr = ABS_SR_REGEX.exec(safeText)) !== null) {
+        addResolvedPath(mSr[1]);
       }
     }
-  }
+    const ABS_GENERIC_REGEX = /(?:file:\/\/)?(\/[^\s`'"<>()]+?\/(?:sandboxes|uploads|chat_workspaces)\/[a-zA-Z0-9_\-\.\/]+\.[a-zA-Z0-9]{1,10})/g;
+    let match;
+    while ((match = ABS_GENERIC_REGEX.exec(safeText)) !== null) {
+      addResolvedPath(match[1]);
+    }
 
-  // 4. BL-EVO-41: Explicit deliverables filenames in backticks or quotes (e.g. `report.pptx`, "report.pdf")
-  const DELIV_EXTS_REGEX = /[`'"]([a-zA-Z0-9_\-\.\/]+\.(?:pptx|ppt|pdf|csv|xlsx|xls|docx|doc|zip|tar\.gz|tgz|png|jpg|jpeg|webp))[`'"]/gi;
-  while ((match = DELIV_EXTS_REGEX.exec(text)) !== null) {
-    let fn = match[1].trim();
-    const base = fn.split('/').pop();
-    if (!found.has(base)) {
-      const absPath = fn.includes('/') && fn.startsWith('scratch/')
-        ? _buildSandboxArtifactPath(currentRoom, fn)
-        : _buildSandboxArtifactPath(currentRoom, `deliverables/${base}`);
-      found.set(base, absPath);
+    // 2. Relative deliverables/ or scratch/ paths
+    const REL_REGEX = /(?:^|[\s\(`'"])((?:deliverables|scratch)\/[a-zA-Z0-9_\-\.\/]+\.[a-zA-Z0-9]{1,10})(?:$|[\s\)`'":;,])/g;
+    while ((match = REL_REGEX.exec(safeText)) !== null) {
+      let rel = match[1].trim();
+      addResolvedPath(_buildSandboxArtifactPath(currentRoom, rel));
+    }
+
+    // 3. Markdown image & link targets: ![alt](url) and [text](url)
+    const MD_REGEX = /!?\[[^\]]*\]\(([^)]+)\)/g;
+    while ((match = MD_REGEX.exec(safeText)) !== null) {
+      let target = match[1].trim().replace(/^<|>$/g, '');
+      if (_isSharedServerAbsPath(target) || target.startsWith('deliverables/') || target.startsWith('scratch/')) {
+        addResolvedPath(target);
+      }
+    }
+
+    // 4. BL-EVO-41: Explicit deliverables filenames in backticks or quotes (e.g. `report.html`, `deck.pptx`)
+    const DELIV_EXTS_REGEX = /[`'"]([a-zA-Z0-9_\-\.\/]+\.(?:html|htm|pptx|ppt|pdf|csv|xlsx|xls|docx|doc|zip|tar\.gz|tgz|md|json|geojson|png|jpg|jpeg|webp|svg|mp4|webm|mov|m4v|ogv|mkv|mp3|wav|m4a|aac|ogg|opus|flac|weba))[`'"]/gi;
+    while ((match = DELIV_EXTS_REGEX.exec(safeText)) !== null) {
+      let fn = match[1].trim();
+      const base = fn.split('/').pop();
+      if (!found.has(base)) {
+        const resolved = fn.includes('/') && fn.startsWith('scratch/')
+          ? _buildSandboxArtifactPath(currentRoom, fn)
+          : _buildSandboxArtifactPath(currentRoom, `deliverables/${base}`);
+        found.set(base, resolved);
+      }
     }
   }
 
-  return Array.from(found.values());
+  // Priority rank: deliverable documents (.html/.pdf/.pptx/.xlsx/.docx/.csv/.zip) > media > other deliverables;
+  // hide scratch helper scripts when real deliverables exist (Option A).
+  const allPaths = Array.from(found.values());
+  const delivPaths = allPaths.filter(p => p.includes('/deliverables/'));
+  const targetList = delivPaths.length > 0 ? delivPaths : allPaths;
+
+  const rankExt = (p) => {
+    const low = p.toLowerCase();
+    if (/\.(html|htm)$/.test(low)) return 0;
+    if (/\.(pdf|pptx|ppt|docx|doc|xlsx|xls|csv|zip|tar\.gz|tgz)$/.test(low)) return 1;
+    if (/\.(md|json|geojson)$/.test(low)) return 2;
+    if (/\.(png|jpg|jpeg|webp|gif|svg)$/.test(low)) return 3;
+    return 4;
+  };
+  return targetList.sort((a, b) => rankExt(a) - rankExt(b));
 }
 
 // BL-EVO-26: Deliverable card metadata row (VPS folder · size · local modified time, click-to-copy path)
@@ -142,7 +164,7 @@ function artifactMetaRowHtml(path, fallbackLabel) {
 
 window.copyArtifactPath = async function(el) {
   const row = el && el.closest('[data-artifact-meta]');
-  const full = (row && row.dataset.absPath) || (row && row.dataset.artifactMeta) || '';
+  const full = (el && el.dataset && el.dataset.absPath) || (row && row.dataset.absPath) || (row && row.dataset.artifactMeta) || '';
   if (!full) return;
   try {
     await navigator.clipboard.writeText(full);
@@ -152,10 +174,11 @@ window.copyArtifactPath = async function(el) {
     try { document.execCommand('copy'); } catch (__) {}
     ta.remove();
   }
-  const prev = el.innerText;
-  el.innerText = prev === '📋' ? '✓' : '✓ Copied';
+  const prevHtml = el.innerHTML;
+  const isCompactIcon = el.querySelector('svg') || el.innerText.trim() === '📋';
+  el.innerHTML = isCompactIcon ? '✓' : '✓ Copied';
   el.classList.add('text-emerald-400');
-  setTimeout(() => { el.innerText = prev; el.classList.remove('text-emerald-400'); }, 1100);
+  setTimeout(() => { el.innerHTML = prevHtml; el.classList.remove('text-emerald-400'); }, 1100);
 };
 
 let artifactMetaTimer = null;
@@ -210,16 +233,36 @@ async function hydrateArtifactMeta(roomId) {
   }
 }
 
-function renderServerArtifactsCards(paths, roomId) {
+function renderServerArtifactsCards(paths, roomId, _expanded = false) {
   if (!paths || paths.length === 0) return '';
   const currentRoom = roomId || (typeof activeWarRoomId !== 'undefined' ? activeWarRoomId : 'general');
   scheduleArtifactMetaHydration(currentRoom);
+
+  // BL-WAR-72: Cap inline artifact cards at 6 per message with a clean expand / Files drawer pill
+  const MAX_INLINE_CARDS = 6;
+  let overflowBarHtml = '';
+  let visiblePaths = paths;
+  if (!_expanded && paths.length > MAX_INLINE_CARDS) {
+    const hiddenCount = paths.length - MAX_INLINE_CARDS;
+    const expandKey = `art_exp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    window._artifactOverflowStore = window._artifactOverflowStore || {};
+    window._artifactOverflowStore[expandKey] = { paths, roomId: currentRoom };
+    visiblePaths = paths.slice(0, MAX_INLINE_CARDS);
+    overflowBarHtml = `
+      <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-[#0d121c] border border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+        <span class="text-slate-400">+${hiddenCount} more file${hiddenCount === 1 ? '' : 's'} in this turn</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="expandOverflowArtifactsCard('${expandKey}', this)" class="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-slate-200 cursor-pointer transition">Show all (${paths.length})</button>
+          <button type="button" onclick="if(typeof toggleWarRoomFilesSidecar==='function') toggleWarRoomFilesSidecar();" class="px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-200 cursor-pointer transition">Open Files →</button>
+        </div>
+      </div>`;
+  }
 
   const IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'];
   const images = [];
   const documents = [];
 
-  paths.forEach(p => {
+  visiblePaths.forEach(p => {
     const ext = p.includes('.') ? p.slice(p.lastIndexOf('.')).toLowerCase() : '';
     if (IMAGE_EXTS.includes(ext)) {
       images.push({ path: p, ext });
@@ -239,7 +282,7 @@ function renderServerArtifactsCards(paths, roomId) {
       const extLabel = img.ext.replace('.', '').toUpperCase();
 
       return `
-        <div class="group relative flex flex-col rounded-xl overflow-hidden bg-slate-950/90 border border-cyan-800/60 hover:border-cyan-400 transition-all duration-200 shadow-lg">
+        <div data-artifact-card class="group relative flex flex-col rounded-xl overflow-hidden bg-slate-950/90 border border-cyan-800/60 hover:border-cyan-400 transition-all duration-200 shadow-lg min-w-0">
           <!-- Thumbnail with Lightbox click -->
           <div class="relative w-full overflow-hidden bg-black/60 flex items-center justify-center p-2 cursor-zoom-in"
                onclick="openFsQuickViewModal('${safePath}')" title="Click to enlarge in Lightbox">
@@ -270,14 +313,14 @@ function renderServerArtifactsCards(paths, roomId) {
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="openFsQuickViewModal('${safePath}')" 
-                      class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-cyan-300 border border-slate-700 transition cursor-pointer text-[10px] font-mono flex items-center gap-1" 
-                      title="Enlarge Image">
-                <span>👁️</span> <span>View</span>
+                      class="artifact-action-btn px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-cyan-300 border border-slate-700 transition cursor-pointer text-[10px] font-mono inline-flex items-center gap-1" 
+                      title="Enlarge Image" aria-label="View ${baseName}">
+                <span>👁️</span> <span class="artifact-action-lbl">View</span>
               </button>
-              <button type="button" onclick="downloadServerFile('${safePath}')" 
-                      class="px-2.5 py-1 rounded-lg bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-700 hover:border-cyan-500 font-semibold transition cursor-pointer text-[10px] font-mono flex items-center gap-1 shadow-sm" 
-                      title="Download image to local computer">
-                <span>⬇️</span> <span>Download</span>
+              <button type="button" onclick="downloadServerFile('${safePath}', this)" 
+                      class="p-1.5 rounded-lg bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-700 hover:border-cyan-500 transition cursor-pointer inline-flex items-center justify-center shadow-sm shrink-0" 
+                      title="Download ${baseName}" aria-label="Download ${baseName}">
+                ${NEXUS_DOWNLOAD_SVG}
               </button>
             </div>
           </div>
@@ -342,7 +385,7 @@ function renderServerArtifactsCards(paths, roomId) {
       }
 
       return `
-        <div data-artifact-card class="flex flex-col gap-1.5 p-2.5 rounded-xl bg-slate-950/90 border border-slate-800/90 hover:border-cyan-600/70 transition shadow-sm min-w-0">
+        <div data-artifact-card class="flex flex-col gap-1.5 p-2.5 rounded-xl bg-slate-950/90 border border-slate-800/90 hover:border-cyan-600/70 transition shadow-sm min-w-0 overflow-hidden">
           <div class="flex items-start gap-2 min-w-0">
             <span class="text-base shrink-0 mt-0.5">${icon}</span>
             <div class="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
@@ -355,25 +398,25 @@ function renderServerArtifactsCards(paths, roomId) {
               </span>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-2 pl-6 flex-wrap">
+          <div class="flex items-center justify-between gap-2 pl-6 flex-wrap min-w-0">
             <div class="min-w-0 flex-1">
               ${artifactMetaRowHtml(doc.path, (doc.path.includes('/deliverables/') ? 'deliverables/' : 'scratch/') + baseName)}
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex items-center gap-1.5 shrink-0 ml-auto">
               <button type="button" onclick="openArtifactInSplitCanvas(this.closest('[data-artifact-card]')?.querySelector('[data-artifact-meta]')?.dataset.absPath || '${safePath}')" 
-                      class="hidden sm:inline-flex px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-emerald-300 border border-slate-700 transition cursor-pointer text-[10px] font-mono items-center gap-1" 
-                      title="Open side-by-side in Split Canvas drawer">
-                <span>◫</span> <span>Canvas</span>
+                      class="artifact-action-btn hidden sm:inline-flex px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-emerald-300 border border-slate-700 transition cursor-pointer text-[10px] font-mono items-center gap-1" 
+                      title="Open side-by-side in Split Canvas drawer" aria-label="Open ${baseName} in Canvas">
+                <span>◫</span> <span class="artifact-action-lbl">Canvas</span>
               </button>
               <button type="button" onclick="openFsQuickViewModal(this.closest('[data-artifact-card]')?.querySelector('[data-artifact-meta]')?.dataset.absPath || '${safePath}')" 
-                      class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-cyan-300 border border-slate-700 transition cursor-pointer text-[10px] font-mono flex items-center gap-1" 
-                      title="Preview artifact">
-                <span>👁️</span> <span class="hidden sm:inline">View</span>
+                      class="artifact-action-btn px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-cyan-300 border border-slate-700 transition cursor-pointer text-[10px] font-mono inline-flex items-center gap-1" 
+                      title="Preview artifact" aria-label="View ${baseName}">
+                <span>👁️</span> <span class="artifact-action-lbl">View</span>
               </button>
               <button type="button" onclick="downloadServerFile('${safePath}', this)" 
-                      class="px-2 sm:px-2.5 py-1 rounded-lg bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-700 hover:border-cyan-500 font-semibold transition cursor-pointer text-[10px] font-mono flex items-center gap-1 shadow-sm" 
-                      title="Download ${baseName} to local computer">
-                <span>⬇️</span> <span class="hidden sm:inline">Download</span>
+                      class="p-1.5 rounded-lg bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-700 hover:border-cyan-500 transition cursor-pointer inline-flex items-center justify-center shadow-sm shrink-0" 
+                      title="Download ${baseName}" aria-label="Download ${baseName}">
+                ${NEXUS_DOWNLOAD_SVG}
               </button>
             </div>
           </div>
@@ -393,8 +436,16 @@ function renderServerArtifactsCards(paths, roomId) {
     `;
   }
 
-  return html;
+  return `<div data-artifacts-wrap>${html}${overflowBarHtml}</div>`;
 }
+
+window.expandOverflowArtifactsCard = function(key, btn) {
+  const entry = window._artifactOverflowStore && window._artifactOverflowStore[key];
+  if (!entry) return;
+  const wrap = btn && btn.closest('[data-artifacts-wrap]');
+  if (!wrap) return;
+  wrap.outerHTML = renderServerArtifactsCards(entry.paths, entry.roomId, true);
+};
 
 // Backwards compatibility alias
 window.renderServerArtifactsCards = renderServerArtifactsCards;
@@ -455,8 +506,21 @@ let currentPreviewXlsxSheetIdx = 0;
 let currentPreviewArchiveData = null;
 let currentPreviewArchiveEntry = '';
 let currentPreviewArchiveEntryState = null;
+let currentPreviewMtime = null;
+let currentPreviewTruncated = false;
+let currentPreviewEditable = false;
+let currentPreviewReturnKind = 'text';
 let fsPreviewShowLineNumbers = true;
-const FS_PREVIEW_CONTAINERS = ['text', 'html', 'image', 'pdf', 'md', 'table', 'binary', 'archive'];
+const FS_PREVIEW_CONTAINERS = ['text', 'editor', 'html', 'image', 'video', 'audio', 'pdf', 'md', 'table', 'binary', 'archive'];
+const FS_VIDEO_EXTS = new Set(['.mp4', '.webm', '.mov', '.m4v', '.ogv', '.mkv']);
+const FS_AUDIO_EXTS = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.opus', '.flac', '.weba']);
+const FS_NON_EDITABLE_EXTS = new Set([
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.pdf',
+  '.xlsx', '.xlsm', '.xls', '.docx', '.doc', '.pptx', '.ppt', '.odt', '.ods', '.odp',
+  '.zip', '.tar', '.gz', '.tgz', '.tbz2', '.txz', '.7z',
+  '.bin', '.exe', '.so', '.dll', '.dylib', '.pyc', '.parquet', '.idx', '.db', '.sqlite', '.sqlite3',
+  '.woff', '.woff2', '.ttf', '.mp3', '.wav', '.m4a', '.aac', '.ogg', '.opus', '.flac', '.weba', '.mp4', '.webm', '.mov', '.m4v', '.ogv', '.mkv'
+]);
 const FS_HIGHLIGHT_MAX_CHARS = 200000;
 const FS_HIGHLIGHT_MAX_LINES = 4000;
 const FS_CODE_EXT_LANG_MAP = {
@@ -513,12 +577,14 @@ function splitHighlightedHtmlLines(html) {
   });
 }
 
-function renderFsCodePreview(codeEl, content, ext) {
+function renderFsCodePreview(codeEl, content, ext, opts = {}) {
   if (!codeEl) return { highlighted: false, lang: null, lines: 0 };
   const text = content || '';
   const lineCount = text ? text.split('\n').length : 0;
   const lang = FS_CODE_EXT_LANG_MAP[ext] || null;
-  const lnBtn = document.getElementById('fs-quickview-linenums-btn');
+  const isModal = !opts.skipModalControls;
+  const showLn = opts.showLineNumbers !== undefined ? Boolean(opts.showLineNumbers) : fsPreviewShowLineNumbers;
+  const lnBtn = isModal ? document.getElementById('fs-quickview-linenums-btn') : null;
 
   // Performance guard: very large files fall back cleanly to raw plain text
   if (text.length > FS_HIGHLIGHT_MAX_CHARS || lineCount > FS_HIGHLIGHT_MAX_LINES) {
@@ -528,8 +594,12 @@ function renderFsCodePreview(codeEl, content, ext) {
     return { highlighted: false, fastFallback: true, lang, lines: lineCount };
   }
 
-  if (lnBtn) lnBtn.classList.remove('hidden');
-  updateFsLineNumbersUi();
+  if (isModal) {
+    if (lnBtn) lnBtn.classList.remove('hidden');
+    updateFsLineNumbersUi();
+  } else {
+    codeEl.classList.toggle('fs-with-ln', showLn);
+  }
 
   let htmlContent = '';
   let didHighlight = false;
@@ -654,6 +724,78 @@ window.selectFsXlsxSheet = function(idx) {
   renderFsXlsxSheet(idx);
 };
 
+// BL-WAR-69: Sleek proportional custom dark audio player shared by View & Canvas
+function _fmtAudioTime(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+window.unmountNexusAudioPlayer = function(container) {
+  if (!container) return;
+  const audio = container.querySelector('audio');
+  if (audio) {
+    try { audio.pause(); } catch (_) {}
+    audio.removeAttribute('src');
+    try { audio.load(); } catch (_) {}
+  }
+  container.innerHTML = '';
+};
+
+window.mountNexusAudioPlayer = function(container, srcUrl, fileName = 'Audio Track') {
+  if (!container) return;
+  window.unmountNexusAudioPlayer(container);
+  const playSvg = '<svg class="w-3.5 h-3.5 translate-x-[0.5px]" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+  const pauseSvg = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+  const volOnSvg = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+  const volOffSvg = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+  const safeName = String(fileName || 'Audio Track').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  container.innerHTML = `
+    <div class="w-full rounded-2xl bg-[#111621] border border-white/[0.1] p-3.5 shadow-xl space-y-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-sm shrink-0">🎵</span>
+        <span class="text-xs font-mono text-slate-200 font-semibold truncate flex-1" title="${safeName}">${safeName}</span>
+      </div>
+      <div class="flex items-center gap-2.5 bg-[#090b0f] border border-white/[0.08] rounded-full px-2.5 py-1.5">
+        <button type="button" data-nx-play class="w-7 h-7 rounded-full bg-cyan-500/90 hover:bg-cyan-400 text-[#061016] flex items-center justify-center shrink-0 transition cursor-pointer" title="Play / Pause">${playSvg}</button>
+        <span data-nx-cur class="text-[10px] font-mono text-slate-300 w-8 text-right shrink-0">0:00</span>
+        <input type="range" data-nx-seek min="0" max="1000" value="0" class="flex-1 min-w-0 h-1 rounded-full appearance-none bg-slate-700 accent-cyan-400 cursor-pointer" aria-label="Seek audio" />
+        <span data-nx-dur class="text-[10px] font-mono text-slate-500 w-8 shrink-0">0:00</span>
+        <button type="button" data-nx-mute class="w-6 h-6 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] flex items-center justify-center shrink-0 transition cursor-pointer" title="Mute / Unmute">${volOnSvg}</button>
+      </div>
+      <audio preload="metadata" src="${srcUrl}" class="hidden"></audio>
+    </div>`;
+
+  const audio = container.querySelector('audio');
+  const playBtn = container.querySelector('[data-nx-play]');
+  const muteBtn = container.querySelector('[data-nx-mute]');
+  const seek = container.querySelector('[data-nx-seek]');
+  const curEl = container.querySelector('[data-nx-cur]');
+  const durEl = container.querySelector('[data-nx-dur]');
+
+  playBtn.addEventListener('click', () => {
+    if (audio.paused) audio.play().catch(() => {});
+    else audio.pause();
+  });
+  audio.addEventListener('play', () => { playBtn.innerHTML = pauseSvg; });
+  audio.addEventListener('pause', () => { playBtn.innerHTML = playSvg; });
+  audio.addEventListener('ended', () => { playBtn.innerHTML = playSvg; seek.value = '0'; });
+  audio.addEventListener('loadedmetadata', () => { durEl.textContent = _fmtAudioTime(audio.duration); });
+  audio.addEventListener('timeupdate', () => {
+    curEl.textContent = _fmtAudioTime(audio.currentTime);
+    if (audio.duration > 0) seek.value = String(Math.round((audio.currentTime / audio.duration) * 1000));
+  });
+  seek.addEventListener('input', () => {
+    if (audio.duration > 0) audio.currentTime = (Number(seek.value) / 1000) * audio.duration;
+  });
+  muteBtn.addEventListener('click', () => {
+    audio.muted = !audio.muted;
+    muteBtn.innerHTML = audio.muted ? volOffSvg : volOnSvg;
+  });
+};
+
 async function openFsQuickViewModal(filePath) {
   if (!filePath) return;
   if (filePath.includes('path=')) {
@@ -674,6 +816,11 @@ async function openFsQuickViewModal(filePath) {
   currentPreviewArchiveData = null;
   currentPreviewArchiveEntry = '';
   currentPreviewArchiveEntryState = null;
+  currentPreviewMtime = null;
+  currentPreviewTruncated = false;
+  currentPreviewEditable = false;
+  currentPreviewReturnKind = 'text';
+  updateFsQuickViewEditButton();
   const modal = document.getElementById('modal-fs-quickview');
   const title = document.getElementById('fs-quickview-title');
   const pathEl = document.getElementById('fs-quickview-path');
@@ -706,12 +853,32 @@ async function openFsQuickViewModal(filePath) {
       if (icon) icon.innerText = '🌐';
       if (iframeEl) iframeEl.src = url;
       currentPreviewUrl = url;
+      currentPreviewEditable = true;
+      currentPreviewReturnKind = 'html';
+      updateFsQuickViewEditButton();
       showFsPreviewContainer('html');
     } else if (['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico'].includes(ext)) {
       if (icon) icon.innerText = '🖼️';
       if (imgEl) imgEl.src = url;
       currentPreviewUrl = url;
       showFsPreviewContainer('image');
+    } else if (FS_VIDEO_EXTS.has(ext)) {
+      if (icon) icon.innerText = '🎬';
+      const videoEl = document.getElementById('fs-quickview-video');
+      if (videoEl) {
+        videoEl.src = url;
+        videoEl.load();
+      }
+      currentPreviewUrl = url;
+      showFsPreviewContainer('video');
+    } else if (FS_AUDIO_EXTS.has(ext)) {
+      if (icon) icon.innerText = '🎵';
+      const audioHost = document.getElementById('fs-quickview-audio-player');
+      if (audioHost && typeof window.mountNexusAudioPlayer === 'function') {
+        window.mountNexusAudioPlayer(audioHost, url, baseName);
+      }
+      currentPreviewUrl = url;
+      showFsPreviewContainer('audio');
     } else if (ext === '.pdf') {
       if (icon) icon.innerText = '📕';
       if (pdfFrame) pdfFrame.src = url;
@@ -750,7 +917,7 @@ async function openFsQuickViewModal(filePath) {
           const pl = document.getElementById('fs-quickview-pdf-label');
           if (pl) pl.innerText = `📕 PDF render of ${baseName}`;
           const pm = document.getElementById('fs-quickview-pdf-meta');
-          if (pm) pm.innerText = 'Use ⬇️ Download for the original Office file';
+          if (pm) pm.innerText = 'Use Download for the original Office file';
           currentPreviewUrl = pdfUrl;
           showFsPreviewContainer('pdf');
         } else {
@@ -766,6 +933,9 @@ async function openFsQuickViewModal(filePath) {
         showFsPreviewContainer('binary');
       } else {
         currentPreviewContentText = data.content || '';
+        currentPreviewMtime = data.mtime ?? null;
+        currentPreviewTruncated = Boolean(data.truncated);
+        currentPreviewEditable = !currentPreviewTruncated && !FS_NON_EDITABLE_EXTS.has(ext);
         const kb = (data.size / 1024).toFixed(1);
         const renderInfo = renderFsCodePreview(codeEl, currentPreviewContentText, ext);
         const langBadge = renderInfo.highlighted && renderInfo.lang ? `${renderInfo.lang.toUpperCase()} • ` : '';
@@ -778,6 +948,7 @@ async function openFsQuickViewModal(filePath) {
           if (icon) icon.innerText = '📝';
           const body = document.getElementById('fs-quickview-md-body');
           if (body) body.innerHTML = marked.parse(currentPreviewContentText);
+          currentPreviewReturnKind = 'md';
           showFsPreviewContainer('md');
         } else if (ext === '.csv' || ext === '.tsv') {
           if (icon) icon.innerText = '📊';
@@ -789,11 +960,14 @@ async function openFsQuickViewModal(filePath) {
           if (body) body.innerHTML = renderFsTable(currentPreviewContentText, ext === '.tsv' ? '\t' : ',');
           const tm = document.getElementById('fs-quickview-table-meta');
           if (tm) tm.innerText = `📊 Data Table • ${metaTxt}`;
+          currentPreviewReturnKind = 'table';
           showFsPreviewContainer('table');
         } else {
           if (icon) icon.innerText = ext === '.py' ? '⚡' : (renderInfo.highlighted ? '💻' : '📄');
+          currentPreviewReturnKind = 'text';
           showFsPreviewContainer('text');
         }
+        updateFsQuickViewEditButton();
       }
     }
   } catch (err) {
@@ -885,7 +1059,7 @@ function renderFsArchiveTreeList(filterText = '') {
         <div class="flex items-center gap-1 shrink-0">
           <span class="text-[9px] text-slate-500">${_formatFsBytes(e.size)}</span>
           <button type="button" onclick="event.stopPropagation(); downloadFsArchiveEntry(decodeURIComponent('${encPath}'))"
-                  class="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 px-1 py-0.5 rounded bg-slate-900 hover:bg-cyan-950 text-cyan-300 text-[9px] transition cursor-pointer" title="Download this file only">⬇️</button>
+                  class="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 px-1 py-0.5 rounded bg-slate-900 hover:bg-cyan-950 text-cyan-300 text-[9px] transition cursor-pointer inline-flex items-center" title="Download this file only">${NEXUS_DOWNLOAD_SVG}</button>
         </div>
       </div>
     `);
@@ -992,7 +1166,7 @@ function renderArchiveEntryBodyContent() {
       <div class="flex-1 flex flex-col items-center justify-center gap-2 text-center">
         <div class="text-3xl">🗂️</div>
         <div class="text-xs font-mono text-slate-300">${escapeFsHtml(st.name)} (${escapeFsHtml(st.mime_type || 'binary')}, ${_formatFsBytes(st.size)}) cannot be previewed as text.</div>
-        <button type="button" onclick="downloadCurrentArchiveEntry()" class="px-3 py-1 rounded-lg bg-cyan-950 hover:bg-cyan-900 border border-cyan-700 text-cyan-300 text-xs font-mono cursor-pointer">⬇️ Download Entry</button>
+        <button type="button" onclick="downloadCurrentArchiveEntry()" class="px-3 py-1 rounded-lg bg-cyan-950 hover:bg-cyan-900 border border-cyan-700 text-cyan-300 text-xs font-mono cursor-pointer inline-flex items-center gap-1.5">${NEXUS_DOWNLOAD_SVG} <span>Download Entry</span></button>
       </div>
     `;
     return;
@@ -1093,12 +1267,197 @@ function openCurrentPreviewInNewWindow() {
   w.document.close();
 }
 
+function updateFsQuickViewEditButton() {
+  const btn = document.getElementById('fs-quickview-edit-btn');
+  const lbl = document.getElementById('fs-quickview-edit-lbl');
+  if (!btn) return;
+  if (!currentPreviewEditable) {
+    btn.classList.add('hidden');
+    return;
+  }
+  btn.classList.remove('hidden');
+  if (lbl) lbl.innerText = currentPreviewKind === 'editor' ? 'View' : 'Edit';
+}
+
+function updateFsQuickViewEditorMeta() {
+  const ta = document.getElementById('fs-quickview-textarea');
+  const stats = document.getElementById('fs-quickview-editor-stats');
+  const dirtyEl = document.getElementById('fs-quickview-editor-dirty');
+  if (!ta) return;
+  const dirty = ta.value !== currentPreviewContentText;
+  const lines = ta.value === '' ? 0 : ta.value.split('\n').length;
+  if (stats) stats.innerText = `${lines} lines • ${ta.value.length.toLocaleString()} chars • UTF-8`;
+  if (dirtyEl) dirtyEl.classList.toggle('hidden', !dirty);
+}
+
+async function toggleFsQuickViewEdit() {
+  if (!currentPreviewPath || !currentPreviewEditable) return;
+  const ta = document.getElementById('fs-quickview-textarea');
+  if (currentPreviewKind === 'editor') {
+    const isDirty = ta && ta.value !== currentPreviewContentText;
+    if (isDirty && !confirm('Discard unsaved edits?')) return;
+    await openFsQuickViewModal(currentPreviewPath);
+    return;
+  }
+  if (currentPreviewTruncated) {
+    alert('This file exceeds 2 MB and was truncated in preview; inline editing is disabled.');
+    return;
+  }
+  if (currentPreviewReturnKind === 'html' && !currentPreviewContentText) {
+    const token = (typeof NEXUSDESK_TOKEN !== 'undefined' && NEXUSDESK_TOKEN) ? NEXUSDESK_TOKEN : '';
+    const res = await fetch(`/api/fs/preview?path=${encodeURIComponent(currentPreviewPath)}&raw=true`, {
+      headers: token ? { 'X-NexusDesk-Token': token } : {}
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.detail || 'Failed to load HTML source for editing');
+      return;
+    }
+    if (data.truncated) {
+      currentPreviewTruncated = true;
+      alert('This file exceeds 2 MB and cannot be edited inline.');
+      return;
+    }
+    currentPreviewContentText = data.content || '';
+    currentPreviewMtime = data.mtime ?? null;
+  }
+  if (ta) {
+    ta.value = currentPreviewContentText || '';
+    if (!ta.dataset.editorBound) {
+      ta.dataset.editorBound = '1';
+      ta.addEventListener('input', updateFsQuickViewEditorMeta);
+      ta.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          saveFsQuickViewEdit();
+          return;
+        }
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = ta.selectionStart;
+          const end = ta.selectionEnd;
+          ta.value = ta.value.substring(0, start) + '  ' + ta.value.substring(end);
+          ta.selectionStart = ta.selectionEnd = start + 2;
+          updateFsQuickViewEditorMeta();
+        }
+      });
+    }
+    const statusEl = document.getElementById('fs-quickview-editor-status');
+    if (statusEl) statusEl.innerText = '';
+    updateFsQuickViewEditorMeta();
+    showFsPreviewContainer('editor');
+    updateFsQuickViewEditButton();
+    ta.focus();
+  }
+}
+
+async function saveFsQuickViewEdit(force = false, switchToView = false) {
+  const ta = document.getElementById('fs-quickview-textarea');
+  const saveBtn = document.getElementById('fs-quickview-save-btn');
+  const saveViewBtn = document.getElementById('fs-quickview-save-view-btn');
+  const statusEl = document.getElementById('fs-quickview-editor-status');
+  if (!ta || !currentPreviewPath) return;
+
+  const token = (typeof NEXUSDESK_TOKEN !== 'undefined' && NEXUSDESK_TOKEN) ? NEXUSDESK_TOKEN : '';
+  if (saveBtn) saveBtn.disabled = true;
+  if (saveViewBtn) saveViewBtn.disabled = true;
+  if (statusEl) {
+    statusEl.className = 'text-sky-400';
+    statusEl.innerText = 'Saving to disk...';
+  }
+  try {
+    const res = await fetch('/api/fs/write', {
+      method: 'POST',
+      headers: Object.assign(
+        { 'Content-Type': 'application/json' },
+        token ? { 'X-NexusDesk-Token': token } : {}
+      ),
+      body: JSON.stringify({
+        path: currentPreviewPath,
+        content: ta.value,
+        room_id: (typeof activeWarRoomId !== 'undefined' ? activeWarRoomId : null),
+        expected_mtime: currentPreviewMtime,
+        force: Boolean(force),
+      }),
+    });
+    if (res.status === 409) {
+      if (statusEl) statusEl.innerText = '';
+      if (confirm('⚠️ This file was modified on disk since you opened it.\n\nPress OK to overwrite with your edits, or Cancel to keep editing.')) {
+        if (saveBtn) saveBtn.disabled = false;
+        if (saveViewBtn) saveViewBtn.disabled = false;
+        return saveFsQuickViewEdit(true, switchToView);
+      }
+      return;
+    }
+    const rawBody = await res.text();
+    let data = {};
+    try { data = JSON.parse(rawBody); } catch (_) { data = { detail: rawBody || `HTTP ${res.status}` }; }
+    if (!res.ok) {
+      const errTxt = data.detail || `HTTP ${res.status}`;
+      if (statusEl) {
+        statusEl.className = 'text-rose-400';
+        statusEl.innerText = `Save failed: ${errTxt}`;
+      }
+      alert(`Save failed: ${errTxt}`);
+      return;
+    }
+    currentPreviewContentText = typeof data.content === 'string' ? data.content : ta.value;
+    currentPreviewMtime = data.mtime ?? currentPreviewMtime;
+    updateFsQuickViewEditorMeta();
+    if (statusEl) {
+      statusEl.className = 'text-emerald-400';
+      statusEl.innerText = `✓ Saved & verified (${data.size} B)`;
+    }
+    if (typeof showToast === 'function') showToast(`Saved ${data.name}`, 'success');
+    if (typeof refreshWarRoomFilesSidecar === 'function') refreshWarRoomFilesSidecar();
+    if (switchToView) {
+      await openFsQuickViewModal(currentPreviewPath);
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.className = 'text-rose-400';
+      statusEl.innerText = `Save error: ${err.message || err}`;
+    }
+    alert(`Save error: ${err.message || err}`);
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
+    if (saveViewBtn) saveViewBtn.disabled = false;
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && currentPreviewKind === 'editor') {
+    const modal = document.getElementById('modal-fs-quickview');
+    if (modal && !modal.classList.contains('hidden')) {
+      e.preventDefault();
+      saveFsQuickViewEdit(false, false);
+    }
+  }
+});
+
+window.toggleFsQuickViewEdit = toggleFsQuickViewEdit;
+window.saveFsQuickViewEdit = saveFsQuickViewEdit;
+
 function closeFsQuickViewModal() {
   const modal = document.getElementById('modal-fs-quickview');
+  const ta = document.getElementById('fs-quickview-textarea');
+  if (currentPreviewKind === 'editor' && ta && ta.value !== currentPreviewContentText) {
+    if (!confirm('You have unsaved changes. Discard edits and close?')) return;
+  }
   const iframeEl = document.getElementById('fs-quickview-iframe');
   const pdfFrame = document.getElementById('fs-quickview-pdf-frame');
+  const videoEl = document.getElementById('fs-quickview-video');
+  const audioHost = document.getElementById('fs-quickview-audio-player');
   if (iframeEl) iframeEl.src = 'about:blank';
   if (pdfFrame) pdfFrame.src = 'about:blank';
+  if (videoEl) {
+    try { videoEl.pause(); } catch (_) {}
+    videoEl.removeAttribute('src');
+    try { videoEl.load(); } catch (_) {}
+  }
+  if (audioHost && typeof window.unmountNexusAudioPlayer === 'function') {
+    window.unmountNexusAudioPlayer(audioHost);
+  }
   if (modal) modal.classList.add('hidden');
   currentPreviewPath = '';
   currentPreviewContentText = '';
@@ -1108,6 +1467,11 @@ function closeFsQuickViewModal() {
   currentPreviewArchiveData = null;
   currentPreviewArchiveEntry = '';
   currentPreviewArchiveEntryState = null;
+  currentPreviewMtime = null;
+  currentPreviewTruncated = false;
+  currentPreviewEditable = false;
+  currentPreviewReturnKind = 'text';
+  updateFsQuickViewEditButton();
 }
 
 function downloadCurrentPreviewFile() {

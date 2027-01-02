@@ -67,6 +67,19 @@ if (typeof document !== 'undefined') {
 
 let ttsPlaybackQueue = [];
 let ttsQueueBusy = false;
+let sttSilenceCutoffMs = Math.min(6000, Math.max(1500, parseInt(localStorage.getItem('nexusdesk_stt_silence_ms') || '2800', 10) || 2800));
+let sttFinalBuffer = '';
+let sttInterimBuffer = '';
+let sttSilenceTimer = null;
+let sttManualAbort = false;
+
+window.updateSttSilenceCutoffFromModal = function(secVal) {
+  const sec = Math.min(6.0, Math.max(1.5, parseFloat(secVal) || 2.8));
+  sttSilenceCutoffMs = Math.round(sec * 1000);
+  localStorage.setItem('nexusdesk_stt_silence_ms', String(sttSilenceCutoffMs));
+  const valEl = document.getElementById('modal-val-stt-cutoff');
+  if (valEl) valEl.innerText = `${sec.toFixed(1)}s`;
+};
 
 function stopActiveTtsPlayback(clearQueue = true) {
   if (clearQueue) {
@@ -245,6 +258,7 @@ function initSpeechEngine() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       stopActiveTtsPlayback();
+      if (isSingleRecording) stopActiveVoiceRecognition(true);
       updateBiDirectionalVoiceUI(handsFreeVoiceActive ? 'idle' : 'off');
       const popover = document.getElementById('warroom-mention-popover');
       if (popover) popover.classList.add('hidden');
@@ -312,6 +326,12 @@ window.syncVoiceSettingsUi = function() {
     if (mRate && selectedAgent.voice.rate !== undefined) mRate.value = selectedAgent.voice.rate;
     if (mValRate && selectedAgent.voice.rate !== undefined) mValRate.innerText = selectedAgent.voice.rate;
   }
+
+  const mSttRange = document.getElementById('modal-range-stt-cutoff');
+  const mSttVal = document.getElementById('modal-val-stt-cutoff');
+  const sttSec = (sttSilenceCutoffMs / 1000).toFixed(1);
+  if (mSttRange) mSttRange.value = sttSec;
+  if (mSttVal) mSttVal.innerText = `${sttSec}s`;
 };
 
 window.updateAgentVoiceSettingFromModal = function() {
@@ -661,14 +681,114 @@ function animateWaveform(start) {
 let recognition = null;
 let isSingleRecording = false;
 
+async function flushSttBufferedTranscript() {
+  if (sttSilenceTimer) {
+    clearTimeout(sttSilenceTimer);
+    sttSilenceTimer = null;
+  }
+  const transcript = [sttFinalBuffer.trim(), sttInterimBuffer.trim()].filter(Boolean).join(' ').trim();
+  sttFinalBuffer = '';
+  sttInterimBuffer = '';
+  if (!transcript || sttManualAbort) return;
+
+  if (recognition && isSingleRecording) {
+    try { recognition.stop(); } catch (_) {}
+  }
+
+  // BL-VOICE-24: Voice Barge-In Interrupt!
+  if (isAnyTtsActive()) {
+    console.warn('🎙️ User barge-in detected! Stopping agent TTS speaker playback immediately.');
+    stopActiveTtsPlayback();
+  }
+
+  // BL-VOICE-26: Acoustic Echo Bleed Subtraction against last played agent speech
+  const lower = transcript.toLowerCase();
+  if (lastSpokenTtsCleanText) {
+    const cleanLast = lastSpokenTtsCleanText.toLowerCase().replace(/[^\w\s]/g, '').trim();
+    const cleanTrans = lower.replace(/[^\w\s]/g, '').trim();
+    if (cleanTrans && cleanLast) {
+      if (cleanTrans === cleanLast || cleanLast.startsWith(cleanTrans) || cleanLast.includes(cleanTrans)) {
+        if (cleanTrans.length > 8) {
+          console.warn('🎙️ Discarded acoustic feedback echo from speaker playback:', transcript);
+          return;
+        }
+      }
+    }
+  }
+
+  // Self-Echo Bleed Filter: discard reflexive phrases matching agent self-introductions
+  if (/^(this is|i am|i'm)\s+(solaris|claude|agy|pylon|scribe|lore|chroma|chorusius)\b/i.test(lower)) {
+    console.warn('Discarded reflexive agent identity echo:', transcript);
+    return;
+  }
+
+  // BL-VOICE-25: Clean transcript through existing Dispatcher LLM for phonetic accuracy & correct agent mentions
+  let finalCommand = transcript;
+  try {
+    const roomTabs = (typeof consoleTabs !== 'undefined') ? consoleTabs.filter(t => t.type === 'warroom') : [];
+    const curRoom = roomTabs.find(t => t.id === activeConsoleTabId) || {};
+    const rid = curRoom.roomId || (typeof activeWarRoomId !== 'undefined' ? activeWarRoomId : 'general');
+    const rTitle = curRoom.title || 'General';
+
+    const res = await fetch('/api/war-room/stt/clean', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        transcript: transcript,
+        room_id: rid,
+        room_title: rTitle
+      })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.cleaned) {
+        finalCommand = data.cleaned;
+      }
+    }
+  } catch (err) {
+    console.warn('[STT] Dispatcher cleaner bypassed, using raw:', err);
+  }
+
+  if (currentConsoleMode === 'warroom') {
+    const wrInput = document.getElementById('warroom-text-input');
+    if (wrInput) {
+      wrInput.value = wrInput.value.trim() && !handsFreeVoiceActive
+        ? `${wrInput.value.trim()} ${finalCommand}`
+        : finalCommand;
+      if (typeof autoResizeTextarea === 'function') autoResizeTextarea(wrInput);
+      if (handsFreeVoiceActive) {
+        sendWarRoomChat();
+      }
+    }
+  } else {
+    const chatInput = document.getElementById('chat-text-input');
+    if (chatInput) {
+      chatInput.value = chatInput.value.trim() && !handsFreeVoiceActive
+        ? `${chatInput.value.trim()} ${finalCommand}`
+        : finalCommand;
+      if (typeof autoResizeTextarea === 'function') autoResizeTextarea(chatInput);
+      if (handsFreeVoiceActive) {
+        sendConsoleChat();
+      }
+    }
+  }
+}
+
 if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
   const SpeechClass = window.SpeechRecognition || window.webkitSpeechRecognition;
   recognition = new SpeechClass();
-  recognition.continuous = false;
-  recognition.interimResults = false;
+  recognition.continuous = true;
+  recognition.interimResults = true;
 
   recognition.onstart = () => {
     isSingleRecording = true;
+    sttManualAbort = false;
+    sttFinalBuffer = '';
+    sttInterimBuffer = '';
+    if (sttSilenceTimer) {
+      clearTimeout(sttSilenceTimer);
+      sttSilenceTimer = null;
+    }
     const singleMic = document.getElementById('single-mic-icon');
     const warroomMic = document.getElementById('warroom-mic-icon');
     if (singleMic) singleMic.classList.add('text-rose-500', 'animate-pulse');
@@ -684,86 +804,30 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
     }
   };
 
-  recognition.onresult = async (e) => {
-    const transcript = (e.results && e.results[0] && e.results[0][0]) ? e.results[0][0].transcript.trim() : '';
-    if (!transcript) return;
+  recognition.onresult = (e) => {
+    if (sttManualAbort) return;
+    let latestInterim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const chunk = (e.results[i] && e.results[i][0]) ? e.results[i][0].transcript : '';
+      if (!chunk) continue;
+      if (e.results[i].isFinal) {
+        sttFinalBuffer = `${sttFinalBuffer} ${chunk}`.trim();
+      } else {
+        latestInterim = `${latestInterim} ${chunk}`.trim();
+      }
+    }
+    sttInterimBuffer = latestInterim;
 
-    // BL-VOICE-24: Voice Barge-In Interrupt!
-    // If the user begins speaking while an agent is currently playing spoken TTS, barge in immediately.
-    if (isAnyTtsActive()) {
-      console.warn('🎙️ User barge-in detected! Stopping agent TTS speaker playback immediately.');
+    if ((sttFinalBuffer || sttInterimBuffer) && isAnyTtsActive()) {
       stopActiveTtsPlayback();
     }
 
-    // BL-VOICE-26: Acoustic Echo Bleed Subtraction against last played agent speech
-    const lower = transcript.toLowerCase();
-    if (lastSpokenTtsCleanText) {
-      const cleanLast = lastSpokenTtsCleanText.toLowerCase().replace(/[^\w\s]/g, '').trim();
-      const cleanTrans = lower.replace(/[^\w\s]/g, '').trim();
-      if (cleanTrans && cleanLast) {
-        // Check if transcript is essentially identical to what the agent just said or begins with it
-        if (cleanTrans === cleanLast || cleanLast.startsWith(cleanTrans) || cleanLast.includes(cleanTrans)) {
-          if (cleanTrans.length > 8) {
-            console.warn('🎙️ Discarded acoustic feedback echo from speaker playback:', transcript);
-            return;
-          }
-        }
-      }
-    }
-
-    // Self-Echo Bleed Filter: discard reflexive phrases matching agent self-introductions
-    if (/^(this is|i am|i'm)\s+(solaris|claude|agy|pylon|scribe|lore|chroma|chorusius)\b/i.test(lower)) {
-      console.warn('Discarded reflexive agent identity echo:', transcript);
-      return;
-    }
-
-    // BL-VOICE-25: Clean transcript through existing Dispatcher LLM for phonetic accuracy & correct agent mentions
-    let finalCommand = transcript;
-    try {
-      const roomTabs = (typeof consoleTabs !== 'undefined') ? consoleTabs.filter(t => t.type === 'warroom') : [];
-      const curRoom = roomTabs.find(t => t.id === activeConsoleTabId) || {};
-      const rid = curRoom.roomId || (typeof activeWarRoomId !== 'undefined' ? activeWarRoomId : 'general');
-      const rTitle = curRoom.title || 'General';
-
-      const res = await fetch('/api/war-room/stt/clean', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          transcript: transcript,
-          room_id: rid,
-          room_title: rTitle
-        })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.cleaned) {
-          finalCommand = data.cleaned;
-        }
-      }
-    } catch (err) {
-      console.warn('[STT] Dispatcher cleaner bypassed, using raw:', err);
-    }
-
-    if (currentConsoleMode === 'warroom') {
-      const wrInput = document.getElementById('warroom-text-input');
-      if (wrInput) {
-        wrInput.value = wrInput.value.trim() && !handsFreeVoiceActive
-          ? `${wrInput.value.trim()} ${finalCommand}`
-          : finalCommand;
-        if (handsFreeVoiceActive) {
-          sendWarRoomChat();
-        }
-      }
-    } else {
-      const chatInput = document.getElementById('chat-text-input');
-      if (chatInput) {
-        chatInput.value = chatInput.value.trim() && !handsFreeVoiceActive
-          ? `${chatInput.value.trim()} ${finalCommand}`
-          : finalCommand;
-        if (handsFreeVoiceActive) {
-          sendConsoleChat();
-        }
-      }
+    // Debounced STT silence cut-off (BL-EVO-46): wait sttSilenceCutoffMs after last speech token
+    if (sttSilenceTimer) clearTimeout(sttSilenceTimer);
+    if (sttFinalBuffer || sttInterimBuffer) {
+      sttSilenceTimer = setTimeout(() => {
+        flushSttBufferedTranscript();
+      }, sttSilenceCutoffMs);
     }
   };
 
@@ -774,6 +838,21 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
     if (singleMic) singleMic.classList.remove('text-rose-500', 'animate-pulse');
     if (warroomMic) warroomMic.classList.remove('text-rose-500', 'animate-pulse');
 
+    if (sttManualAbort) {
+      sttManualAbort = false;
+      sttFinalBuffer = '';
+      sttInterimBuffer = '';
+      if (sttSilenceTimer) {
+        clearTimeout(sttSilenceTimer);
+        sttSilenceTimer = null;
+      }
+      return;
+    }
+
+    if ((sttFinalBuffer.trim() || sttInterimBuffer.trim()) && !sttSilenceTimer) {
+      flushSttBufferedTranscript();
+    }
+
     // Only auto-restart listening if bi-directional mode is ON and no agent turn or TTS is currently active
     if (handsFreeVoiceActive && !isAgentTurnInFlight && !isAnyTtsActive()) {
       scheduleBiDirectionalListen(1200);
@@ -781,13 +860,28 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
   };
 }
 
-function stopActiveVoiceRecognition() {
+function stopActiveVoiceRecognition(discardBuffered = true) {
   if (biDirListenTimer) {
     clearTimeout(biDirListenTimer);
     biDirListenTimer = null;
   }
+  if (sttSilenceTimer) {
+    clearTimeout(sttSilenceTimer);
+    sttSilenceTimer = null;
+  }
+  if (discardBuffered) {
+    sttManualAbort = true;
+    sttFinalBuffer = '';
+    sttInterimBuffer = '';
+  }
   if (recognition && isSingleRecording) {
-    try { recognition.stop(); } catch (e) {}
+    try {
+      if (discardBuffered && typeof recognition.abort === 'function') {
+        recognition.abort();
+      } else {
+        recognition.stop();
+      }
+    } catch (e) {}
   }
   isSingleRecording = false;
 }
@@ -825,6 +919,7 @@ function updateBiDirectionalVoiceUI(phase = 'idle') {
   const consoleLabel = document.getElementById('console-bidir-label');
   const consoleBtn = document.getElementById('btn-console-bidir-voice');
   const warroomDot = document.getElementById('warroom-bidir-dot');
+  const warroomIcon = document.getElementById('warroom-bidir-icon');
   const warroomLabel = document.getElementById('warroom-bidir-label');
   const warroomBtn = document.getElementById('btn-warroom-bidir-voice');
   const statePill = document.getElementById('voice-loop-state-pill');
@@ -854,10 +949,15 @@ function updateBiDirectionalVoiceUI(phase = 'idle') {
       consoleBtn.className = `px-2.5 py-1 rounded-lg text-xs font-semibold font-mono flex items-center gap-1.5 transition cursor-pointer border ${activeBtnClass}`;
     }
 
+    const micOnSvg = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
     if (warroomDot) warroomDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse';
-    if (warroomLabel) warroomLabel.innerText = 'bi-direct';
+    if (warroomIcon) warroomIcon.innerHTML = micOnSvg;
+    if (warroomLabel) {
+      warroomLabel.innerText = 'bi-direct';
+      warroomLabel.className = 'text-emerald-200 font-mono text-[11px] hidden sm:inline';
+    }
     if (warroomBtn) {
-      warroomBtn.className = `px-2 py-1 rounded text-xs font-semibold font-mono flex items-center gap-1 transition cursor-pointer border ${activeBtnClass}`;
+      warroomBtn.className = `px-2 py-1 rounded text-xs font-semibold font-mono flex items-center gap-1.5 transition cursor-pointer border ${activeBtnClass}`;
     }
 
     if (statePill) {
@@ -900,10 +1000,15 @@ function updateBiDirectionalVoiceUI(phase = 'idle') {
       consoleBtn.className = `px-2.5 py-1 rounded-lg text-xs font-semibold font-mono flex items-center gap-1.5 transition bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 cursor-pointer`;
     }
 
-    if (warroomDot) warroomDot.className = 'w-2 h-2 rounded-full bg-black border border-slate-700';
-    if (warroomLabel) warroomLabel.innerText = 'bi-direct';
+    const micOffSvg = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+    if (warroomDot) warroomDot.className = 'w-2 h-2 rounded-full bg-slate-700 border border-slate-600';
+    if (warroomIcon) warroomIcon.innerHTML = micOffSvg;
+    if (warroomLabel) {
+      warroomLabel.innerText = 'Mic Off';
+      warroomLabel.className = 'text-slate-400 font-mono text-[11px] hidden sm:inline';
+    }
     if (warroomBtn) {
-      warroomBtn.className = `px-2 py-1 rounded text-xs font-semibold font-mono flex items-center gap-1 transition bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 cursor-pointer`;
+      warroomBtn.className = `px-2 py-1 rounded text-xs font-semibold font-mono flex items-center gap-1.5 transition bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-700 cursor-pointer`;
     }
 
     if (statePill) statePill.classList.add('hidden');
@@ -914,9 +1019,14 @@ function toggleSingleVoiceDictate() {
   if (!recognition) return alert('SpeechRecognition API not available in this browser.');
   if (!isSingleRecording) {
     stopActiveTtsPlayback();
+    sttManualAbort = false;
     try { recognition.start(); } catch (e) {}
   } else {
-    stopActiveVoiceRecognition();
+    if (sttFinalBuffer.trim() || sttInterimBuffer.trim()) {
+      flushSttBufferedTranscript();
+    } else {
+      stopActiveVoiceRecognition(true);
+    }
   }
 }
 
@@ -929,12 +1039,13 @@ function toggleHandsFreeVoice() {
     if (!audioResponseEnabled) {
       toggleAudioReply();
     }
+    sttManualAbort = false;
     updateBiDirectionalVoiceUI('listening');
     if (recognition && !isSingleRecording && !isAnyTtsActive()) {
       try { recognition.start(); } catch (e) {}
     }
   } else {
-    stopActiveVoiceRecognition();
+    stopActiveVoiceRecognition(true);
     stopActiveTtsPlayback();
     updateBiDirectionalVoiceUI('off');
   }
