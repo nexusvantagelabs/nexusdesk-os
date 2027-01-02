@@ -267,8 +267,8 @@ window.submitCreateWarRoomModal = async function() {
     return;
   }
 
-  closeCreateWarRoomModal();
-  await executeCreateWarRoomRequest(cleanName, cleanTopic, selectedParticipants, presetId, worktreeIso);
+  const ok = await executeCreateWarRoomRequest(cleanName, cleanTopic, selectedParticipants, presetId, worktreeIso);
+  if (ok) closeCreateWarRoomModal();
 };
 
 async function executeCreateWarRoomRequest(cleanName, cleanTopic, participantsList, presetId = 'general_conference', worktreeIso = false) {
@@ -285,8 +285,14 @@ async function executeCreateWarRoomRequest(cleanName, cleanTopic, participantsLi
         participants: participantsList
       })
     });
-    const data = await res.json();
-    const createdRoom = data.room || { id: 'room_' + Date.now(), name: cleanName };
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.room) {
+      const errMsg = data.detail || data.message || `Failed to create War Room (HTTP ${res.status}).`;
+      if (typeof showToast === 'function') showToast(errMsg, res.status === 403 ? 'warning' : 'error', 6000);
+      else alert(errMsg);
+      return false;
+    }
+    const createdRoom = data.room;
 
     const newTabId = 'tab-warroom-' + createdRoom.id;
     const newTab = {
@@ -298,8 +304,12 @@ async function executeCreateWarRoomRequest(cleanName, cleanTopic, participantsLi
     };
     consoleTabs.push(newTab);
     activateConsoleTab(newTabId);
+    return true;
   } catch (e) {
-    alert('Failed to create new War Room: ' + e);
+    const errMsg = 'Failed to create new War Room: ' + (e?.message || e);
+    if (typeof showToast === 'function') showToast(errMsg, 'error', 5000);
+    else alert(errMsg);
+    return false;
   }
 }
 

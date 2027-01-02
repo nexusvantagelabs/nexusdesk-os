@@ -140,11 +140,17 @@ async def create_war_room_room(req: WarRoomCreateRoomRequest):
         raise HTTPException(status_code=400, detail="Room name cannot be empty")
     rooms = get_all_rooms()
     if NEXUSDESK_MAX_CUSTOM_WAR_ROOMS > 0:
-        custom_count = sum(1 for r in rooms if r.get("id") != "general" and not r.get("is_default"))
+        custom_count = sum(
+            1 for r in rooms
+            if r.get("id") != "general"
+            and not r.get("is_default")
+            and not r.get("parent_room_id")
+            and not r.get("archived")
+        )
         if custom_count >= NEXUSDESK_MAX_CUSTOM_WAR_ROOMS:
             raise HTTPException(
                 status_code=403,
-                detail=f"OSS Edition limit reached: maximum {NEXUSDESK_MAX_CUSTOM_WAR_ROOMS} custom War Rooms (plus #general). Upgrade to NexusDesk Pro for unlimited rooms."
+                detail=f"OSS Edition limit reached: maximum {NEXUSDESK_MAX_CUSTOM_WAR_ROOMS} active custom War Rooms (plus #general). Archive/delete a room or upgrade to NexusDesk Pro for unlimited rooms."
             )
     rid = f"room_{uuid.uuid4().hex[:8]}"
     preset_id = (req.preset or "general_conference").strip().lower()
